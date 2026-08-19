@@ -1,0 +1,153 @@
+import { SESSION_VARIABLE_KEY, escalateToHumanArgsSchema, getContextArgsSchema, searchKnowledgeArgsSchema } from '@ignite/agent-contract';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { verifyToolSecret } from '../identity.js';
+import { searchKnowledge } from '../knowledge.js';
+import { findSessionByChatId, getSessionById, type Session } from '../sessions.js';
+import { runEscalateToHuman, runGetContext } from '../tools.js';
+
+/**
+ * Vapi wraps server-tool calls in a `message` envelope. A plain `{ arguments }`
+ * body is also accepted so the endpoints can be exercised with curl.
+ */
+interface VapiToolEnvelope {
+  message?: {
+    type?: string;
+    toolCallList?: Array<{ id?: string; name?: string; arguments?: unknown; function?: { name?: string; arguments?: unknown } }>;
+    chat?: { id?: string; sessionId?: string; previousChatId?: string; assistantOverrides?: { variableValues?: Record<string, unknown> } };
+    call?: { id?: string; assistantOverrides?: { variableValues?: Record<string, unknown> } };
+  };
+  sessionId?: string;
+  arguments?: Record<string, unknown>;
+}
+
+interface ParsedToolCall {
+  toolCallId: string;
+  name?: string;
+  args: Record<string, unknown>;
+}
+
+const asRecord = (value: unknown): Record<string, unknown> => {
+  if (typeof value === 'string') {
+    try {
+      const parsed: unknown = JSON.parse(value);
+      return typeof parsed === 'object' && parsed !== null ? (parsed as Record<string, unknown>) : {};
+    } catch {
+      return {};
+    }
+  }
+  return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
+};
+
+function parseToolCalls(body: VapiToolEnvelope): ParsedToolCall[] {
+  const list = body.message?.toolCallList ?? [];
+  if (list.length === 0) {
+    return [{ toolCallId: 'direct', args: asRecord(body.arguments) }];
+  }
+  return list.map((call, index) => ({
+    toolCallId: call.id ?? `call_${index}`,
+    ...(call.function?.name ?? call.name ? { name: call.function?.name ?? call.name } : {}),
+    args: asRecord(call.function?.arguments ?? call.arguments),
+  }));
+}
+
+/**
+ * Resolves the AgentKit session behind a tool call. The correlation id travels in
+ * `variableValues`, which only the Gateway writes, so it is trustworthy; the chat
+ * id index is the fallback.
+ */
+function resolveSession(body: VapiToolEnvelope): Session | undefined {
+  const variableValues = body.message?.chat?.assistantOverrides?.variableValues ?? body.message?.call?.assistantOverrides?.variableValues;
+  const fromVariables = variableValues?.[SESSION_VARIABLE_KEY];
+  if (typeof fromVariables === 'string') {
+    const session = getSessionById(fromVariables);
+    if (session) return session;
+  }
+
+  for (const chatId of [body.message?.chat?.id, body.message?.chat?.previousChatId]) {
+    if (!chatId) continue;
+    const session = findSessionByChatId(chatId);
+    if (session) return session;
+  }
+
+  if (typeof body.sessionId === 'string') return getSessionById(body.sessionId);
+  return undefined;
+}
+
+export async function registerToolRoutes(app: FastifyInstance): Promise<void> {
+  app.post('/v1/tools/get_context', async (request, reply) => {
+    verifyToolSecret(request.headers['x-vapi-secret'] as string | undefined);
+
+    const body = request.body as VapiToolEnvelope;
+    const session = resolveSession(body);
+    if (!session) {
+      return reply.code(404).send({
+        results: parseToolCalls(body).map((call) => ({
+          toolCallId: call.toolCallId,
+          error: 'No active AgentKit session for this chat.',
+        })),
+      });
+    }
+
+    const results = parseToolCalls(body).map((call) => {
+      const args = getContextArgsSchema.safeParse(call.args);
+      const data = runGetContext(session, args.success ? args.data.fields : undefined);
+      request.log.info({ sessionId: session.id, userId: session.identity.userId }, 'get_context');
+      return { toolCallId: call.toolCallId, result: JSON.stringify(data) };
+    });
+
+    return reply.send({ results });
+  });
+
+  const escalateHandler = async (request: FastifyRequest, reply: FastifyReply) => {
+    verifyToolSecret(request.headers['x-vapi-secret'] as string | undefined);
+
+    const body = request.body as VapiToolEnvelope;
+    const session = resolveSession(body);
+    if (!session) {
+      return reply.code(404).send({
+        results: parseToolCalls(body).map((call) => ({
+          toolCallId: call.toolCallId,
+          error: 'No active AgentKit session for this chat.',
+        })),
+      });
+    }
+
+    const results: Array<{ toolCallId: string; result: string }> = [];
+    for (const call of parseToolCalls(body)) {
+      const args = escalateToHumanArgsSchema.safeParse(call.args);
+      const escalation = await runEscalateToHuman(app, session, {
+        reason: args.success ? args.data.reason : 'Unspecified — the agent requested a human',
+        ...(args.success && args.data.summary ? { summary: args.data.summary } : {}),
+      });
+      results.push({ toolCallId: call.toolCallId, result: escalation.message });
+    }
+
+    return reply.send({ results });
+  };
+
+  app.post('/v1/tools/escalate_human', escalateHandler);
+  // Alias so the registered Vapi tool name and the URL can match.
+  app.post('/v1/tools/escalate_to_human', escalateHandler);
+
+  app.post('/v1/tools/search_knowledge', async (request, reply) => {
+    verifyToolSecret(request.headers['x-vapi-secret'] as string | undefined);
+
+    const body = request.body as VapiToolEnvelope;
+    const results = parseToolCalls(body).map((call) => {
+      const args = searchKnowledgeArgsSchema.safeParse(call.args);
+      const query = args.success ? args.data.query : typeof call.args.query === 'string' ? call.args.query : '';
+      if (!query) {
+        return { toolCallId: call.toolCallId, error: 'Missing required argument: query' };
+      }
+
+      const data = searchKnowledge(query, args.success ? args.data.topK : undefined);
+      request.log.info({ query, matches: data.chunks.length }, 'search_knowledge');
+      return { toolCallId: call.toolCallId, result: JSON.stringify(data) };
+    });
+
+    return reply.send({ results });
+  });
+}
+
+// LATER (actions): client-side UI tools never reach the Gateway — Vapi emits
+// `tool-calls` events to the browser instead. This file stays server-tools only.

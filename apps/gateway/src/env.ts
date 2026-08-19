@@ -1,0 +1,98 @@
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { config as loadDotenv } from 'dotenv';
+import { z } from 'zod';
+
+const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+
+// A package-local .env wins; the monorepo root file is the shared default so one
+// `cp .env.example .env` serves the Gateway and the demo host together.
+loadDotenv({ path: [resolve(packageRoot, '.env'), resolve(packageRoot, '../../.env')] });
+
+const csv = (value: string): string[] =>
+  value
+    .split(',')
+    .map((v) => v.trim())
+    .filter(Boolean);
+
+const envSchema = z.object({
+  NODE_ENV: z.enum(['development', 'uat', 'production', 'test']).default('development'),
+  PORT: z.coerce.number().int().positive().default(8787),
+  HOST: z.string().default('0.0.0.0'),
+  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
+
+  VAPI_PRIVATE_KEY: z.string().optional(),
+  VAPI_ORG_ID: z.string().optional(),
+  VAPI_API_BASE_URL: z.string().url().default('https://api.vapi.ai'),
+  /** Serves scripted replies instead of calling Vapi, for local demos without a key. */
+  VAPI_MOCK: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
+
+  /** RS256 public key (PEM) used to verify the host app's session JWT. */
+  HOST_JWT_PUBLIC_KEY: z.string().optional(),
+  /** HS256 shared secret alternative, for local development hosts. */
+  HOST_JWT_SECRET: z.string().optional(),
+  HOST_JWT_ISSUER: z.string().optional(),
+  HOST_JWT_AUDIENCE: z.string().optional(),
+
+  ALLOWED_ORIGINS: z.string().default('http://localhost:5173').transform(csv),
+
+  /** Shared secret Vapi presents on server-tool and webhook calls. */
+  VAPI_TOOL_SECRET: z.string().optional(),
+  VAPI_WEBHOOK_SECRET: z.string().optional(),
+
+  SLACK_ESCALATION_WEBHOOK: z.string().url().optional(),
+
+  REGISTRY_DIR: z.string().default('registry'),
+  PROMPTS_DIR: z.string().default('.'),
+  SESSION_TTL_MINUTES: z.coerce.number().int().positive().default(120),
+
+  /** Directory of markdown the search_knowledge tool indexes (repo-root knowledge/ by default). */
+  KNOWLEDGE_DIR: z.string().default('../../knowledge'),
+  /** Fills the [onboarding access email] placeholder in the corpus. */
+  KB_ACCESS_EMAIL: z.string().optional(),
+});
+
+// `.env.example` ships keys with empty values; treat those as unset rather than
+// as an empty string that fails validation.
+const presentEnv = Object.fromEntries(
+  Object.entries(process.env).filter(([, value]) => value !== undefined && value.trim() !== ''),
+);
+
+const parsed = envSchema.safeParse(presentEnv);
+
+if (!parsed.success) {
+  const issues = parsed.error.issues.map((i) => `  ${i.path.join('.')}: ${i.message}`).join('\n');
+  throw new Error(`Invalid Gateway environment:\n${issues}`);
+}
+
+export const env = parsed.data;
+export type Env = typeof env;
+
+export const isProduction = env.NODE_ENV === 'production';
+
+/**
+ * Fails fast on config that is optional locally but required once the Gateway
+ * is exposed — better to refuse to boot than to run prod with dev shortcuts.
+ */
+export function assertDeployableConfig(): string[] {
+  const warnings: string[] = [];
+  const require = (ok: boolean, message: string) => {
+    if (ok) return;
+    if (isProduction) throw new Error(`Refusing to start in production: ${message}`);
+    warnings.push(message);
+  };
+
+  require(env.VAPI_MOCK || Boolean(env.VAPI_PRIVATE_KEY), 'VAPI_PRIVATE_KEY is not set (set VAPI_MOCK=true to run without Vapi)');
+  require(
+    Boolean(env.HOST_JWT_PUBLIC_KEY || env.HOST_JWT_SECRET),
+    'no host JWT verification key set (HOST_JWT_PUBLIC_KEY or HOST_JWT_SECRET) — host tokens cannot be verified',
+  );
+  require(Boolean(env.VAPI_TOOL_SECRET), 'VAPI_TOOL_SECRET is not set — server-tool endpoints are unauthenticated');
+  require(Boolean(env.SLACK_ESCALATION_WEBHOOK), 'SLACK_ESCALATION_WEBHOOK is not set — escalations will only be logged');
+  require(!isProduction || !env.VAPI_MOCK, 'VAPI_MOCK must be false in production');
+
+  return warnings;
+}

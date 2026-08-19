@@ -1,0 +1,89 @@
+import { createHash, timingSafeEqual } from 'node:crypto';
+import { importSPKI, jwtVerify, type JWTPayload, type KeyLike } from 'jose';
+import type { HostIdentity } from '@ignite/agent-contract';
+import { env } from './env.js';
+
+export class UnauthorizedError extends Error {
+  constructor(message = 'Unauthorized') {
+    super(message);
+    this.name = 'UnauthorizedError';
+  }
+}
+
+let cachedPublicKey: KeyLike | null = null;
+
+async function verificationKey(): Promise<{ key: KeyLike | Uint8Array; algorithms: string[] }> {
+  if (env.HOST_JWT_PUBLIC_KEY) {
+    cachedPublicKey ??= await importSPKI(env.HOST_JWT_PUBLIC_KEY.replace(/\\n/g, '\n'), 'RS256');
+    return { key: cachedPublicKey, algorithms: ['RS256'] };
+  }
+  if (env.HOST_JWT_SECRET) {
+    return { key: new TextEncoder().encode(env.HOST_JWT_SECRET), algorithms: ['HS256'] };
+  }
+  throw new UnauthorizedError('Gateway has no host JWT verification key configured');
+}
+
+const firstString = (payload: JWTPayload, keys: string[]): string | undefined => {
+  for (const key of keys) {
+    const value = payload[key];
+    if (typeof value === 'string' && value.length > 0) return value;
+  }
+  return undefined;
+};
+
+/**
+ * The trust boundary: identity always comes from the host app's verified session
+ * token. Nothing downstream — prompt, model, or tool argument — can widen it.
+ */
+export async function verifyHostToken(authorizationHeader: string | undefined): Promise<HostIdentity> {
+  const token = authorizationHeader?.replace(/^Bearer\s+/i, '').trim();
+  if (!token) throw new UnauthorizedError('Missing host session token');
+
+  const { key, algorithms } = await verificationKey();
+
+  let payload: JWTPayload;
+  try {
+    const verified = await jwtVerify(token, key, {
+      algorithms,
+      ...(env.HOST_JWT_ISSUER ? { issuer: env.HOST_JWT_ISSUER } : {}),
+      ...(env.HOST_JWT_AUDIENCE ? { audience: env.HOST_JWT_AUDIENCE } : {}),
+    });
+    payload = verified.payload;
+  } catch (error) {
+    throw new UnauthorizedError(`Invalid host session token: ${(error as Error).message}`);
+  }
+
+  const userId = firstString(payload, ['sub', 'user_id', 'userId']);
+  if (!userId) throw new UnauthorizedError('Host session token has no subject');
+
+  const identity: HostIdentity = { userId };
+  const accountId = firstString(payload, ['account_id', 'accountId', 'org_id']);
+  const role = firstString(payload, ['role']);
+  const email = firstString(payload, ['email']);
+  if (accountId) identity.accountId = accountId;
+  if (role) identity.role = role;
+  if (email) identity.email = email;
+
+  return identity;
+}
+
+/** Constant-time comparison for the shared secret Vapi presents on tool calls. */
+export function verifyToolSecret(presented: string | undefined): void {
+  if (!env.VAPI_TOOL_SECRET) {
+    if (env.NODE_ENV === 'production') throw new UnauthorizedError('Tool secret not configured');
+    return;
+  }
+  const expected = createHash('sha256').update(env.VAPI_TOOL_SECRET).digest();
+  const actual = createHash('sha256').update(presented ?? '').digest();
+  if (!timingSafeEqual(expected, actual)) throw new UnauthorizedError('Invalid tool secret');
+}
+
+export function verifyWebhookSecret(presented: string | undefined): void {
+  if (!env.VAPI_WEBHOOK_SECRET) {
+    if (env.NODE_ENV === 'production') throw new UnauthorizedError('Webhook secret not configured');
+    return;
+  }
+  const expected = createHash('sha256').update(env.VAPI_WEBHOOK_SECRET).digest();
+  const actual = createHash('sha256').update(presented ?? '').digest();
+  if (!timingSafeEqual(expected, actual)) throw new UnauthorizedError('Invalid webhook secret');
+}

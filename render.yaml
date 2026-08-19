@@ -1,0 +1,35 @@
+# Render Blueprint for the AgentKit Gateway.
+# Deploy: push this repo to GitHub, then Render → New → Blueprint → pick the repo.
+# Secrets (sync: false) are filled in the Render dashboard, never committed.
+services:
+  - type: web
+    name: agentkit-gateway
+    runtime: docker
+    dockerfilePath: ./apps/gateway/Dockerfile
+    dockerContext: .            # build from repo root so packages/ + knowledge/ are in scope
+    plan: starter               # keep warm — free instances cold-start and can time out Vapi tool calls
+    healthCheckPath: /healthz
+    numInstances: 1             # single instance = in-memory sessions are fine (Redis only needed to scale out)
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: VAPI_MOCK
+        value: "false"
+      - key: VAPI_API_BASE_URL
+        value: https://api.vapi.ai
+      # --- set these in the Render dashboard (Environment) ---
+      - key: VAPI_PRIVATE_KEY
+        sync: false
+      - key: VAPI_ORG_ID
+        sync: false
+      - key: VAPI_TOOL_SECRET
+        sync: false             # must match what create-assistant.mjs uses
+      - key: HOST_JWT_SECRET
+        sync: false             # match the value your frontend signs its session JWT with
+      - key: ALLOWED_ORIGINS
+        sync: false             # comma-separated origins of the frontend(s), e.g. http://localhost:5173
+      - key: SLACK_ESCALATION_WEBHOOK
+        sync: false             # REQUIRED in production — the Gateway refuses to boot without it (see note)
+      - key: KB_ACCESS_EMAIL
+        sync: false             # your real GA4/GTM/Search Console access address (optional)

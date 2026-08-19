@@ -1,0 +1,14 @@
+services:
+  gateway:
+    build:
+      context: .
+      dockerfile: apps/gateway/Dockerfile
+    image: ignite/agentkit-gateway:0.1.0
+    env_file: .env
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      PORT: 8787
+      HOST: 0.0.0.0
+    ports:
+      - '8787:8787'
+    restart: unless-stopped
