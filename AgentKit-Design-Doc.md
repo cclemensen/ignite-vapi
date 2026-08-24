@@ -103,7 +103,7 @@ Some support chats must reach a real person. Escalation is a core capability, no
 
 - **Trigger paths:** the user asks for a human; the agent hits low confidence or an out-of-scope/sensitive topic; or a rule fires (e.g. billing dispute, angry sentiment).
 - **Tool:** an `escalate_to_human` server tool on the Gateway. The Gateway decides the route by product/context.
-- **Chat routes:** hand off to a live agent queue, post to the relevant Slack channel (reuse the brand-channel routing already built for the onboarding automations), or open a ticket — with the transcript + `PageContext` attached so the human has full history.
+- **Chat routes:** hand off to a live agent queue or open a ticket — with the transcript + `PageContext` attached so the human has full history.
 - **Voice routes:** warm transfer via Vapi `transferCall` to a number or a human queue, with a spoken hand-off message and context summary.
 - Every escalation is logged (who, why, where routed) for SLA tracking.
 
@@ -139,7 +139,7 @@ That's the whole adoption cost — the reason product #2 (Rallio) and #3 (EverCo
 ## 10. Phased roadmap
 
 - **Phase 0 — foundations.** Self-hostable Gateway (token minting, registry, one server tool, webhook receiver, `escalate_to_human`), SDK skeleton (voice + chat boot, context injection), `PageContext` v0 contract. Onboarding is the first host.
-- **Phase 1 — onboarding pilot.** Voice + chat live on the onboarding flow; snapshot + live deltas; help KB; escalation to Slack/live/ticket; analytics via webhooks. Answer-only.
+- **Phase 1 — onboarding pilot.** Voice + chat live on the onboarding flow; snapshot + live deltas; help KB; escalation to live queue/ticket; analytics via webhooks. Answer-only.
 - **Phase 2 — Rallio + hardening.** Adopt on the Rallio platform (multi-module context), introduce per-domain squad members where needed, observability (Vapi boards/evals), prompt versioning, escalation SLA.
 - **Phase 3 — EverConnect + actions.** Adopt on EverConnect with continuous cross-app sessions; turn on the client-side action channel (allowlist + user confirmation) and selective server write-tools.
 
@@ -148,7 +148,7 @@ That's the whole adoption cost — the reason product #2 (Rallio) and #3 (EverCo
 ## 11. Open items
 
 - Permanent home for the Gateway (self-hosted now; platform backend later).
-- Live-agent queue product for chat handoff (Slack-only to start, or a dedicated tool?).
+- Live-agent queue product for chat handoff (dedicated tool vs. external ticketing).
 - Knowledge-base source of truth (Vapi KB vs Gateway retrieval over our own Help Center content).
 - Analytics/eval targets and the escalation SLA definition.
 

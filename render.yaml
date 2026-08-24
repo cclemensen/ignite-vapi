@@ -33,8 +33,6 @@ services:
         sync: false             # match the value your frontend signs its session JWT with
       - key: ALLOWED_ORIGINS
         sync: false             # your Render URL, e.g. https://agentkit.onrender.com
-      - key: SLACK_ESCALATION_WEBHOOK
-        sync: false             # REQUIRED in production — the Gateway refuses to boot without it (see note)
       - key: KB_ACCESS_EMAIL
         sync: false             # your real GA4/GTM/Search Console access address (optional)
       - key: DEMO_MOCK_SUPPORT_ENABLED

@@ -12,7 +12,6 @@ Vercel is optional — only needed if you want the frontend on a separate domain
 
 - GitHub repo pushed
 - [Vapi](https://vapi.ai) private + public API keys and org ID
-- Slack incoming webhook URL (required for production Gateway boot)
 - [Render](https://render.com) account
 
 ---
@@ -29,7 +28,6 @@ Vercel is optional — only needed if you want the frontend on a separate domain
 | `VAPI_ORG_ID` | Vapi dashboard |
 | `VAPI_TOOL_SECRET` | Long random string |
 | `HOST_JWT_SECRET` | Long random string (demo session signing) |
-| `SLACK_ESCALATION_WEBHOOK` | Slack incoming webhook |
 | `ALLOWED_ORIGINS` | Your Render URL, e.g. `https://agentkit.onrender.com` |
 | `RALLIO_API_KEY` / `RALLIO_API_BASE_URL` | Optional |
 
@@ -92,5 +90,4 @@ See `examples/onboarding-demo/vercel.json` for build settings.
 | Blank page at `/` | Check deploy logs — demo build runs inside Docker; `DEMO_STATIC_DIR` must point at `dist` |
 | CORS errors | `ALLOWED_ORIGINS` must match the browser origin exactly |
 | Voice fails | `VAPI_PUBLIC_KEY` set + Render URL in Vapi public key allowed origins |
-| Gateway won't boot | Missing `SLACK_ESCALATION_WEBHOOK` in production |
 | Tool timeouts | Cold start — upgrade plan or retry |

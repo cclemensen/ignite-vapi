@@ -36,6 +36,6 @@ It reads `prompts/onboarding.md`, wires both tools to your Gateway URL, and prin
 
 ## 4. Restart the Gateway
 
-The demo at `:5173` now talks to a real agent — page-aware answers, real `get_context`, and Slack escalation on `escalate_to_human`.
+The demo at `:5173` now talks to a real agent — page-aware answers, real `get_context`, and escalation via the mock team inbox on `escalate_to_human`.
 
 > Keep `prompts/onboarding.md` as the source of truth. After editing it, re-run the script with `VAPI_ASSISTANT_ID=…` to push the change to Vapi.

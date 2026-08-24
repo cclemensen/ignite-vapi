@@ -181,7 +181,7 @@ export const escalationRequestSchema = z.object({
 
 export interface EscalationResult {
   escalationId: string;
-  /** Where it was routed — 'slack' in the crawl; a real queue comes later. */
+  /** Where it was routed — 'queue' or 'ticket' once external routes are wired up. */
   route: string;
   /** Short line the agent can relay to the user verbatim. */
   message: string;
@@ -435,10 +435,10 @@ export const productRegistryEntrySchema = z.object({
   tools: z.array(z.string()).default([]),
   escalation: z
     .object({
-      channel: z.enum(['slack', 'ticket', 'queue']).default('slack'),
+      channel: z.enum(['ticket', 'queue']).default('queue'),
       target: z.string().optional(),
     })
-    .default({ channel: 'slack' }),
+    .default({ channel: 'queue' }),
 });
 
 export type ProductRegistryEntry = z.infer<typeof productRegistryEntrySchema>;

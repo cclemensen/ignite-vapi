@@ -45,8 +45,6 @@ const envSchema = z.object({
   VAPI_TOOL_SECRET: z.string().optional(),
   VAPI_WEBHOOK_SECRET: z.string().optional(),
 
-  SLACK_ESCALATION_WEBHOOK: z.string().url().optional(),
-
   REGISTRY_DIR: z.string().default('registry'),
   PROMPTS_DIR: z.string().default('.'),
   SESSION_TTL_MINUTES: z.coerce.number().int().positive().default(120),
@@ -106,7 +104,6 @@ export function assertDeployableConfig(): string[] {
     'no host JWT verification key set (HOST_JWT_PUBLIC_KEY or HOST_JWT_SECRET) — host tokens cannot be verified',
   );
   require(Boolean(env.VAPI_TOOL_SECRET), 'VAPI_TOOL_SECRET is not set — server-tool endpoints are unauthenticated');
-  require(Boolean(env.SLACK_ESCALATION_WEBHOOK), 'SLACK_ESCALATION_WEBHOOK is not set — escalations will only be logged');
   require(!isProduction || !env.VAPI_MOCK, 'VAPI_MOCK must be false in production');
 
   if (isProduction && (!env.RALLIO_API_KEY || !env.RALLIO_API_BASE_URL)) {

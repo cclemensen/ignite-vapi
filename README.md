@@ -172,8 +172,7 @@ Set `ALLOWED_ORIGINS` to the host app's real origin, terminate TLS at the platfo
   `apps/gateway/src/tools.ts` and nothing else changes.
 - **Prompt sync is manual.** `prompts/onboarding.md` is the source of truth but must be pasted into
   the Vapi assistant; prompt versioning through the API comes with Phase 2.
-- **Escalation is Slack-only.** `escalationRouter` already dispatches by channel, so a live-agent
-  queue or ticket route is an added route, not a rewrite.
+- **Escalation is log-only for now.** The demo uses an in-memory mock team inbox; ticket and live-agent queue routes slot into `escalationRouter` when ready.
 - Continuous sessions across `app1`/`app2` (Rallio ↔ EverConnect) are not addressed yet.
 
 ## What is intentionally absent

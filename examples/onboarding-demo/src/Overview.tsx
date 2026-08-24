@@ -64,7 +64,7 @@ export function Overview() {
             whitelisted <code>state</code>. Cross-system billing and account data come via server tools / harvest.
           </li>
           <li>
-            <strong><code>escalate_to_human</code></strong> — hands off to a person (Slack today) with the transcript
+            <strong><code>escalate_to_human</code></strong> — hands off to a person with the transcript (mock team inbox in the demo)
             and full <code>PageContext</code>.
           </li>
         </ol>
@@ -100,7 +100,7 @@ export function Overview() {
             <div className="arch-tool">pageContent<br /><span>host page copy</span></div>
             <div className="arch-tool">search_knowledge<br /><span>data-element how-tos</span></div>
             <div className="arch-tool">get_context<br /><span>page + state</span></div>
-            <div className="arch-tool">escalate_to_human<br /><span>Slack hand-off</span></div>
+            <div className="arch-tool">escalate_to_human<br /><span>Team hand-off</span></div>
           </div>
         </div>
       </section>
