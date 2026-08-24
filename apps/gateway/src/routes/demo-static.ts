@@ -5,11 +5,11 @@ import fastifyStatic from '@fastify/static';
 import type { FastifyInstance } from 'fastify';
 import { env } from '../env.js';
 
-const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const gatewayRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
 const resolveDemoStaticDir = (): string | undefined => {
   if (!env.DEMO_STATIC_DIR) return undefined;
-  return isAbsolute(env.DEMO_STATIC_DIR) ? env.DEMO_STATIC_DIR : resolve(packageRoot, env.DEMO_STATIC_DIR);
+  return isAbsolute(env.DEMO_STATIC_DIR) ? env.DEMO_STATIC_DIR : resolve(gatewayRoot, env.DEMO_STATIC_DIR);
 };
 
 /** Serve the built onboarding demo (same origin as the Gateway API). */

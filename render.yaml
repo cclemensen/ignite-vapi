@@ -19,7 +19,7 @@ services:
       - key: VAPI_API_BASE_URL
         value: https://api.vapi.ai
       - key: DEMO_STATIC_DIR
-        value: ../../examples/onboarding-demo/dist
+        value: /repo/examples/onboarding-demo/dist
       # --- set these in the Render dashboard (Environment) ---
       - key: VAPI_PRIVATE_KEY
         sync: false

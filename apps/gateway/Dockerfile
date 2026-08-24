@@ -25,7 +25,7 @@ RUN pnpm --filter @ignite/agent-contract build \
 
 FROM base AS runtime
 ENV NODE_ENV=production PORT=8787 HOST=0.0.0.0
-ENV DEMO_STATIC_DIR=../../examples/onboarding-demo/dist
+ENV DEMO_STATIC_DIR=/repo/examples/onboarding-demo/dist
 # pnpm links workspace packages through the store at the repo root, so the tree is
 # copied whole rather than per-package.
 COPY --from=build --chown=node:node /repo /repo
