@@ -2,8 +2,8 @@ import { SESSION_VARIABLE_KEY, escalateToHumanArgsSchema, getContextArgsSchema, 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { verifyToolSecret } from '../identity.js';
 import { searchKnowledge } from '../knowledge.js';
-import { findSessionByChatId, getSessionById, type Session } from '../sessions.js';
-import { runEscalateToHuman, runGetContext } from '../tools.js';
+import { findSessionByCallId, findSessionByChatId, getSessionById, type Session } from '../sessions.js';
+import { runEscalateToHuman, runGetContext, runQueryRallioAccount } from '../tools.js';
 
 /**
  * Vapi wraps server-tool calls in a `message` envelope. A plain `{ arguments }`
@@ -66,6 +66,12 @@ function resolveSession(body: VapiToolEnvelope): Session | undefined {
   for (const chatId of [body.message?.chat?.id, body.message?.chat?.previousChatId]) {
     if (!chatId) continue;
     const session = findSessionByChatId(chatId);
+    if (session) return session;
+  }
+
+  const callId = body.message?.call?.id;
+  if (callId) {
+    const session = findSessionByCallId(callId);
     if (session) return session;
   }
 
@@ -144,6 +150,34 @@ export async function registerToolRoutes(app: FastifyInstance): Promise<void> {
       request.log.info({ query, matches: data.chunks.length }, 'search_knowledge');
       return { toolCallId: call.toolCallId, result: JSON.stringify(data) };
     });
+
+    return reply.send({ results });
+  });
+
+  app.post('/v1/tools/query_rallio_account', async (request, reply) => {
+    verifyToolSecret(request.headers['x-vapi-secret'] as string | undefined);
+
+    const body = request.body as VapiToolEnvelope;
+    const session = resolveSession(body);
+    if (!session) {
+      return reply.code(404).send({
+        results: parseToolCalls(body).map((call) => ({
+          toolCallId: call.toolCallId,
+          error: 'No active AgentKit session for this chat.',
+        })),
+      });
+    }
+
+    const results = await Promise.all(
+      parseToolCalls(body).map(async (call) => {
+        const data = await runQueryRallioAccount(session);
+        request.log.info(
+          { sessionId: session.id, userId: session.identity.userId, found: data.found },
+          'query_rallio_account',
+        );
+        return { toolCallId: call.toolCallId, result: JSON.stringify(data) };
+      }),
+    );
 
     return reply.send({ results });
   });

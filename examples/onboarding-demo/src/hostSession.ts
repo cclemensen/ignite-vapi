@@ -12,7 +12,7 @@ let inFlight: Promise<HostSession> | null = null;
  */
 export async function getHostSession(): Promise<HostSession> {
   if (cached) return cached;
-  inFlight ??= fetch('/dev/session')
+  inFlight ??= fetch(import.meta.env.PROD ? '/api/session' : '/dev/session')
     .then((response) => {
       if (!response.ok) throw new Error(`dev session endpoint failed (${response.status})`);
       return response.json() as Promise<HostSession>;

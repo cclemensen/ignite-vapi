@@ -16,8 +16,8 @@ export function Overview() {
           <strong>where</strong> in the context of the page they are on, and escalates to a human when needed.
         </p>
         <p className="prose">
-          Rather than rebuild the integration for every product, we built it once: one contract, one Gateway, one
-          knowledge base — reused everywhere.
+          Rather than rebuild the integration for every product, we built it once: one contract, one Gateway — each
+          host app sends <code>pageContent</code> from its own route/CMS so the agent knows what's on screen.
         </p>
       </section>
 
@@ -51,18 +51,37 @@ export function Overview() {
             what the agent knows on the next turn.
           </li>
           <li>
-            <strong><code>search_knowledge</code></strong> — searches a curated markdown knowledge base (~37 entries
-            across Paid Media, Socius, and Earned) with reference links for access/how-to questions.
+            <strong><code>pageContent</code></strong> — the host app sends what the user sees on screen (copy,
+            headings, checklists) each turn. This is the primary source for page questions — no parallel markdown
+            corpus per route.
           </li>
           <li>
-            <strong><code>get_context</code></strong> — returns the current page context the host supplied (step,
-            role, plan when provided). Cross-system billing and account data will come later via the harvesting layer.
+            <strong><code>search_knowledge</code></strong> — onboarding data-element how-tos only (Google Ads CID,
+            GA4 access, etc.) — a small shared reference, not per-page site content.
+          </li>
+          <li>
+            <strong><code>get_context</code></strong> — returns page metadata, <code>pageContent</code>, and
+            whitelisted <code>state</code>. Cross-system billing and account data come via server tools / harvest.
           </li>
           <li>
             <strong><code>escalate_to_human</code></strong> — hands off to a person (Slack today) with the transcript
             and full <code>PageContext</code>.
           </li>
         </ol>
+      </section>
+
+      <section className="card">
+        <h2>V2 — harvest agent</h2>
+        <p className="prose">
+          Beyond page context: live Rallio lookups today, unified client record across Salesforce, Stripe,
+          EverConnect, and call transcripts tomorrow — one <code>PlatformAdapter</code> interface for both.
+        </p>
+        <p className="prose">
+          <a className="inline-link" href="#v2">
+            Open the V2 Harvest tab →
+          </a>{' '}
+          for the full architecture walkthrough (near-term vs long-term, myth vs reality, build sequence).
+        </p>
       </section>
 
       <section className="card card-muted">
@@ -78,8 +97,9 @@ export function Overview() {
             <div className="arch-box">Vapi<br /><span>assistant + LLM</span></div>
           </div>
           <div className="arch-tools">
-            <div className="arch-tool">search_knowledge<br /><span>markdown KB</span></div>
-            <div className="arch-tool">get_context<br /><span>page + account</span></div>
+            <div className="arch-tool">pageContent<br /><span>host page copy</span></div>
+            <div className="arch-tool">search_knowledge<br /><span>data-element how-tos</span></div>
+            <div className="arch-tool">get_context<br /><span>page + state</span></div>
             <div className="arch-tool">escalate_to_human<br /><span>Slack hand-off</span></div>
           </div>
         </div>
@@ -88,9 +108,9 @@ export function Overview() {
       <section className="card">
         <h2>Where it is today</h2>
         <p className="prose">
-          This is the <strong>crawl</strong> phase: chat only (voice later, same assistant). Chat is Gateway-proxied
-          so no Vapi key reaches the browser. Run keyless in mock mode for local demos, or point at a real Vapi
-          assistant when you are ready to go live.
+          This is the <strong>crawl</strong> phase: chat and voice on the same assistant (Gateway-proxied chat;
+          voice via scoped Vapi token + Gateway proxy). Run keyless in mock mode for local demos, or point at a real
+          Vapi assistant when you are ready to go live.
         </p>
       </section>
 
@@ -99,8 +119,9 @@ export function Overview() {
         <p className="prose">
           Open the chat launcher in the bottom-right corner — it stays available on every tab. Ask{' '}
           <em>"How do I find my Google Ads Customer ID?"</em> from anywhere, or switch to{' '}
-          <strong>Example page</strong>, change steps, and ask <em>"What step am I on?"</em> to see live context
-          deltas in action.
+          <strong>Example page</strong>, walk through Package → Review → Contract → Confirmation, and ask{' '}
+          <em>&ldquo;What&apos;s left on this step?&rdquo;</em> on each screen to see page-aware answers and live
+          context deltas.
         </p>
       </section>
     </main>

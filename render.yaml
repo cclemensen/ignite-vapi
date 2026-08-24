@@ -1,9 +1,9 @@
-# Render Blueprint for the AgentKit Gateway.
-# Deploy: push this repo to GitHub, then Render → New → Blueprint → pick the repo.
-# Secrets (sync: false) are filled in the Render dashboard, never committed.
+# Render Blueprint — Gateway + demo UI on one service.
+# Deploy: push to GitHub → Render → New → Blueprint → pick the repo.
+# Chuck gets one URL: the demo at / and the API at /v1/* on the same host.
 services:
   - type: web
-    name: agentkit-gateway
+    name: agentkit
     runtime: docker
     dockerfilePath: ./apps/gateway/Dockerfile
     dockerContext: .            # build from repo root so packages/ + knowledge/ are in scope
@@ -18,18 +18,28 @@ services:
         value: "false"
       - key: VAPI_API_BASE_URL
         value: https://api.vapi.ai
+      - key: DEMO_STATIC_DIR
+        value: ../../examples/onboarding-demo/dist
       # --- set these in the Render dashboard (Environment) ---
       - key: VAPI_PRIVATE_KEY
         sync: false
       - key: VAPI_ORG_ID
         sync: false
+      - key: VAPI_PUBLIC_KEY
+        sync: false             # voice web calls via Gateway proxy
       - key: VAPI_TOOL_SECRET
         sync: false             # must match what create-assistant.mjs uses
       - key: HOST_JWT_SECRET
         sync: false             # match the value your frontend signs its session JWT with
       - key: ALLOWED_ORIGINS
-        sync: false             # comma-separated origins of the frontend(s), e.g. http://localhost:5173
+        sync: false             # your Render URL, e.g. https://agentkit.onrender.com
       - key: SLACK_ESCALATION_WEBHOOK
         sync: false             # REQUIRED in production — the Gateway refuses to boot without it (see note)
       - key: KB_ACCESS_EMAIL
         sync: false             # your real GA4/GTM/Search Console access address (optional)
+      - key: DEMO_MOCK_SUPPORT_ENABLED
+        value: "true"             # demo team inbox tab; set false in real prod
+      - key: RALLIO_API_KEY
+        sync: false             # optional — live Rallio tool
+      - key: RALLIO_API_BASE_URL
+        sync: false

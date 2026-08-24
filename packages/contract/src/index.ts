@@ -25,6 +25,12 @@ export interface PageContext {
   user: { id: string; role?: string; locale?: string };
   /** Small, explicitly whitelisted, non-sensitive UI facts. Never secrets. */
   state?: Record<string, unknown>;
+  /**
+   * Host-supplied description of what the user sees on this screen — headings, copy,
+   * checklist text, labels. The host app owns this (from its route/CMS/store), not a
+   * separate AgentKit knowledge corpus. Never secrets or PII dumps.
+   */
+  pageContent?: string;
   /** Allowed actions. Reserved — see LATER (actions). */
   capabilities?: string[];
 }
@@ -59,6 +65,8 @@ export const userSchema = z.object({
  */
 export const MAX_STATE_KEYS = 20;
 export const MAX_STATE_VALUE_LENGTH = 200;
+/** Host page copy the model should treat as "what is on screen". */
+export const MAX_PAGE_CONTENT_LENGTH = 16_000;
 
 export const stateSchema = z
   .record(z.unknown())
@@ -74,6 +82,7 @@ export const pageContextSchema = z.object({
   flow: flowSchema.optional(),
   user: userSchema,
   state: stateSchema.optional(),
+  pageContent: z.string().max(MAX_PAGE_CONTENT_LENGTH).optional(),
   capabilities: z.array(z.string()).optional(),
 }) satisfies z.ZodType<PageContext, z.ZodTypeDef, unknown>;
 
@@ -112,6 +121,45 @@ export const chatChunkSchema = z.object({
 });
 
 /* -------------------------------------------------------------------------- */
+/* Voice wire shapes                                                          */
+/* -------------------------------------------------------------------------- */
+
+export interface VoiceSessionRequest {
+  product: string;
+  sessionId?: string;
+  context: PageContext;
+}
+
+export const voiceSessionRequestSchema = z.object({
+  product: z.string().min(1),
+  sessionId: z.string().min(1).optional(),
+  context: pageContextSchema,
+}) satisfies z.ZodType<VoiceSessionRequest, z.ZodTypeDef, unknown>;
+
+/** Public-scoped Vapi JWT + boot payload — private key never leaves the Gateway. */
+export interface VoiceSessionResponse {
+  sessionId: string;
+  assistantId: string;
+  /** Public JWT or public API key when not using the Gateway voice proxy. */
+  token?: string;
+  variableValues: Record<string, unknown>;
+  /** When set, @vapi-ai/web sends call/web to the Gateway (host JWT); the Gateway calls Vapi with the public key. */
+  vapiProxyUrl?: string;
+}
+
+export interface VoiceLinkCallRequest {
+  product: string;
+  sessionId: string;
+  callId: string;
+}
+
+export const voiceLinkCallSchema = z.object({
+  product: z.string().min(1),
+  sessionId: z.string().min(1),
+  callId: z.string().min(1),
+}) satisfies z.ZodType<VoiceLinkCallRequest, z.ZodTypeDef, unknown>;
+
+/* -------------------------------------------------------------------------- */
 /* Escalation                                                                 */
 /* -------------------------------------------------------------------------- */
 
@@ -140,12 +188,35 @@ export interface EscalationResult {
 }
 
 /* -------------------------------------------------------------------------- */
+/* Platform adapters (harvesting layer)                                       */
+/* -------------------------------------------------------------------------- */
+
+export interface PlatformAdapter {
+  platform: string;
+  fetchClientData(clientRef: string): Promise<{
+    fields: Record<string, unknown>;
+    fetchedAt: string;
+    source: string;
+  }>;
+}
+
+export interface RallioAccountResult {
+  found: boolean;
+  source: 'rallio';
+  fetchedAt?: string;
+  accountId?: string;
+  fields?: Record<string, unknown>;
+  error?: string;
+}
+
+/* -------------------------------------------------------------------------- */
 /* Tool schemas (arguments the model may pass)                                */
 /* -------------------------------------------------------------------------- */
 
 export const TOOL_GET_CONTEXT = 'get_context';
 export const TOOL_ESCALATE_TO_HUMAN = 'escalate_to_human';
 export const TOOL_SEARCH_KNOWLEDGE = 'search_knowledge';
+export const TOOL_QUERY_RALLIO_ACCOUNT = 'query_rallio_account';
 
 /**
  * `get_context` takes no identifying arguments on purpose: identity comes from
@@ -189,6 +260,10 @@ export interface KnowledgeChunk {
 export interface SearchKnowledgeResult {
   chunks: KnowledgeChunk[];
 }
+
+/** No identifying arguments — identity comes from the verified host session. */
+export const queryRallioAccountArgsSchema = z.object({});
+export type QueryRallioAccountArgs = z.infer<typeof queryRallioAccountArgsSchema>;
 
 /** JSON-Schema style declarations to register these tools in Vapi. */
 export const toolDefinitions = {
@@ -240,6 +315,16 @@ export const toolDefinitions = {
       required: ['query'],
     },
   },
+  [TOOL_QUERY_RALLIO_ACCOUNT]: {
+    name: TOOL_QUERY_RALLIO_ACCOUNT,
+    description:
+      "Look up a client's Rallio account/profile data (read-only — cannot change anything in Rallio). Use when the user asks about their Rallio setup, profile status, or connected accounts. Takes no identifying arguments — identity is established by the Gateway.",
+    parameters: {
+      type: 'object',
+      properties: {},
+      required: [],
+    },
+  },
 } as const;
 
 /* -------------------------------------------------------------------------- */
@@ -280,7 +365,8 @@ export function flattenContextToVariables(ctx: PageContext): Record<string, stri
     }
     const flat = stringifyValue(value);
     if (flat === '') return;
-    out[path] = flat.length > MAX_STATE_VALUE_LENGTH ? `${flat.slice(0, MAX_STATE_VALUE_LENGTH)}…` : flat;
+    const maxLen = path === 'pageContent' ? MAX_PAGE_CONTENT_LENGTH : MAX_STATE_VALUE_LENGTH;
+    out[path] = flat.length > maxLen ? `${flat.slice(0, maxLen)}…` : flat;
   };
 
   walk(ctx, '');
@@ -318,8 +404,11 @@ export function renderContextDelta(ctx: PageContext): string {
   const stateLine = stateEntries.length
     ? ` Current UI state: ${stateEntries.map(([k, v]) => `${k}=${stringifyValue(v)}`).join(', ')}.`
     : '';
+  const contentHint = ctx.pageContent
+    ? ' The host supplied full page copy in pageContent — treat it as what the user sees on screen.'
+    : '';
 
-  return `[page context update] ${parts.join(', ')}.${stateLine} Answer their next question with this page in mind; do not announce this update.`;
+  return `[page context update] ${parts.join(', ')}.${stateLine}${contentHint} Answer their next question with this page in mind; do not announce this update.`;
 }
 
 /**
@@ -366,7 +455,5 @@ export interface HostIdentity {
   email?: string;
 }
 
-// LATER (voice): the voice channel adds a `VoiceSessionToken` shape here —
-// a short-lived, public-scoped Vapi JWT minted by the Gateway.
 // LATER (actions): client-side UI action tools add an `ActionRequest` shape
 // plus a per-product allowlist keyed on `PageContext.capabilities`.

@@ -7,10 +7,10 @@ import './styles.css';
 const root = createRoot(document.getElementById('root')!);
 
 // The host app knows who the user is before it renders; so does this demo.
-const session = await getHostSession();
-
-root.render(
-  <StrictMode>
-    <App user={session.user} />
-  </StrictMode>,
-);
+void getHostSession().then((session) => {
+  root.render(
+    <StrictMode>
+      <App user={session.user} />
+    </StrictMode>,
+  );
+});

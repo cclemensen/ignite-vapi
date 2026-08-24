@@ -1,47 +1,161 @@
 import type { PageContext } from '@ignite/agent-contract';
+import { V2_HARVEST_PAGE_CONTENT } from './v2HarvestPageContent.js';
+
+export type DemoStepId = 'package' | 'review-details' | 'contract' | 'confirmation';
 
 export interface DemoPage {
   route: string;
   title: string;
-  step: string;
+  shortTitle: string;
+  step: DemoStepId;
   stepNumber: number;
   blurb: string;
+  /** Plain-language summary the agent can relay about this screen. */
+  agentSummary: string;
   checklist: string[];
+  /** Example questions that work well on this step (shown in the UI). */
+  suggestedQuestions: string[];
   /** Small, whitelisted, non-sensitive UI facts — the only `state` we ship. */
   state: Record<string, unknown>;
 }
 
-export const TOTAL_STEPS = 5;
+export const TOTAL_STEPS = 4;
 
 export const PAGES: DemoPage[] = [
   {
-    route: '/onboarding/representatives',
-    title: 'Add your representatives',
-    step: 'representatives',
+    route: '/onboarding/package',
+    title: 'Pick a package',
+    shortTitle: 'Package',
+    step: 'package',
+    stepNumber: 1,
+    blurb:
+      'Choose the plan that fits your locations and marketing goals. You can adjust locations and add-ons before you sign — nothing is final until the contract step.',
+    agentSummary:
+      'The client is selecting a marketing package. Three tiers are available (Starter, Growth, Enterprise). Growth is currently selected at $1,200/mo for up to 5 locations, including Paid Media, Socius, and Earned modules.',
+    checklist: [
+      'Compare Starter, Growth, and Enterprise tiers',
+      'Confirm the number of locations you need covered',
+      'Note optional add-ons (extra locations, additional ad spend management)',
+    ],
+    suggestedQuestions: [
+      'What\'s included in the Growth package?',
+      'Can I change my package later?',
+      'How many locations does my plan cover?',
+    ],
+    state: {
+      activeTab: 'plans',
+      plan: 'Growth',
+      selectedPlan: 'Growth',
+      planOptions: 'Starter, Growth, Enterprise',
+      locationsIncluded: 5,
+      monthlyPrice: '$1,200',
+      modules: 'Paid Media, Socius, Earned',
+    },
+  },
+  {
+    route: '/onboarding/review',
+    title: 'Review your details',
+    shortTitle: 'Review',
+    step: 'review-details',
     stepNumber: 2,
     blurb:
-      'Add the people who will manage your locations. Each representative gets access to the locations you assign them.',
+      'Double-check your business info, selected package, and service mix before we generate your agreement. Fix anything that looks wrong — you can still go back to change your package.',
+    agentSummary:
+      'The client is reviewing their onboarding summary: Acme Plumbing Co. on the Growth plan (5 locations), services Paid Media + Socius + Earned, primary contact owner@acme.com. Nothing is signed yet.',
     checklist: [
-      'Add at least one representative per region',
-      'Assign locations to each representative',
-      'Confirm their email so they can be invited',
+      'Verify legal business name and primary contact email',
+      'Confirm package, location count, and included services',
+      'Review billing contact if different from the signer',
     ],
-    state: { activeTab: 'people', unsavedChanges: true, representativesAdded: 2 },
+    suggestedQuestions: [
+      'What am I reviewing on this page?',
+      'Can I go back and change my package?',
+      'What services are included in my plan?',
+    ],
+    state: {
+      activeTab: 'summary',
+      businessName: 'Acme Plumbing Co.',
+      plan: 'Growth',
+      locations: 5,
+      services: 'Paid Media, Socius, Earned',
+      primaryContact: 'owner@acme.com',
+      unsavedChanges: false,
+    },
   },
   {
     route: '/onboarding/contract',
-    title: 'Review and sign your contract',
+    title: 'Sign your contract',
+    shortTitle: 'Contract',
     step: 'contract',
+    stepNumber: 3,
+    blurb:
+      'Your agreement is ready for e-signature. Once signed, onboarding moves into activation — our team starts connecting your ad accounts and building your program.',
+    agentSummary:
+      'The client is on the contract step. Agreement is pending signature (12-month term, Growth plan, 5 locations). Signer on file: owner@acme.com. After signing, activation typically begins within 3–5 business days.',
+    checklist: [
+      'Read the term length and included locations',
+      'Sign as an authorized representative',
+      'Download a copy for your records',
+    ],
+    suggestedQuestions: [
+      'What happens after I sign?',
+      'Who needs to sign the contract?',
+      'Can I download a copy before signing?',
+    ],
+    state: {
+      activeTab: 'agreement',
+      contractStatus: 'pending_signature',
+      termMonths: 12,
+      signerEmail: 'owner@acme.com',
+      signatureRequested: true,
+    },
+  },
+  {
+    route: '/onboarding/confirmation',
+    title: 'Confirmation',
+    shortTitle: 'Done',
+    step: 'confirmation',
     stepNumber: 4,
     blurb:
-      'Your agreement is ready for signature. Once signed, your locations move into activation and publishing can begin.',
-    checklist: ['Review the term and included locations', 'Sign as an authorized signer', 'Download a copy for your records'],
-    state: { activeTab: 'agreement', unsavedChanges: false, signatureRequested: true },
+      'You\'re signed up. Next up: complete your data checklist so we can connect ad accounts, analytics, and social profiles. Your customer success manager will reach out within one business day.',
+    agentSummary:
+      'Onboarding signup is complete. Activation ETA is 3–5 business days. Next milestone: complete the data checklist (Google Ads CID, GA4 access, Meta Business Manager, etc.). CSM outreach within 1 business day.',
+    checklist: [
+      'Watch for an email with your data checklist link',
+      'Gather access credentials for Google, Meta, and analytics',
+      'Expect a welcome call from your customer success manager',
+    ],
+    suggestedQuestions: [
+      'What do I do next?',
+      'When does activation start?',
+      'Where is my data checklist?',
+    ],
+    state: {
+      activeTab: 'success',
+      onboardingComplete: true,
+      activationEta: '3-5 business days',
+      nextStep: 'Complete your data checklist',
+      csmOutreach: 'within 1 business day',
+    },
   },
 ];
 
 export function pageForRoute(route: string): DemoPage {
   return PAGES.find((page) => page.route === route) ?? PAGES[0]!;
+}
+
+/** Host-owned page copy — what the user sees, sent to the agent each turn. */
+function buildExamplePageContent(page: DemoPage): string {
+  return [
+    `# ${page.title}`,
+    '',
+    page.blurb,
+    '',
+    page.agentSummary,
+    '',
+    '## Checklist on this step',
+    ...page.checklist.map((item) => `- ${item}`),
+  ].join('\n');
 }
 
 /**
@@ -55,6 +169,7 @@ export function toPageContext(page: DemoPage, user: { id: string; role: string }
     flow: { name: 'client-onboarding', step: page.step, totalSteps: TOTAL_STEPS },
     user: { id: user.id, role: user.role, locale: 'en-US' },
     state: page.state,
+    pageContent: buildExamplePageContent(page),
   };
 }
 
@@ -65,6 +180,15 @@ export function overviewContext(user: { id: string; role: string }): PageContext
     module: 'overview',
     page: { route: '/overview', title: 'Overview — About AgentKit' },
     user: { id: user.id, role: user.role, locale: 'en-US' },
+    pageContent: [
+      '# Overview — About AgentKit',
+      '',
+      'AgentKit is a reusable voice/chat agent layer on Vapi. The host app sends PageContext each turn so the assistant knows what page the user is on.',
+      '',
+      'Context channels: snapshot (variableValues), live deltas (navigation), server tools (authoritative data), and pageContent (what the user sees on screen).',
+      '',
+      'See the V2 Harvest tab for the harvest-agent architecture demo.',
+    ].join('\n'),
   };
 }
 
@@ -74,5 +198,26 @@ export function embedContext(user: { id: string; role: string }): PageContext {
     module: 'embed',
     page: { route: '/embed', title: 'Embed & use' },
     user: { id: user.id, role: user.role, locale: 'en-US' },
+    pageContent: [
+      '# Embed & use',
+      '',
+      'Mount PageContextProvider with your router, pass pageContent from your app state or CMS, and wire a host JWT for identity.',
+      '',
+      'The agent reads pageContent as ground truth for what is on screen — no separate markdown corpus per page.',
+    ].join('\n'),
+  };
+}
+
+export function v2Context(user: { id: string; role: string }): PageContext {
+  return {
+    product: 'onboarding',
+    module: 'v2-harvest',
+    page: { route: '/v2/harvest', title: 'V2 — Harvest agent' },
+    user: { id: user.id, role: user.role, locale: 'en-US' },
+    pageContent: V2_HARVEST_PAGE_CONTENT,
+    state: {
+      phase: 'near-term-rallio-live',
+      nearTermTool: 'query_rallio_account',
+    },
   };
 }

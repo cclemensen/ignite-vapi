@@ -1,4 +1,5 @@
 import { env } from './env.js';
+import { fetchRallioAccount } from './adapters/rallio.js';
 import { searchKnowledge } from './knowledge.js';
 
 export type VapiChatRole = 'system' | 'user' | 'assistant';
@@ -169,12 +170,91 @@ async function* parseSse(body: ReadableStream<Uint8Array>): AsyncGenerator<strin
 const HUMAN_REQUEST = /\b(human|person|agent|representative|someone|talk to (a|someone)|escalate|manager)\b/i;
 const ACCOUNT_REQUEST = /\b(plan|billing|invoice|subscription|account status|upgrade)\b/i;
 const KNOWLEDGE_REQUEST =
-  /\b(how do i (find|get|give|grant|access|locate)|what is|what'?s|why do you need|why do we need|where (is|do i|can i)|how (do i|can i)|customer id|\bcid\b|google ads|ga4|analytics access|meta business|microsoft ads|competitors?|lead notification|brand guidelines|local services)\b/i;
+  /\b(how do i (find|get|give|grant|access|locate)|why do you need|why do we need|where (is|do i|can i|to)|how (do i|can i)|can'?t figure out|customer id|\bcid\b|google ads|ga4|analytics access|meta business|facebook|instagram|microsoft ads|competitors?|lead notification|brand guidelines|local services|ad account|ad id)\b/i;
+const RALLIO_REQUEST = /\b(rallio|rallio account|rallio profile|rallio setup|connected to rallio)\b/i;
+const HARVEST_REQUEST =
+  /\b(harvest(ing)?(\s+agent)?|platformadapter|platform adapter|unified client record|v2 harvest|client_id_map|harvesting orchestrator)\b/i;
+
+/** Example-page onboarding steps — mirrors examples/onboarding-demo/src/pages.ts for mock replies. */
+const EXAMPLE_STEP_HELP: Record<string, { summary: string; checklist: string[] }> = {
+  package: {
+    summary:
+      'You\'re choosing a marketing package right now. **Growth** is selected — about **$1,200/mo** for up to **5 locations**, with Paid Media, Socius, and Earned. Starter works for 1–2 locations; Enterprise adds unlimited locations and a dedicated CSM. Nothing is locked in until you sign.',
+    checklist: [
+      'Compare Starter, Growth, and Enterprise',
+      'Confirm location count and included modules',
+      'Review optional add-ons before moving to Review',
+    ],
+  },
+  'review-details': {
+    summary:
+      'This is your summary check before we generate the agreement: **Acme Plumbing Co.**, Growth plan, 5 locations, Paid Media + Socius + Earned, primary contact **owner@acme.com**. If anything looks off, you can still go back and change your package.',
+    checklist: [
+      'Verify business name and primary contact',
+      'Confirm package, locations, and services',
+      'Continue to contract when the summary looks correct',
+    ],
+  },
+  contract: {
+    summary:
+      'Your **Marketing Services Agreement** is ready — **12-month** term, Growth plan, 5 locations. Signer on file: **owner@acme.com**. Once you sign, activation usually kicks off within a few business days.',
+    checklist: [
+      'Review term length and included locations',
+      'Sign as an authorized representative',
+      'Download a copy for your records',
+    ],
+  },
+  confirmation: {
+    summary:
+      'You\'re through signup — nice work. Activation typically starts in **3–5 business days**. Your biggest next task is the **data checklist** (Google Ads CID, GA4, Meta Business Manager, and similar). Your CSM will also reach out within about a business day.',
+    checklist: [
+      'Open the data checklist email',
+      'Gather Google, Meta, and analytics access',
+      'Watch for your CSM welcome call',
+    ],
+  },
+};
+
+/** Signed / what-happens-next — common across contract and confirmation steps. */
+const POST_SIGN_OR_NEXT_STEPS =
+  /\b(signed|just signed|after i sign|after signing|next step|what('s| is) next|what (do i|should i)|what are next|what happens (now|next)|what now|from here|assume)\b/i;
+
+function formatPostSignNextSteps(vars: Record<string, string>): string {
+  const eta = vars['state.activationEta'] ?? '3–5 business days';
+  const next = vars['state.nextStep'] ?? 'complete your data checklist';
+  const csm = vars['state.csmOutreach'] ?? 'within about one business day';
+
+  return [
+    "Congrats on getting the contract signed — that's the big milestone done.",
+    `Over the next **${eta}**, our team will start activating your account.`,
+    `Your main to-do now is to **${next.toLowerCase()}** — things like your Google Ads Customer ID, GA4 access, and Meta Business Manager so we can connect everything.`,
+    `Your customer success manager will reach out **${csm}** to walk you through it.`,
+    "If any of that feels unclear, just ask — or say the word and I'll bring in a teammate.",
+  ].join(' ');
+}
+
+function formatExampleChecklist(checklist: string[]): string {
+  if (checklist.length === 0) return '';
+  if (checklist.length === 1) return `From here, ${checklist[0]!.charAt(0).toLowerCase()}${checklist[0]!.slice(1)}.`;
+  const last = checklist.at(-1)!;
+  const rest = checklist.slice(0, -1).map((item) => item.charAt(0).toLowerCase() + item.slice(1));
+  return `From here, I'd focus on ${rest.join(', ')}, and ${last.charAt(0).toLowerCase()}${last.slice(1)}.`;
+}
 
 const fieldFromBody = (body: string, label: string): string | undefined => {
   const match = body.match(new RegExp(`\\*\\*${label}:\\*\\*\\s*([^\\n]+)`, 'i'));
   return match?.[1]?.trim();
 };
+
+/** Turn harvest architecture into a concise mock reply from host pageContent. */
+function formatHarvestReply(vars: Record<string, string>): string {
+  const content = vars['pageContent'];
+  if (content) {
+    const summary = content.split('\n').filter(Boolean).slice(0, 8).join(' ').slice(0, 600);
+    return summary || content.slice(0, 600);
+  }
+  return "The harvest layer is how this assistant gets client context beyond the current page — near-term live tools like query_rallio_account, and long-term a scheduled worker that refreshes a unified client record. It's data plumbing behind the same chat, not a separate 24/7 bot.";
+}
 
 /** Turn a knowledge chunk into a concise mock reply the widget can stream. */
 function formatKnowledgeReply(query: string): string {
@@ -198,6 +278,100 @@ function formatKnowledgeReply(query: string): string {
   return parts.join(' ');
 }
 
+function formatExampleStepReply(
+  step: string,
+  vars: Record<string, string>,
+  moved: boolean,
+  userMessage: string,
+): string {
+  const help = EXAMPLE_STEP_HELP[step];
+  const title = vars['page.title'] ?? 'this step';
+  const msg = userMessage.toLowerCase();
+
+  if (
+    POST_SIGN_OR_NEXT_STEPS.test(userMessage) &&
+    (step === 'confirmation' || step === 'contract' || /\bsigned\b/i.test(userMessage))
+  ) {
+    return formatPostSignNextSteps(vars);
+  }
+
+  if (step === 'contract') {
+    if (/\b(term|how long|duration|months?)\b/i.test(userMessage) || /services agreement.*term|agreement.*term/i.test(msg)) {
+      const months = vars['state.termMonths'] ?? '12';
+      return `Good question — your agreement runs for **${months} months** on the Growth plan (5 locations). Take your time reviewing; when you're ready, you can sign right from this page.`;
+    }
+    if (/\b(signer|who signs|sign as|signer email)\b/i.test(userMessage)) {
+      const email = vars['state.signerEmail'] ?? 'owner@acme.com';
+      return `The signer we have on file is **${email}**. They'll need to be an authorized representative when you're ready to sign.`;
+    }
+    if (/\b(status|pending|signed)\b/i.test(userMessage)) {
+      const status = String(vars['state.contractStatus'] ?? 'pending_signature').replace(/_/g, ' ');
+      return status.includes('pending')
+        ? "Your agreement is still **waiting for signature** — once you sign, we'll move straight into activation."
+        : `Your agreement status is **${status}**.`;
+    }
+  }
+
+  if (step === 'package') {
+    if (/\b(package|plan|tier|growth|starter|enterprise|included|cover)\b/i.test(userMessage)) {
+      const plan = vars['state.selectedPlan'] ?? vars['state.plan'] ?? 'Growth';
+      const price = vars['state.monthlyPrice'] ?? '$1,200';
+      const locations = vars['state.locationsIncluded'] ?? '5';
+      const modules = vars['state.modules'] ?? 'Paid Media, Socius, Earned';
+      return `Right now you have **${plan}** selected — **${price}/mo** for up to **${locations} locations**, including ${modules}. You can switch plans any time before you sign.`;
+    }
+  }
+
+  if (step === 'review-details') {
+    if (/\b(review|summary|business|details|services included)\b/i.test(userMessage)) {
+      const business = vars['state.businessName'] ?? 'Acme Plumbing Co.';
+      const plan = vars['state.plan'] ?? 'Growth';
+      const services = vars['state.services'] ?? 'Paid Media, Socius, Earned';
+      return `You're double-checking everything before the contract goes out: **${business}** on the **${plan}** plan, with ${services}. If it all looks right, continue to the contract step — or head back if you need to change your package.`;
+    }
+  }
+
+  if (step === 'confirmation') {
+    if (/\b(next|what do i do|activation|checklist|after)\b/i.test(userMessage)) {
+      return formatPostSignNextSteps(vars);
+    }
+  }
+
+  if (!help) {
+    return `You're on **${title}** — happy to walk you through what's here. Ask me what's left on this step, or say the word if you'd like a person.`;
+  }
+
+  const intro = moved
+    ? `Got it — looks like you just landed on **${title}**.`
+    : `You're on **${title}** right now.`;
+
+  const parts = [intro, help.summary];
+  const checklistLine = formatExampleChecklist(help.checklist);
+  if (checklistLine) parts.push(checklistLine);
+
+  return parts.join(' ');
+}
+
+/** Mock reply for a live Rallio lookup (same adapter the real tool endpoint uses). */
+async function formatRallioReply(accountId: string | undefined): Promise<string> {
+  if (!accountId) {
+    return "I can't look up Rallio for this session — your host session token doesn't include an account ID linked to Rallio.";
+  }
+
+  const result = await fetchRallioAccount(accountId);
+
+  if (!result.found) {
+    const detail = result.error ?? 'no matching Rallio account';
+    return `I checked Rallio for account **${accountId}**: ${detail}.`;
+  }
+
+  const fieldCount = result.fields ? Object.keys(result.fields).length : 0;
+  const parts = [`Rallio account **${result.accountId}** is linked and reachable.`];
+  if (result.fetchedAt) parts.push(`Data fetched at ${result.fetchedAt}.`);
+  if (fieldCount > 0) parts.push(`The API returned ${fieldCount} field(s).`);
+  return parts.join(' ');
+}
+
 /**
  * Stands in for Vapi so the full loop — snapshot, live delta, tools, escalation —
  * can be demoed and tested without a Vapi key. It reads the same variableValues
@@ -214,6 +388,18 @@ async function* mockChatTurn(turn: VapiChatTurn): AsyncGenerator<VapiStreamEvent
   const where = vars['page.title'] ?? vars['page.route'] ?? 'this page';
   const step = vars['flow.step'];
   const product = vars['product'] ?? 'the product';
+  const module = vars['module'];
+
+  if (HARVEST_REQUEST.test(userMessage)) {
+    yield { type: 'tool-intent', name: 'get_context', args: {} };
+    const reply = formatHarvestReply(vars);
+    for (const text of chunk(reply)) {
+      yield { type: 'delta', text };
+      await new Promise((resolve) => setTimeout(resolve, 12));
+    }
+    yield { type: 'done' };
+    return;
+  }
 
   if (HUMAN_REQUEST.test(userMessage)) {
     yield { type: 'tool-intent', name: 'escalate_to_human', args: { reason: userMessage, summary: `User asked for a person while on ${where}.` } };
@@ -228,9 +414,32 @@ async function* mockChatTurn(turn: VapiChatTurn): AsyncGenerator<VapiStreamEvent
     yield { type: 'tool-intent', name: 'get_context', args: {} };
   }
 
+  const flowStep = vars['flow.step'] ?? step;
+  if (module === 'example' && flowStep && EXAMPLE_STEP_HELP[flowStep]) {
+    yield { type: 'tool-intent', name: 'get_context', args: {} };
+    const reply = formatExampleStepReply(flowStep, vars, Boolean(delta), userMessage);
+    for (const text of chunk(reply)) {
+      yield { type: 'delta', text };
+      await new Promise((resolve) => setTimeout(resolve, 12));
+    }
+    yield { type: 'done' };
+    return;
+  }
+
   if (KNOWLEDGE_REQUEST.test(userMessage)) {
     yield { type: 'tool-intent', name: 'search_knowledge', args: { query: userMessage } };
     const reply = formatKnowledgeReply(userMessage);
+    for (const text of chunk(reply)) {
+      yield { type: 'delta', text };
+      await new Promise((resolve) => setTimeout(resolve, 12));
+    }
+    yield { type: 'done' };
+    return;
+  }
+
+  if (RALLIO_REQUEST.test(userMessage)) {
+    yield { type: 'tool-intent', name: 'query_rallio_account', args: {} };
+    const reply = await formatRallioReply(vars['accountId']);
     for (const text of chunk(reply)) {
       yield { type: 'delta', text };
       await new Promise((resolve) => setTimeout(resolve, 12));

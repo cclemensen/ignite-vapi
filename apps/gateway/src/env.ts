@@ -23,6 +23,8 @@ const envSchema = z.object({
 
   VAPI_PRIVATE_KEY: z.string().optional(),
   VAPI_ORG_ID: z.string().optional(),
+  /** Public API key for browser web calls — kept on Gateway and used by the voice proxy. */
+  VAPI_PUBLIC_KEY: z.string().optional(),
   VAPI_API_BASE_URL: z.string().url().default('https://api.vapi.ai'),
   /** Serves scripted replies instead of calling Vapi, for local demos without a key. */
   VAPI_MOCK: z
@@ -53,6 +55,19 @@ const envSchema = z.object({
   KNOWLEDGE_DIR: z.string().default('../../knowledge'),
   /** Fills the [onboarding access email] placeholder in the corpus. */
   KB_ACCESS_EMAIL: z.string().optional(),
+
+  /** Read-only Rallio lookups (server-side only). */
+  RALLIO_API_KEY: z.string().optional(),
+  RALLIO_API_BASE_URL: z.string().url().optional(),
+
+  /** Demo-only mock team inbox for escalation round-trip. Default off. */
+  DEMO_MOCK_SUPPORT_ENABLED: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
+
+  /** When set, serve the built onboarding demo static files from this directory at /. */
+  DEMO_STATIC_DIR: z.string().optional(),
 });
 
 // `.env.example` ships keys with empty values; treat those as unset rather than
@@ -93,6 +108,10 @@ export function assertDeployableConfig(): string[] {
   require(Boolean(env.VAPI_TOOL_SECRET), 'VAPI_TOOL_SECRET is not set — server-tool endpoints are unauthenticated');
   require(Boolean(env.SLACK_ESCALATION_WEBHOOK), 'SLACK_ESCALATION_WEBHOOK is not set — escalations will only be logged');
   require(!isProduction || !env.VAPI_MOCK, 'VAPI_MOCK must be false in production');
+
+  if (isProduction && (!env.RALLIO_API_KEY || !env.RALLIO_API_BASE_URL)) {
+    warnings.push('RALLIO_API_KEY / RALLIO_API_BASE_URL not set — query_rallio_account will return found: false');
+  }
 
   return warnings;
 }

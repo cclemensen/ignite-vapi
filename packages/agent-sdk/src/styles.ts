@@ -180,6 +180,48 @@ const css = `
 .agentkit-send:disabled { opacity: 0.5; cursor: not-allowed; }
 .agentkit-footnote { padding: 0 16px 12px; margin: 0; font-size: 11px; color: var(--agentkit-muted); }
 
+.agentkit-voice-bar {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--agentkit-line);
+  background: var(--agentkit-accent-soft);
+}
+.agentkit-voice-bar[data-visible="true"] { display: flex; }
+.agentkit-voice-status { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.agentkit-voice-label { font-size: 13px; font-weight: 550; color: var(--agentkit-ink); }
+.agentkit-voice-pulse {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #ef4444;
+  flex-shrink: 0;
+  animation: agentkit-pulse 1.4s ease-in-out infinite;
+}
+@keyframes agentkit-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.55; transform: scale(0.85); }
+}
+.agentkit-voice-end {
+  border: 0;
+  border-radius: 999px;
+  padding: 8px 14px;
+  background: #ef4444;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.agentkit-voice-end:hover { filter: brightness(0.95); }
+.agentkit-icon-button.agentkit-voice[data-active="true"] {
+  color: var(--agentkit-accent);
+  background: var(--agentkit-accent-soft);
+}
+.agentkit-icon-button.agentkit-voice:disabled { opacity: 0.45; cursor: not-allowed; }
+
 .agentkit-root[data-theme="dark"] {
   color-scheme: dark;
   --agentkit-surface: #14161d;

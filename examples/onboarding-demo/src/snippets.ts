@@ -10,8 +10,8 @@ export const REACT_SETUP = `import { PageContextProvider, AgentWidget } from '@i
 export function AppRoot() {
   const context = {
     product: 'onboarding',
-    page: { route: location.pathname, title: 'Representatives' },
-    flow: { name: 'onboarding', step: 'representatives', totalSteps: 6 },
+    page: { route: location.pathname, title: 'Pick a package' },
+    flow: { name: 'client-onboarding', step: 'package', totalSteps: 4 },
     user: { id: currentUser.id, role: currentUser.role },
   };
   return (
@@ -41,7 +41,7 @@ const agent = createAgent({
 agent.setPageContext({
   product: 'onboarding',
   page: { route: location.pathname, title: document.title },
-  flow: { name: 'onboarding', step: 'representatives', totalSteps: 6 },
+  flow: { name: 'client-onboarding', step: 'package', totalSteps: 4 },
   user: { id: currentUser.id, role: currentUser.role },
 });
 

@@ -1,16 +1,14 @@
 import {
-  SESSION_VARIABLE_KEY,
   chatRequestSchema,
   contextFingerprint,
-  flattenContextToVariables,
-  nestContextVariables,
   renderContextDelta,
   type ChatChunk,
   type PageContext,
 } from '@ignite/agent-contract';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { UnauthorizedError, verifyHostToken } from '../identity.js';
-import { runGetContext, runEscalateToHuman } from '../tools.js';
+import { buildVariableValues, normalizePageContext } from '../context-boot.js';
+import { runGetContext, runEscalateToHuman, runQueryRallioAccount } from '../tools.js';
 import {
   appendTranscript,
   createSession,
@@ -42,15 +40,7 @@ export async function registerChatRoute(app: FastifyInstance): Promise<void> {
     }
 
     // The browser supplies the context, but never the identity inside it.
-    const context: PageContext = {
-      ...parsed.data.context,
-      product: productName,
-      user: {
-        ...parsed.data.context.user,
-        id: identity.userId,
-        ...(identity.role ? { role: identity.role } : {}),
-      },
-    };
+    const context = normalizePageContext(parsed.data.context, productName, identity);
 
     const session = (sessionId && getSession(sessionId, identity, productName)) || createSession(productName, identity);
 
@@ -71,13 +61,7 @@ export async function registerChatRoute(app: FastifyInstance): Promise<void> {
     session.lastFingerprint = fingerprint;
     touch(session);
 
-    const variableValues: Record<string, unknown> = {
-      ...flattenContextToVariables(context),
-      ...nestContextVariables(context),
-      [SESSION_VARIABLE_KEY]: session.id,
-      // Single branch point the shared prompt keys off; voice flips this later.
-      transport: { conversationType: 'chat' },
-    };
+    const variableValues = buildVariableValues(context, session.id, identity, 'chat');
 
     openSseStream(reply);
     const send = (chunk: ChatChunk) => {
@@ -193,6 +177,11 @@ async function runMockToolIntent(
   }
   if (name === 'search_knowledge') {
     app.log.info({ sessionId: session.id, query: args.query }, 'search_knowledge (mock transport)');
+    return;
+  }
+  if (name === 'query_rallio_account') {
+    const result = await runQueryRallioAccount(session);
+    app.log.info({ sessionId: session.id, found: result.found }, 'query_rallio_account (mock transport)');
   }
 }
 

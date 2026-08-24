@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { verifyWebhookSecret } from '../identity.js';
-import { findSessionByChatId } from '../sessions.js';
+import { findSessionByCallId, findSessionByChatId } from '../sessions.js';
 
 interface VapiWebhookBody {
   message?: {
@@ -24,9 +24,12 @@ export async function registerWebhookRoute(app: FastifyInstance): Promise<void> 
     const body = request.body as VapiWebhookBody;
     const type = body.message?.type ?? 'unknown';
     const chatId = body.message?.chat?.id;
-    const session = chatId ? findSessionByChatId(chatId) : undefined;
+    const callId = body.message?.call?.id;
+    const session =
+      (chatId ? findSessionByChatId(chatId) : undefined) ??
+      (callId ? findSessionByCallId(callId) : undefined);
 
-    const base = { event: type, chatId, sessionId: session?.id, product: session?.product };
+    const base = { event: type, chatId, callId, sessionId: session?.id, product: session?.product };
 
     switch (type) {
       case 'end-of-call-report':

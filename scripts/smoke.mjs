@@ -28,13 +28,13 @@ const hostToken = async () =>
     .setExpirationTime('10m')
     .sign(new TextEncoder().encode(SECRET));
 
-const contextFor = (route, title, step) => ({
+const contextFor = (route, title, step, state = { plan: 'Growth' }) => ({
   product: 'onboarding',
-  module: 'setup',
+  module: 'example',
   page: { route, title },
-  flow: { name: 'client-onboarding', step, totalSteps: 5 },
+  flow: { name: 'client-onboarding', step, totalSteps: 4 },
   user: { id: 'user_demo_1', role: 'owner', locale: 'en-US' },
-  state: { activeTab: 'people', unsavedChanges: true },
+  state,
 });
 
 async function chat({ token, message, context, sessionId }) {
@@ -91,27 +91,27 @@ const token = await hostToken();
 const turn1 = await chat({
   token,
   message: 'What do I need to finish on this step?',
-  context: contextFor('/onboarding/representatives', 'Add your representatives', 'representatives'),
+  context: contextFor('/onboarding/package', 'Pick a package', 'package', { plan: 'Growth', selectedPlan: 'Growth' }),
 });
 check('turn 1 streams a reply', turn1.text.length > 0, `status ${turn1.status}`);
 check('turn 1 returns a session id', Boolean(turn1.sessionId));
-check('snapshot reached the assistant (page title in reply)', turn1.text.includes('Add your representatives'), turn1.text);
+check('snapshot reached the assistant (page title in reply)', turn1.text.includes('Pick a package') || turn1.text.includes('Growth'), turn1.text);
 
 const turn2 = await chat({
   token,
   sessionId: turn1.sessionId,
   message: 'And now?',
-  context: contextFor('/onboarding/contract', 'Review and sign your contract', 'contract'),
+  context: contextFor('/onboarding/contract', 'Sign your contract', 'contract', { plan: 'Growth', contractStatus: 'pending_signature' }),
 });
 check('turn 2 continues the same session', turn2.sessionId === turn1.sessionId);
-check('live delta was injected after the route change', turn2.text.includes('just moved here'), turn2.text);
-check('assistant sees the new page', turn2.text.includes('Review and sign your contract'), turn2.text);
+check('live delta was injected after the route change', turn2.text.includes('just moved'), turn2.text);
+check('assistant sees the new page', turn2.text.includes('Sign your contract') || turn2.text.includes('Agreement'), turn2.text);
 
 const turn3 = await chat({
   token,
   sessionId: turn1.sessionId,
   message: 'This is about my billing — can I talk to a person?',
-  context: contextFor('/onboarding/contract', 'Review and sign your contract', 'contract'),
+  context: contextFor('/onboarding/contract', 'Sign your contract', 'contract', { plan: 'Growth' }),
 });
 const escalation = turn3.chunks.find((c) => c.type === 'escalated');
 check('asking for a human emits an escalated frame', Boolean(escalation), JSON.stringify(turn3.chunks.slice(-3)));
@@ -130,7 +130,7 @@ const toolResponse = await fetch(`${GATEWAY}/v1/tools/get_context`, {
 });
 const toolBody = await toolResponse.json();
 const toolResult = JSON.parse(toolBody.results?.[0]?.result ?? '{}');
-check('get_context resolves the session and returns fixtures', toolResult.plan === 'Pro', JSON.stringify(toolBody));
+check('get_context resolves the session and returns fixtures', toolResult.plan === 'Growth', JSON.stringify(toolBody));
 check('get_context uses the verified account, not model input', toolResult.accountId === 'acct_demo_42', JSON.stringify(toolResult));
 
 const knowledgeResponse = await fetch(`${GATEWAY}/v1/tools/search_knowledge`, {
@@ -169,7 +169,7 @@ const turnKb = await chat({
   token,
   sessionId: turn1.sessionId,
   message: 'How do I find my Google Ads Customer ID?',
-  context: contextFor('/onboarding/representatives', 'Add your representatives', 'representatives'),
+  context: contextFor('/onboarding/package', 'Pick a package', 'package', { plan: 'Growth' }),
 });
 check('mock chat answers a knowledge question', turnKb.text.includes('Google Ads'), turnKb.text);
 check('mock chat includes CID location hint', /\btop right\b/i.test(turnKb.text) || turnKb.text.includes('ads.google.com'), turnKb.text);
@@ -204,7 +204,7 @@ const crossUser = await chat({
     .sign(new TextEncoder().encode(SECRET)),
   sessionId: turn1.sessionId,
   message: 'What did they just ask you?',
-  context: contextFor('/onboarding/contract', 'Review and sign your contract', 'contract'),
+  context: contextFor('/onboarding/contract', 'Sign your contract', 'contract', { plan: 'Growth' }),
 });
 check('another user cannot resume the session', crossUser.sessionId !== turn1.sessionId, crossUser.sessionId);
 

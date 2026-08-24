@@ -12,15 +12,20 @@ COPY packages/contract/package.json packages/contract/
 COPY packages/agent-sdk/package.json packages/agent-sdk/
 COPY apps/gateway/package.json apps/gateway/
 COPY examples/onboarding-demo/package.json examples/onboarding-demo/
-# Only the Gateway and what it depends on — the SDK and demo are frontend-only.
-RUN pnpm install --frozen-lockfile --filter @ignite/agent-gateway...
+RUN pnpm install --frozen-lockfile --filter @ignite/agent-gateway... --filter onboarding-demo...
 COPY packages/contract packages/contract
+COPY packages/agent-sdk packages/agent-sdk
 COPY apps/gateway apps/gateway
+COPY examples/onboarding-demo examples/onboarding-demo
 COPY knowledge knowledge
-RUN pnpm --filter @ignite/agent-contract build && pnpm --filter @ignite/agent-gateway build
+RUN pnpm --filter @ignite/agent-contract build \
+ && pnpm --filter @ignite/agent-sdk build \
+ && pnpm --filter @ignite/agent-gateway build \
+ && VITE_GATEWAY_URL= pnpm --filter onboarding-demo build
 
 FROM base AS runtime
 ENV NODE_ENV=production PORT=8787 HOST=0.0.0.0
+ENV DEMO_STATIC_DIR=../../examples/onboarding-demo/dist
 # pnpm links workspace packages through the store at the repo root, so the tree is
 # copied whole rather than per-package.
 COPY --from=build --chown=node:node /repo /repo

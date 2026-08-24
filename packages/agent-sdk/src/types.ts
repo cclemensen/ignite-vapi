@@ -24,7 +24,7 @@ export interface AgentUiOptions {
   startOpen?: boolean;
 }
 
-export type AgentStatus = 'idle' | 'sending' | 'streaming' | 'escalated' | 'error';
+export type AgentStatus = 'idle' | 'sending' | 'streaming' | 'voice-connecting' | 'voice-active' | 'escalated' | 'error';
 
 export interface AgentMessage {
   id: string;
@@ -32,6 +32,8 @@ export interface AgentMessage {
   content: string;
   /** True while tokens are still arriving for this message. */
   streaming?: boolean;
+  /** True for live voice transcript lines. */
+  voice?: boolean;
   at: number;
 }
 
@@ -42,6 +44,9 @@ export interface AgentState {
   escalated: boolean;
   error?: string;
   open: boolean;
+  voiceActive: boolean;
+  /** Shown in the voice bar while status is voice-connecting. */
+  voiceStatusLabel?: string;
 }
 
 export interface AgentEventMap {
@@ -72,11 +77,14 @@ export interface Agent {
   reset(): void;
   /** Aborts an in-flight turn and any pending context push. The agent stays usable. */
   cancel(): void;
+  /** Starts a browser WebRTC voice call via Vapi (public JWT from Gateway). */
+  startVoice(): Promise<void>;
+  /** Ends the active voice call, if any. */
+  stopVoice(): void;
   on<E extends AgentEventName>(event: E, handler: AgentEventHandler<E>): () => void;
   off<E extends AgentEventName>(event: E, handler: AgentEventHandler<E>): void;
   destroy(): void;
 }
 
-// LATER (voice): `startVoice()` / `stopVoice()` land on this interface. Voice will
-// fetch a short-lived scoped token from the Gateway and connect to Vapi directly;
-// the chat path above stays exactly as it is.
+// Voice connects the browser to Vapi directly via a short-lived public JWT from the Gateway.
+// Chat stays on the Gateway proxy path above.

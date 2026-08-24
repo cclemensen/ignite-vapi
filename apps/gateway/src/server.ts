@@ -5,7 +5,11 @@ import { UnauthorizedError } from './identity.js';
 import { knowledgeEntryCount, loadKnowledge } from './knowledge.js';
 import { loadRegistry, type RegisteredProduct } from './registry.js';
 import { registerChatRoute } from './routes/chat.js';
+import { registerDemoRoutes } from './routes/demo.js';
+import { registerDemoSessionRoute } from './routes/demo-session.js';
+import { registerDemoStatic } from './routes/demo-static.js';
 import { registerToolRoutes } from './routes/tools.js';
+import { registerVoiceRoute } from './routes/voice.js';
 import { registerWebhookRoute } from './routes/webhook.js';
 import { sessionCount, sweepExpiredSessions } from './sessions.js';
 
@@ -54,8 +58,12 @@ export async function buildServer(): Promise<FastifyInstance> {
   }));
 
   await registerChatRoute(app);
+  await registerVoiceRoute(app);
   await registerToolRoutes(app);
   await registerWebhookRoute(app);
+  await registerDemoRoutes(app);
+  await registerDemoSessionRoute(app);
+  await registerDemoStatic(app);
 
   const sweeper = setInterval(() => {
     const removed = sweepExpiredSessions();

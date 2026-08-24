@@ -1,15 +1,16 @@
-import type { EscalationResult, GetContextResult, PageContext } from '@ignite/agent-contract';
+import type { EscalationResult, GetContextResult, PageContext, RallioAccountResult } from '@ignite/agent-contract';
 import type { FastifyInstance } from 'fastify';
+import { fetchRallioAccount } from './adapters/rallio.js';
+import { recordMockEscalation } from './demo/mockInbox.js';
+import { env } from './env.js';
 import { escalationRouter } from './escalation.js';
 import { appendTranscript, renderTranscript, touch, type Session } from './sessions.js';
 
 /**
  * MVP: `get_context` is a passthrough over the PageContext the host already sends
- * each turn (`session.lastContext`). It returns real, current values — the step
- * the user is on, their role, and any whitelisted page `state` (e.g. plan) — with
- * no new backend dependency. Authoritative cross-system data (billing, true
- * account status) arrives later via the harvesting/identity layer; until then it
- * is reported as not-yet-integrated rather than faked.
+ * each turn (`session.lastContext`) — including `pageContent` (what the user sees).
+ * It returns real, current values — the step the user is on, their role, and any
+ * whitelisted page `state` (e.g. plan) — with no new backend dependency.
  *
  * Identity still comes from the session the Gateway verified, never the model's
  * arguments — the agent cannot ask about someone else's account.
@@ -38,6 +39,7 @@ export function runGetContext(session: Session, fields?: string[]): GetContextRe
     ...(ctx?.flow ? { flow: ctx.flow.name } : {}),
     ...(ctx?.flow?.totalSteps ? { totalSteps: ctx.flow.totalSteps } : {}),
     ...(ctx?.entity ? { entity: `${ctx.entity.type}: ${ctx.entity.label ?? ctx.entity.id}` } : {}),
+    ...(ctx?.pageContent ? { pageContent: ctx.pageContent } : {}),
     ...stateFields,
   };
 
@@ -48,6 +50,18 @@ export function runGetContext(session: Session, fields?: string[]): GetContextRe
     if (field in base) picked[field] = base[field];
   }
   return picked;
+}
+
+/**
+ * Live read-only Rallio lookup. Identity comes from the verified session — the
+ * shared `accountId` key links onboarding accounts to Rallio accounts.
+ */
+export async function runQueryRallioAccount(session: Session): Promise<RallioAccountResult> {
+  const clientRef = session.identity.accountId;
+  if (!clientRef) {
+    return { found: false, source: 'rallio', error: 'no linked Rallio account for this session' };
+  }
+  return fetchRallioAccount(clientRef);
 }
 
 const fallbackContext = (session: Session): PageContext => ({
@@ -81,6 +95,11 @@ export async function runEscalateToHuman(
   session.pendingEscalationMessage = result.message;
   appendTranscript(session, { role: 'system', content: `[escalated via ${result.route}] ${args.reason}` });
   touch(session);
+
+  if (env.DEMO_MOCK_SUPPORT_ENABLED) {
+    const contextSummary = `Product: ${context.product} · Page: ${context.page.title ?? context.page.route} · User: ${context.user.id}`;
+    recordMockEscalation(session.id, args.reason, contextSummary);
+  }
 
   return result;
 }

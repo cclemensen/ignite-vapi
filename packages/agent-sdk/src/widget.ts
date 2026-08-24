@@ -33,6 +33,7 @@ export function mountWidget(agent: Agent, target: HTMLElement, ui: AgentUiOption
           <p>${escapeAttribute(copy.subtitle)}</p>
         </div>
         <div class="agentkit-header-actions">
+          <button type="button" class="agentkit-icon-button agentkit-voice" title="Start a voice call" aria-label="Start a voice call">🎤</button>
           <button type="button" class="agentkit-icon-button agentkit-reset" title="Start a new conversation" aria-label="Start a new conversation">⟲</button>
           <button type="button" class="agentkit-icon-button agentkit-close" title="Close" aria-label="Close">✕</button>
         </div>
@@ -43,7 +44,14 @@ export function mountWidget(agent: Agent, target: HTMLElement, ui: AgentUiOption
         <textarea rows="1" placeholder="${escapeAttribute(copy.placeholder)}" aria-label="Message"></textarea>
         <button type="submit" class="agentkit-send">Send</button>
       </form>
-      <p class="agentkit-footnote">The assistant explains and guides — it can't change anything in your account.</p>
+      <div class="agentkit-voice-bar" data-visible="false">
+        <div class="agentkit-voice-status">
+          <span class="agentkit-voice-pulse"></span>
+          <span class="agentkit-voice-label">On call — speak naturally</span>
+        </div>
+        <button type="button" class="agentkit-voice-end">End call</button>
+      </div>
+      <p class="agentkit-footnote">The assistant explains and guides — it can't change anything in your account. Voice calls may be recorded for quality.</p>
     </section>
   `;
 
@@ -52,6 +60,9 @@ export function mountWidget(agent: Agent, target: HTMLElement, ui: AgentUiOption
   const launcher = root.querySelector<HTMLButtonElement>('.agentkit-launcher')!;
   const closeButton = root.querySelector<HTMLButtonElement>('.agentkit-close')!;
   const resetButton = root.querySelector<HTMLButtonElement>('.agentkit-reset')!;
+  const voiceButton = root.querySelector<HTMLButtonElement>('.agentkit-voice')!;
+  const voiceBar = root.querySelector<HTMLDivElement>('.agentkit-voice-bar')!;
+  const voiceEndButton = root.querySelector<HTMLButtonElement>('.agentkit-voice-end')!;
   const list = root.querySelector<HTMLDivElement>('.agentkit-messages')!;
   const banner = root.querySelector<HTMLDivElement>('.agentkit-banner')!;
   const form = root.querySelector<HTMLFormElement>('.agentkit-composer')!;
@@ -75,6 +86,11 @@ export function mountWidget(agent: Agent, target: HTMLElement, ui: AgentUiOption
     agent.reset();
     input.focus();
   };
+  const onVoice = () => {
+    agent.open();
+    void agent.startVoice();
+  };
+  const onVoiceEnd = () => agent.stopVoice();
   const onSubmit = (event: Event) => {
     event.preventDefault();
     submit();
@@ -95,6 +111,8 @@ export function mountWidget(agent: Agent, target: HTMLElement, ui: AgentUiOption
   launcher.addEventListener('click', onLauncher);
   closeButton.addEventListener('click', onClose);
   resetButton.addEventListener('click', onReset);
+  voiceButton.addEventListener('click', onVoice);
+  voiceEndButton.addEventListener('click', onVoiceEnd);
   form.addEventListener('submit', onSubmit);
   input.addEventListener('keydown', onKeydown);
   input.addEventListener('input', onInput);
@@ -104,6 +122,15 @@ export function mountWidget(agent: Agent, target: HTMLElement, ui: AgentUiOption
 
     const atBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 60;
     const busy = state.status === 'sending' || state.status === 'streaming';
+    const onVoiceCall = state.status === 'voice-connecting' || state.status === 'voice-active';
+
+    root.dataset.voice = String(onVoiceCall);
+    form.style.display = onVoiceCall ? 'none' : '';
+    voiceBar.dataset.visible = String(onVoiceCall);
+    voiceBar.querySelector<HTMLSpanElement>('.agentkit-voice-label')!.textContent =
+      state.status === 'voice-connecting'
+        ? (state.voiceStatusLabel ?? 'Connecting…')
+        : 'On call — speak naturally';
 
     list.innerHTML = '';
     if (state.messages.length === 0) {
@@ -113,7 +140,7 @@ export function mountWidget(agent: Agent, target: HTMLElement, ui: AgentUiOption
       const html = renderMarkdown(message.content) + (message.streaming ? '<span class="agentkit-caret"></span>' : '');
       list.append(bubble(doc, message.role, html));
     }
-    if (atBottom || busy) list.scrollTop = list.scrollHeight;
+    if (atBottom || busy || onVoiceCall) list.scrollTop = list.scrollHeight;
 
     if (state.error) {
       banner.dataset.visible = 'true';
@@ -128,8 +155,10 @@ export function mountWidget(agent: Agent, target: HTMLElement, ui: AgentUiOption
       banner.textContent = '';
     }
 
-    sendButton.disabled = busy;
+    sendButton.disabled = busy || onVoiceCall;
     sendButton.textContent = busy ? '…' : 'Send';
+    voiceButton.disabled = onVoiceCall || busy;
+    voiceButton.dataset.active = String(onVoiceCall);
   };
 
   const unsubscribe = agent.on('state', render);
@@ -140,6 +169,8 @@ export function mountWidget(agent: Agent, target: HTMLElement, ui: AgentUiOption
     launcher.removeEventListener('click', onLauncher);
     closeButton.removeEventListener('click', onClose);
     resetButton.removeEventListener('click', onReset);
+    voiceButton.removeEventListener('click', onVoice);
+    voiceEndButton.removeEventListener('click', onVoiceEnd);
     form.removeEventListener('submit', onSubmit);
     input.removeEventListener('keydown', onKeydown);
     input.removeEventListener('input', onInput);

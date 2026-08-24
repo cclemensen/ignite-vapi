@@ -1,7 +1,9 @@
-import { contextFingerprint, type PageContext } from '@ignite/agent-contract';
+import { contextFingerprint, renderContextDelta, type PageContext } from '@ignite/agent-contract';
 import { Emitter } from './emitter.js';
 import { GatewayError, streamChat } from './transport.js';
+import { bootVoiceSession, linkVoiceCall, type VoiceClient } from './voice.js';
 import { mountWidget } from './widget.js';
+import { parseVapiVoiceMessages } from './voice-messages.js';
 import type {
   Agent,
   AgentEventHandler,
@@ -28,12 +30,17 @@ export function createAgent(options: CreateAgentOptions): Agent {
   let debounceTimer: ReturnType<typeof setTimeout> | undefined;
   let inFlight: AbortController | undefined;
   let destroyed = false;
+  let vapiClient: VoiceClient | undefined;
+  let voiceFingerprint: string | undefined;
+  let voiceTranscriptIds: { user?: string; assistant?: string } = {};
+  let voiceContextUnsub: (() => void) | undefined;
 
   const state: AgentState = {
     status: 'idle',
     messages: [],
     escalated: false,
     open: options.ui?.startOpen ?? false,
+    voiceActive: false,
   };
 
   const publish = () => emitter.emit('state', { ...state, messages: [...state.messages] });
@@ -61,10 +68,93 @@ export function createAgent(options: CreateAgentOptions): Agent {
   let turnFailed = false;
   const failWith = (message: string, cause?: unknown) => {
     turnFailed = true;
-    state.status = 'error';
+    if (!state.voiceActive) state.status = 'error';
     state.error = message;
     emitter.emit('error', { message, ...(cause !== undefined ? { cause } : {}) });
     publish();
+  };
+
+  const teardownVoice = () => {
+    voiceContextUnsub?.();
+    voiceContextUnsub = undefined;
+    vapiClient?.removeAllListeners();
+    vapiClient = undefined;
+    voiceFingerprint = undefined;
+    voiceTranscriptIds = {};
+    state.voiceActive = false;
+    state.voiceStatusLabel = undefined;
+    if (state.status === 'voice-connecting' || state.status === 'voice-active') {
+      state.status = 'idle';
+    }
+  };
+
+  const pushVoiceContextDelta = (ctx: PageContext) => {
+    if (!vapiClient || !voiceFingerprint) return;
+    const fingerprint = contextFingerprint(ctx);
+    if (fingerprint === voiceFingerprint) return;
+    voiceFingerprint = fingerprint;
+    const delta = renderContextDelta(ctx);
+    vapiClient.send({
+      type: 'add-message',
+      message: { role: 'system', content: delta },
+      triggerResponseEnabled: false,
+    });
+  };
+
+  const upsertVoiceTranscript = (role: 'user' | 'assistant', text: string, partial: boolean) => {
+    const key = role;
+    let existingId = voiceTranscriptIds[key];
+    const existing = existingId ? state.messages.find((m) => m.id === existingId) : undefined;
+
+    // New utterance after the previous one finalized — start a fresh bubble.
+    if (partial && existing && !existing.streaming && existing.content.trim() !== text.trim()) {
+      existingId = undefined;
+      voiceTranscriptIds[key] = undefined;
+    }
+
+    if (existingId && existing) {
+      if (existing.content === text && !partial) return;
+      existing.content = text;
+      existing.streaming = partial;
+      publish();
+      voiceTranscriptIds[key] = existing.id;
+      return;
+    }
+
+    if (!text.trim()) return;
+    const message = addMessage(role, text, partial);
+    message.voice = true;
+    voiceTranscriptIds[key] = message.id;
+  };
+
+  const VOICE_PROGRESS_LABELS: Record<string, string> = {
+    'request-start': 'Starting call…',
+    'web-call-creation': 'Creating call…',
+    'daily-call-object-creation': 'Preparing audio…',
+    'daily-call-join': 'Joining call — allow mic if prompted…',
+    'video-recording-setup': 'Almost ready…',
+    'audio-observer-setup': 'Almost ready…',
+    'audio-processing-setup': 'Setting up microphone…',
+  };
+
+  const isDisplayableVoiceText = (text: string) => {
+    const trimmed = text.trim();
+    return trimmed.length > 0 && trimmed !== '[object Object]';
+  };
+
+  const markVoiceLive = () => {
+    state.voiceActive = true;
+    state.status = 'voice-active';
+    state.voiceStatusLabel = undefined;
+    publish();
+  };
+
+  const handleVoiceMessage = (raw: unknown) => {
+    const lines = parseVapiVoiceMessages(raw);
+    for (const line of lines) {
+      if (!isDisplayableVoiceText(line.text)) continue;
+      upsertVoiceTranscript(line.role, line.text, line.partial);
+    }
   };
 
   const agent: Agent = {
@@ -82,6 +172,7 @@ export function createAgent(options: CreateAgentOptions): Agent {
     async sendMessage(text) {
       const trimmed = text.trim();
       if (!trimmed || destroyed) return;
+      if (state.voiceActive || state.status === 'voice-connecting') return;
       if (state.status === 'sending' || state.status === 'streaming') return;
 
       // Never send a turn against stale context: flush any debounced update first.
@@ -209,8 +300,135 @@ export function createAgent(options: CreateAgentOptions): Agent {
       }
     },
 
+    async startVoice() {
+      if (destroyed || state.voiceActive || state.status === 'voice-connecting') return;
+      if (state.status === 'sending' || state.status === 'streaming') return;
+
+      commitContext();
+      if (!committedContext) {
+        failWith('The page context is not ready yet. Try again in a moment.');
+        return;
+      }
+
+      let hostToken: string | null | undefined;
+      try {
+        hostToken = await options.getHostToken();
+      } catch (error) {
+        failWith('Could not read your session. Refresh the page and try again.', error);
+        return;
+      }
+      if (!hostToken) {
+        failWith('You need to be signed in to talk with the assistant.');
+        return;
+      }
+
+      state.error = undefined;
+      state.status = 'voice-connecting';
+      state.voiceStatusLabel = 'Connecting…';
+      publish();
+
+      try {
+        const boot = await bootVoiceSession({
+          gatewayUrl: options.gatewayUrl,
+          hostToken,
+          product: options.product,
+          context: committedContext,
+          ...(state.sessionId ? { sessionId: state.sessionId } : {}),
+        });
+
+        state.sessionId = boot.sessionId;
+        vapiClient = boot.vapi;
+        voiceFingerprint = contextFingerprint(committedContext);
+        voiceTranscriptIds = {};
+
+        vapiClient.on('message', handleVoiceMessage);
+        vapiClient.on('audio', (player) => {
+          player.volume = 1;
+          void player.play().catch(() => {
+            /* autoplay may need the mic-click gesture; ignore */
+          });
+        });
+        vapiClient.on('call-start', () => {
+          markVoiceLive();
+        });
+        vapiClient.on('call-start-progress', (event) => {
+          if (state.status !== 'voice-connecting') return;
+          state.voiceStatusLabel = VOICE_PROGRESS_LABELS[event.stage] ?? 'Connecting…';
+          publish();
+        });
+        vapiClient.on('call-start-success', (event) => {
+          if (event.callId && state.sessionId) {
+            void linkVoiceCall({
+              gatewayUrl: options.gatewayUrl,
+              hostToken: hostToken!,
+              product: options.product,
+              sessionId: state.sessionId,
+              callId: event.callId,
+            }).catch(() => {
+              /* non-fatal — variableValues still carry session id */
+            });
+          }
+          markVoiceLive();
+        });
+        vapiClient.on('call-end', () => {
+          teardownVoice();
+          publish();
+        });
+        vapiClient.on('call-start-failed', (event) => {
+          const message = event.error?.trim() || 'The voice call could not start. Try again or use chat.';
+          teardownVoice();
+          state.error = message;
+          state.status = 'error';
+          emitter.emit('error', { message, cause: event });
+          publish();
+        });
+        vapiClient.on('error', (error) => {
+          const raw =
+            typeof error === 'object' && error !== null && 'error' in error
+              ? (error as { error?: { message?: string } }).error?.message
+              : undefined;
+          const message =
+            raw ??
+            (error instanceof Error ? error.message : undefined) ??
+            'The voice call hit an error. Try again or use chat.';
+          teardownVoice();
+          state.error = message;
+          state.status = 'error';
+          emitter.emit('error', { message, cause: error });
+          publish();
+        });
+
+        voiceContextUnsub = agent.on('context', (ctx) => pushVoiceContextDelta(ctx));
+
+        await vapiClient.start(boot.assistantId, { variableValues: boot.variableValues });
+        if (state.status === 'voice-connecting') {
+          markVoiceLive();
+        }
+      } catch (error) {
+        teardownVoice();
+        const message =
+          error instanceof GatewayError
+            ? error.message
+            : 'Could not start a voice call. Check your microphone and try again.';
+        state.error = message;
+        state.status = 'error';
+        emitter.emit('error', { message, cause: error });
+        publish();
+      }
+    },
+
+    stopVoice() {
+      if (!vapiClient) return;
+      void vapiClient.stop().finally(() => {
+        teardownVoice();
+        publish();
+      });
+    },
+
     reset() {
       inFlight?.abort();
+      if (vapiClient) void vapiClient.stop();
+      teardownVoice();
       state.sessionId = undefined;
       state.messages = [];
       state.escalated = false;
@@ -230,6 +448,8 @@ export function createAgent(options: CreateAgentOptions): Agent {
     destroy() {
       destroyed = true;
       inFlight?.abort();
+      if (vapiClient) void vapiClient.stop();
+      teardownVoice();
       if (debounceTimer) clearTimeout(debounceTimer);
       emitter.clear();
     },

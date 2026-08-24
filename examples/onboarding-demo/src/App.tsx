@@ -1,33 +1,42 @@
 import type { PageContext } from '@ignite/agent-contract';
 import { AgentWidget, PageContextProvider, useCreateAgent } from '@ignite/agent-sdk/react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { DemoSupportPoller } from './DemoSupportPoller.js';
 import { EmbedGuide } from './EmbedGuide.js';
 import { ExamplePage } from './ExamplePage.js';
 import { getHostSession } from './hostSession.js';
 import { Overview } from './Overview.js';
+import { TeamInbox } from './TeamInbox.js';
+import { V2Harvest } from './V2Harvest.js';
 import {
   PAGES,
   embedContext,
   overviewContext,
   pageForRoute,
   toPageContext,
+  v2Context,
 } from './pages.js';
 
 declare const __GATEWAY_URL__: string;
+
+/** Same-origin when the demo is served by the Gateway (Render all-in-one); split locally via VITE_GATEWAY_URL. */
+const gatewayUrl = __GATEWAY_URL__ || window.location.origin;
 
 interface AppProps {
   user: { id: string; role: string };
 }
 
-type Tab = 'overview' | 'embed' | 'example';
+type Tab = 'overview' | 'v2' | 'embed' | 'example';
 
 const TABS: Array<{ id: Tab; label: string; hash: string }> = [
   { id: 'overview', label: 'Overview', hash: 'overview' },
+  { id: 'v2', label: 'V2 Harvest', hash: 'v2' },
   { id: 'embed', label: 'Embed', hash: 'embed' },
   { id: 'example', label: 'Example page', hash: 'example' },
 ];
 
 interface HashState {
+  view: 'app' | 'team-inbox';
   tab: Tab;
   exampleRoute: string;
 }
@@ -35,29 +44,37 @@ interface HashState {
 function parseHash(): HashState {
   const raw = window.location.hash.slice(1).replace(/^\//, '');
 
-  if (!raw || raw === 'overview') return { tab: 'overview', exampleRoute: PAGES[0]!.route };
-  if (raw === 'embed') return { tab: 'embed', exampleRoute: PAGES[0]!.route };
+  if (raw === 'team-inbox') {
+    return { view: 'team-inbox', tab: 'overview', exampleRoute: PAGES[0]!.route };
+  }
+
+  const base = { view: 'app' as const, tab: 'overview' as Tab, exampleRoute: PAGES[0]!.route };
+
+  if (!raw || raw === 'overview') return { ...base, tab: 'overview' };
+  if (raw === 'v2' || raw === 'harvest') return { ...base, tab: 'v2' };
+  if (raw === 'embed') return { ...base, tab: 'embed' };
 
   if (raw.startsWith('example')) {
     const suffix = raw.slice('example'.length).replace(/^\/?/, '');
-    if (!suffix) return { tab: 'example', exampleRoute: PAGES[0]!.route };
+    if (!suffix) return { ...base, tab: 'example' };
     const route = suffix.startsWith('/') ? suffix : `/${suffix}`;
     const matched = PAGES.find((p) => p.route === route || p.route.endsWith(route));
-    return { tab: 'example', exampleRoute: matched?.route ?? PAGES[0]!.route };
+    return { ...base, tab: 'example', exampleRoute: matched?.route ?? PAGES[0]!.route };
   }
 
   // Legacy walkthrough hashes (#/onboarding/…)
   if (raw.startsWith('onboarding')) {
     const route = raw.startsWith('/') ? raw : `/${raw}`;
     const matched = PAGES.find((p) => p.route === route);
-    if (matched) return { tab: 'example', exampleRoute: matched.route };
+    if (matched) return { ...base, tab: 'example', exampleRoute: matched.route };
   }
 
-  return { tab: 'overview', exampleRoute: PAGES[0]!.route };
+  return base;
 }
 
 function hashFor(tab: Tab, exampleRoute: string): string {
   if (tab === 'overview') return '#overview';
+  if (tab === 'v2') return '#v2';
   if (tab === 'embed') return '#embed';
   const step = exampleRoute.replace(/^\//, '');
   return step === PAGES[0]!.route.replace(/^\//, '') ? '#example' : `#example/${step}`;
@@ -87,19 +104,20 @@ function useDemoRouting(): [HashState, (tab: Tab, exampleRoute?: string) => void
 
 function contextForTab(tab: Tab, exampleRoute: string, user: { id: string; role: string }): PageContext {
   if (tab === 'overview') return overviewContext(user);
+  if (tab === 'v2') return v2Context(user);
   if (tab === 'embed') return embedContext(user);
   return toPageContext(pageForRoute(exampleRoute), user);
 }
 
 export default function App({ user }: AppProps) {
-  const [{ tab, exampleRoute }, setTab, navigateExample] = useDemoRouting();
+  const [{ view, tab, exampleRoute }, setTab, navigateExample] = useDemoRouting();
   const [events, setEvents] = useState<string[]>([]);
 
   const page = pageForRoute(exampleRoute);
   const context = useMemo(() => contextForTab(tab, exampleRoute, user), [tab, exampleRoute, user]);
 
   const agent = useCreateAgent({
-    gatewayUrl: __GATEWAY_URL__,
+    gatewayUrl,
     getHostToken: async () => (await getHostSession()).token,
     product: 'onboarding',
     ui: {
@@ -124,10 +142,17 @@ export default function App({ user }: AppProps) {
     };
   }, [agent]);
 
-  // Normalise empty hash to #overview on first load.
   useEffect(() => {
     if (!window.location.hash) window.location.hash = 'overview';
   }, []);
+
+  if (view === 'team-inbox') {
+    return (
+      <div className="shell">
+        <TeamInbox />
+      </div>
+    );
+  }
 
   return (
     <PageContextProvider agent={agent} context={context}>
@@ -159,6 +184,12 @@ export default function App({ user }: AppProps) {
           </div>
         ) : null}
 
+        {tab === 'v2' ? (
+          <div className="body body-single">
+            <V2Harvest />
+          </div>
+        ) : null}
+
         {tab === 'embed' ? (
           <div className="body body-single">
             <EmbedGuide />
@@ -175,6 +206,10 @@ export default function App({ user }: AppProps) {
         ) : null}
 
         <AgentWidget />
+        <DemoSupportPoller />
+        <footer className="demo-footer">
+          <a href="#team-inbox">Team inbox (demo)</a>
+        </footer>
       </div>
     </PageContextProvider>
   );

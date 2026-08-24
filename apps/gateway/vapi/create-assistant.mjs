@@ -104,10 +104,33 @@ const tools = [
     },
     server: { url: `${base}/v1/tools/search_knowledge`, secret: VAPI_TOOL_SECRET },
   },
+  {
+    type: 'function',
+    function: {
+      name: 'query_rallio_account',
+      description:
+        "Look up a client's Rallio account/profile data (read-only — cannot change anything in Rallio). Use when the user asks about their Rallio setup, profile status, or connected accounts. Takes no identifying arguments — identity is established by the Gateway.",
+      parameters: { type: 'object', properties: {}, required: [] },
+    },
+    server: { url: `${base}/v1/tools/query_rallio_account`, secret: VAPI_TOOL_SECRET },
+  },
 ];
 
 const payload = {
-  name: 'AgentKit — Onboarding (chat)',
+  name: 'AgentKit — Onboarding',
+  /** Required for web/voice calls — without these the call connects but never speaks or listens. */
+  voice: {
+    provider: 'openai',
+    voiceId: 'alloy',
+  },
+  transcriber: {
+    provider: 'deepgram',
+    model: 'nova-2',
+    language: 'en-US',
+  },
+  firstMessage:
+    "Hi — I'm your onboarding assistant. I can see you're on {{ page.title }}. What would you like help with?",
+  firstMessageMode: 'assistant-speaks-first',
   model: {
     provider: VAPI_MODEL_PROVIDER,
     model: VAPI_MODEL,
@@ -130,7 +153,9 @@ const body = await res.json().catch(() => ({}));
 if (!res.ok) fail(`Vapi ${res.status}: ${JSON.stringify(body)}`);
 
 console.log(`\n✓ Assistant ${isUpdate ? 'updated' : 'created'}: ${body.id}`);
-console.log(`  Model: ${VAPI_MODEL_PROVIDER}/${VAPI_MODEL}  ·  Tools: get_context, escalate_to_human, search_knowledge → ${base}`);
+console.log(
+  `  Model: ${VAPI_MODEL_PROVIDER}/${VAPI_MODEL}  ·  Voice: openai/alloy + deepgram  ·  Tools → ${base}`,
+);
 console.log('\nNext:');
 console.log(`  1. Put this id in apps/gateway/registry/onboarding.json  →  "assistantId": "${body.id}"`);
 console.log('  2. In apps/gateway/.env set VAPI_MOCK=false (plus VAPI_PRIVATE_KEY, VAPI_ORG_ID, VAPI_TOOL_SECRET).');

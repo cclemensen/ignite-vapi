@@ -20,6 +20,8 @@ export interface Session {
   escalated: boolean;
   /** Set by the escalate tool so the next SSE frame can tell the widget. */
   pendingEscalationMessage?: string;
+  /** DEMO ONLY: teammate replies from the mock team inbox, drained by polling. */
+  pendingSupportMessages?: Array<{ text: string; at: number }>;
   createdAt: number;
   updatedAt: number;
 }
@@ -34,6 +36,8 @@ const MAX_TRANSCRIPT_ENTRIES = 100;
 const sessions = new Map<string, Session>();
 /** Vapi chat id → AgentKit session id, so mid-turn tool calls can be resolved. */
 const chatIdIndex = new Map<string, string>();
+/** Vapi call id → AgentKit session id, for voice tool resolution. */
+const callIdIndex = new Map<string, string>();
 
 const ttlMs = () => env.SESSION_TTL_MINUTES * 60 * 1000;
 
@@ -76,9 +80,19 @@ export function findSessionByChatId(chatId: string): Session | undefined {
   return sessionId ? sessions.get(sessionId) : undefined;
 }
 
+export function findSessionByCallId(callId: string): Session | undefined {
+  const sessionId = callIdIndex.get(callId);
+  return sessionId ? sessions.get(sessionId) : undefined;
+}
+
 export function linkChatId(session: Session, chatId: string): void {
   chatIdIndex.set(chatId, session.id);
   session.previousChatId = chatId;
+  touch(session);
+}
+
+export function linkCallId(session: Session, callId: string): void {
+  callIdIndex.set(callId, session.id);
   touch(session);
 }
 
@@ -106,6 +120,9 @@ export function destroySession(sessionId: string): void {
   if (!session) return;
   for (const [chatId, id] of chatIdIndex) {
     if (id === sessionId) chatIdIndex.delete(chatId);
+  }
+  for (const [callId, id] of callIdIndex) {
+    if (id === sessionId) callIdIndex.delete(callId);
   }
   sessions.delete(sessionId);
 }

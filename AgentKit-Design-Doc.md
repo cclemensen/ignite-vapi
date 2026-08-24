@@ -79,11 +79,12 @@ interface PageContext {
   flow?: { name: string; step: string; totalSteps?: number }; // wizards/onboarding
   user: { id: string; role?: string; locale?: string };   // from host session
   state?: Record<string, unknown>;   // small, whitelisted, non-sensitive UI state
+  pageContent?: string;  // host-supplied copy of what the user sees (from route/CMS/store)
   capabilities?: string[];           // allowed actions (reserved for v2)
 }
 ```
 
-Rules: `state` is a small, explicitly-whitelisted bag of non-sensitive UI facts (current tab, unsaved-changes flag, selected filter) — not a dump of app state, and never secrets. Anything authoritative or sensitive is fetched via a server tool keyed on `user.id`, not passed in context.
+Rules: `state` is a small, explicitly-whitelisted bag of non-sensitive UI facts (current tab, unsaved-changes flag, selected filter) — not a dump of app state, and never secrets. **`pageContent`** is how the host tells the agent what's on screen — prose from your app or CMS, up to ~16k chars; this replaces maintaining a parallel markdown corpus per page. Anything authoritative or sensitive is fetched via a server tool keyed on `user.id`, not passed in context.
 
 ---
 
@@ -150,3 +151,11 @@ That's the whole adoption cost — the reason product #2 (Rallio) and #3 (EverCo
 - Live-agent queue product for chat handoff (Slack-only to start, or a dedicated tool?).
 - Knowledge-base source of truth (Vapi KB vs Gateway retrieval over our own Help Center content).
 - Analytics/eval targets and the escalation SLA definition.
+
+---
+
+## 12. Harvest agent strategy — near-term & long-term
+
+Full detail: [HARVEST-AGENT-STRATEGY.md](./HARVEST-AGENT-STRATEGY.md)
+
+The through-line is a single **`PlatformAdapter`** interface in the Gateway: near-term, the Gateway calls an adapter live on each tool invocation; long-term, a harvesting orchestrator calls the *same* adapters on a schedule and materializes their output. Near-term ships a read-only, live **Rallio** connector (`query_rallio_account`) using an account key onboarding already shares with Rallio — no new identity work. Long-term adds a **`client_id_map`** identity-resolution layer for platforms that do not share a key (Salesforce, Stripe, EverConnect, 33 Mile Radius), a **Unified Client Record** with per-field provenance (source + last refreshed), and a **synthesis layer** that summarizes health/risk signals rather than dumping raw fields into the prompt. **`get_context`** eventually reads from that synthesized record instead of page context alone; live per-platform tools remain for fresher reads. **Call transcripts** are the next harvested source once voice/full chat lands. The Rallio adapter built now is the first registered plugin, not a prototype to discard.
