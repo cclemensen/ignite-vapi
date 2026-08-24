@@ -1,12 +1,12 @@
 export function V2Harvest() {
   return (
-    <main className="content content-wide">
-      <p className="v2-eyebrow">V2 architecture</p>
-      <h1>Harvest agent</h1>
-      <p className="blurb blurb-wide">
-        How the support assistant gets client context beyond the current page — for stakeholder reviews,
-        franchise onboarding, and eventually every Ignite surface. Two layers: the <strong>conversational agent</strong>{' '}
-        (voice/chat you talk to) and the <strong>harvest layer</strong> (background data plumbing it reads from).
+    <main className="content">
+      <p className="v2-eyebrow">V2 · Full client context</p>
+      <h1>Full client context</h1>
+      <p className="blurb">
+        Beyond the current page: how the assistant pulls client data from Rallio, CRM, billing, and other Ignite
+        systems — without a separate bot per customer. Two layers: the <strong>conversational agent</strong>{' '}
+        (voice/chat) and the <strong>harvest layer</strong> (background data plumbing it reads from).
       </p>
 
       <section className="card card-callout">
@@ -227,7 +227,7 @@ export function V2Harvest() {
         </p>
         <ul className="piece-list">
           <li>
-            <em>&ldquo;How does the harvest agent work?&rdquo;</em> — architecture from pageContent on this tab
+            <em>&ldquo;How does full client context work?&rdquo;</em> — architecture from pageContent on this tab
           </li>
           <li>
             <em>&ldquo;What&apos;s in my Rallio account?&rdquo;</em> — triggers live{' '}

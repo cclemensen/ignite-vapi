@@ -1,4 +1,5 @@
 import type { PageContext } from '@ignite/agent-contract';
+import { V1_MVP_PAGE_CONTENT } from './v1MvpPageContent.js';
 import { V2_HARVEST_PAGE_CONTENT } from './v2HarvestPageContent.js';
 
 export type DemoStepId = 'package' | 'review-details' | 'contract' | 'confirmation';
@@ -178,17 +179,30 @@ export function overviewContext(user: { id: string; role: string }): PageContext
   return {
     product: 'onboarding',
     module: 'overview',
-    page: { route: '/overview', title: 'Overview — About AgentKit' },
+    page: { route: '/overview', title: 'Overview — Why AgentKit' },
     user: { id: user.id, role: user.role, locale: 'en-US' },
     pageContent: [
-      '# Overview — About AgentKit',
+      '# Overview — Why AgentKit',
       '',
-      'AgentKit is a reusable voice/chat agent layer on Vapi. The host app sends PageContext each turn so the assistant knows what page the user is on.',
+      'AgentKit is Ignite\'s reusable voice and chat agent layer — one integration that can sit atop onboarding, Rallio, EverConnect, or any platform. The host sends PageContext and pageContent each turn so the assistant knows what the user sees.',
       '',
-      'Context channels: snapshot (variableValues), live deltas (navigation), server tools (authoritative data), and pageContent (what the user sees on screen).',
+      'Built once: SDK widget, Agent Gateway (Vapi proxy + server tools), and shared contract. Onboarding is the pilot in this demo.',
       '',
-      'See the V2 Harvest tab for the harvest-agent architecture demo.',
+      'Context: snapshot at session start, live deltas on navigation, pageContent from the host, search_knowledge for shared onboarding how-tos, get_context and harvest tools for authoritative data.',
+      '',
+      'See the V1 MVP tab for what ships first; V2 Full client context tab for cross-system data.',
     ].join('\n'),
+  };
+}
+
+export function v1Context(user: { id: string; role: string }): PageContext {
+  return {
+    product: 'onboarding',
+    module: 'v1-mvp',
+    page: { route: '/v1/mvp', title: 'V1 — MVP scope' },
+    user: { id: user.id, role: user.role, locale: 'en-US' },
+    pageContent: V1_MVP_PAGE_CONTENT,
+    state: { phase: 'mvp' },
   };
 }
 
@@ -212,7 +226,7 @@ export function v2Context(user: { id: string; role: string }): PageContext {
   return {
     product: 'onboarding',
     module: 'v2-harvest',
-    page: { route: '/v2/harvest', title: 'V2 — Harvest agent' },
+    page: { route: '/v2/client-context', title: 'V2 — Full client context' },
     user: { id: user.id, role: user.role, locale: 'en-US' },
     pageContent: V2_HARVEST_PAGE_CONTENT,
     state: {

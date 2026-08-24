@@ -7,6 +7,7 @@ import { ExamplePage } from './ExamplePage.js';
 import { getHostSession } from './hostSession.js';
 import { Overview } from './Overview.js';
 import { TeamInbox } from './TeamInbox.js';
+import { V1Mvp } from './V1Mvp.js';
 import { V2Harvest } from './V2Harvest.js';
 import {
   PAGES,
@@ -14,6 +15,7 @@ import {
   overviewContext,
   pageForRoute,
   toPageContext,
+  v1Context,
   v2Context,
 } from './pages.js';
 
@@ -26,11 +28,12 @@ interface AppProps {
   user: { id: string; role: string };
 }
 
-type Tab = 'overview' | 'v2' | 'embed' | 'example';
+type Tab = 'overview' | 'v1' | 'v2' | 'embed' | 'example';
 
 const TABS: Array<{ id: Tab; label: string; hash: string }> = [
   { id: 'overview', label: 'Overview', hash: 'overview' },
-  { id: 'v2', label: 'V2 Harvest', hash: 'v2' },
+  { id: 'v1', label: 'V1: MVP', hash: 'v1' },
+  { id: 'v2', label: 'V2: Full Client Context', hash: 'v2' },
   { id: 'embed', label: 'Embed', hash: 'embed' },
   { id: 'example', label: 'Example page', hash: 'example' },
 ];
@@ -51,7 +54,8 @@ function parseHash(): HashState {
   const base = { view: 'app' as const, tab: 'overview' as Tab, exampleRoute: PAGES[0]!.route };
 
   if (!raw || raw === 'overview') return { ...base, tab: 'overview' };
-  if (raw === 'v2' || raw === 'harvest') return { ...base, tab: 'v2' };
+  if (raw === 'v1' || raw === 'mvp') return { ...base, tab: 'v1' };
+  if (raw === 'v2' || raw === 'harvest' || raw === 'client-context') return { ...base, tab: 'v2' };
   if (raw === 'embed') return { ...base, tab: 'embed' };
 
   if (raw.startsWith('example')) {
@@ -74,6 +78,7 @@ function parseHash(): HashState {
 
 function hashFor(tab: Tab, exampleRoute: string): string {
   if (tab === 'overview') return '#overview';
+  if (tab === 'v1') return '#v1';
   if (tab === 'v2') return '#v2';
   if (tab === 'embed') return '#embed';
   const step = exampleRoute.replace(/^\//, '');
@@ -104,6 +109,7 @@ function useDemoRouting(): [HashState, (tab: Tab, exampleRoute?: string) => void
 
 function contextForTab(tab: Tab, exampleRoute: string, user: { id: string; role: string }): PageContext {
   if (tab === 'overview') return overviewContext(user);
+  if (tab === 'v1') return v1Context(user);
   if (tab === 'v2') return v2Context(user);
   if (tab === 'embed') return embedContext(user);
   return toPageContext(pageForRoute(exampleRoute), user);
@@ -158,7 +164,7 @@ export default function App({ user }: AppProps) {
     <PageContextProvider agent={agent} context={context}>
       <div className="shell">
         <header className="topbar">
-          <span className="brand">Ignite Onboarding</span>
+          <span className="brand">Ignite AgentKit</span>
           <nav className="tabs" role="tablist" aria-label="Demo view">
             {TABS.map((item) => (
               <button
@@ -173,14 +179,17 @@ export default function App({ user }: AppProps) {
               </button>
             ))}
           </nav>
-          <span className="who">
-            {user.id} · {user.role}
-          </span>
         </header>
 
         {tab === 'overview' ? (
           <div className="body body-single">
             <Overview />
+          </div>
+        ) : null}
+
+        {tab === 'v1' ? (
+          <div className="body body-single">
+            <V1Mvp />
           </div>
         ) : null}
 

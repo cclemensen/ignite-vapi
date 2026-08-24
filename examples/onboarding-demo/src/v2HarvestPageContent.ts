@@ -2,9 +2,9 @@
  * Page copy the host sends to the agent for the V2 Harvest tab.
  * In production this comes from your route/CMS/store — not a separate AgentKit KB.
  */
-export const V2_HARVEST_PAGE_CONTENT = `# Harvest agent
+export const V2_HARVEST_PAGE_CONTENT = `# V2 — Full client context
 
-How the support assistant gets client context beyond the current page. Two layers: the conversational agent (voice/chat) and the harvest layer (background data plumbing it reads from).
+How the support assistant gets client context beyond the current page — Rallio, CRM, billing, and eventually every Ignite system. Two layers: the conversational agent (voice/chat) and the harvest layer (background data plumbing it reads from).
 
 ## At a glance
 
