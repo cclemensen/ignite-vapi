@@ -305,12 +305,12 @@ export const toolDefinitions = {
   [TOOL_SEARCH_KNOWLEDGE]: {
     name: TOOL_SEARCH_KNOWLEDGE,
     description:
-      "Search the onboarding knowledge base for what a data element is, why it's needed, and how/where the client finds or grants it (e.g. Google Ads Customer ID, GA4 access, lead notification emails). Returns the most relevant entries with their reference links.",
+      'Search the markdown knowledge corpus: onboarding data-element how-tos, Acme Home Services client strategy (profile, performance, meetings, recommendations), and Ignite strategic principles. Use specific queries; call more than once when a question spans performance, stakeholders, and recommendations. Returns the most relevant entries.',
     parameters: {
       type: 'object',
       properties: {
-        query: { type: 'string', description: "The user's question or the item they're asking about." },
-        topK: { type: 'number', description: 'Max entries to return (default 3).' },
+        query: { type: 'string', description: "The user's question or the topic to retrieve (e.g. August performance, last QBR decisions, CFO concerns, Phoenix vs Dallas)." },
+        topK: { type: 'number', description: 'Max entries to return (default 5).' },
       },
       required: ['query'],
     },

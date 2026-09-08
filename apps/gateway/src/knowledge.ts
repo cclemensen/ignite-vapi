@@ -40,8 +40,9 @@ function resolvePlaceholders(body: string): string {
 /**
  * Split one markdown file into chunks at `###` headings. The parent `##` becomes
  * `category`; everything until the next `###`/`##` is `body`.
+ * `idPrefix` (file slug) is prepended so headings in different files cannot collide.
  */
-export function parseMarkdownChunks(content: string): KnowledgeChunk[] {
+export function parseMarkdownChunks(content: string, idPrefix = ''): KnowledgeChunk[] {
   const chunks: KnowledgeChunk[] = [];
   let category = '';
   const lines = content.split('\n');
@@ -71,10 +72,21 @@ export function parseMarkdownChunks(content: string): KnowledgeChunk[] {
     const body = resolvePlaceholders(bodyLines.join('\n').trim());
     if (!body) continue;
 
-    chunks.push({ id: slugifyTitle(title), title, category, body });
+    const id = idPrefix ? `${idPrefix}-${slugifyTitle(title)}` : slugifyTitle(title);
+    chunks.push({ id, title, category, body });
   }
 
   return chunks;
+}
+
+/** Turn `acme/client-profile.md` into `acme-client-profile` for collision-safe chunk ids. */
+export function knowledgeFileSlug(relativePath: string): string {
+  return relativePath
+    .replace(/\.md$/i, '')
+    .split(/[/\\]+/)
+    .map((part) => slugifyTitle(part))
+    .filter(Boolean)
+    .join('-');
 }
 
 /** Lowercase tokenization with punctuation stripped and stopwords dropped. */
@@ -87,7 +99,7 @@ function tokenize(text: string): string[] {
 }
 
 /**
- * Keyword ranker for the MVP corpus (~20 entries). Swap this function for an
+ * Keyword ranker for the markdown corpus. Swap this function for an
  * embedding-based ranker later without touching callers.
  */
 function rankChunks(query: string, chunks: KnowledgeChunk[], topK: number): KnowledgeChunk[] {
@@ -114,10 +126,12 @@ function rankChunks(query: string, chunks: KnowledgeChunk[], topK: number): Know
     .map(({ chunk }) => chunk);
 }
 
-/** Load every `*.md` under KNOWLEDGE_DIR into memory. Called once at boot. */
+/** Load every `*.md` under KNOWLEDGE_DIR (including subfolders). Called once at boot. */
 export async function loadKnowledge(): Promise<void> {
   const dir = resolveKnowledgeDir();
-  const files = (await readdir(dir)).filter((name) => name.endsWith('.md')).sort();
+  const files = (await readdir(dir, { recursive: true }))
+    .filter((name) => name.endsWith('.md'))
+    .sort();
   if (files.length === 0) {
     throw new Error(`No markdown files found in knowledge directory: ${dir}`);
   }
@@ -125,7 +139,7 @@ export async function loadKnowledge(): Promise<void> {
   const chunks: KnowledgeChunk[] = [];
   for (const file of files) {
     const content = await readFile(join(dir, file), 'utf8');
-    chunks.push(...parseMarkdownChunks(content));
+    chunks.push(...parseMarkdownChunks(content, knowledgeFileSlug(file)));
   }
 
   if (chunks.length === 0) {
@@ -141,7 +155,7 @@ export async function reloadKnowledge(): Promise<void> {
 }
 
 /** Search the in-memory corpus. No session identity needed — generic help content. */
-export function searchKnowledge(query: string, topK = 3): SearchKnowledgeResult {
+export function searchKnowledge(query: string, topK = 5): SearchKnowledgeResult {
   return { chunks: rankChunks(query, corpus, topK) };
 }
 

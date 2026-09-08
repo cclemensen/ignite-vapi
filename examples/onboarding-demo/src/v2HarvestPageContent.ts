@@ -1,62 +1,37 @@
 /**
- * Page copy the host sends to the agent for the V2 Harvest tab.
- * In production this comes from your route/CMS/store — not a separate AgentKit KB.
+ * Page copy the host sends to the agent for the V2 tab.
+ * Authoritative client numbers live in knowledge/acme/*.md — call search_knowledge.
  */
-export const V2_HARVEST_PAGE_CONTENT = `# V2 — Full client context
+export const V2_HARVEST_PAGE_CONTENT = `# V2 — Digital Twin Intelligence
 
-How the support assistant gets client context beyond the current page — Rallio, CRM, billing, and eventually every Ignite system. Two layers: the conversational agent (voice/chat) and the harvest layer (background data plumbing it reads from).
+This tab demonstrates a future-state Ignite Visibility agent: an Ignite Digital Twin (how senior strategists think) connected to a Client Digital Twin (everything known about this account). The conversation layer is the existing Vapi widget. Vapi is not the knowledge store.
 
-## At a glance
+Active client: **Acme Home Services** (fictional). Digital twin connected.
 
-It is NOT a separate bot running 24/7 tailing each customer in real time. It is a data layer: near-term, live lookups when the assistant needs them; long-term, a scheduled job that refreshes a unified client record the same assistant reads.
+Equation: Ignite expertise + client context = connected intelligence.
 
-## Two systems, one interface
+## How to answer on this tab
 
-**Real-time · conversation — What you speak to**
-Vapi assistant + AgentKit Gateway. Triggered per question/call. Identity from host JWT (accountId, role). Never trusts what the user claims about who they are.
+For Acme strategy, performance, stakeholders, meetings, or recommendations: call \`search_knowledge\` with specific queries (August performance, Phoenix vs Dallas, last QBR, Robert Kim / CFO, Ignite paid media principles). Do not invent numbers.
 
-**Background · harvest — What fills the record**
-A harvesting orchestrator (cron or queue worker) calls the same PlatformAdapter plugins on a schedule and writes a Unified Client Record — refreshed periodically, not streamed in real time. Keyed by unifying_client_id. Per-field provenance (source + fetchedAt). Synthesis step → health/risk summary for the agent.
+Optimize toward booked appointments and blended CAC, not CPL alone. Separate media problems from operational problems.
 
-## Near-term — live Rallio (built)
+## Acme snapshot (September 2026)
 
-query_rallio_account is read-only: answer questions about Rallio setup, never write. Rallio already shares an account key with onboarding.
+- 32 US locations · HVAC / plumbing / electrical · ~$185M revenue
+- Ignite since March 2025 (18 months)
+- Paid media ~$1.1M/month (Google Search $550k, LSA $250k, Microsoft $90k, Meta $150k, programmatic $60k)
+- Goals: +15% booked appointments vs Q1 2026 monthly average (9,800 → 11,270); book rate 55% (now 51%); blended CAC $241 (now $268); 5 new markets in 12 months
+- Mar–Aug 2026: March acceptable → April/May trough → late-May restructure → August best efficiency (CPL $50, CPBA $98, ROAS 4.05, booked 11,220)
+- Phoenix vs Dallas: CPL $50 vs $51; book 59% vs 43%; answer rate 91% vs 68%; GBP 4.5★ vs 3.6★
+- People: Dana Whitfield CEO; Marcus Ellison CMO (growth if outcomes move); Robert Kim CFO (CAC); Priya Shah VP Marketing; Elena Vasquez VP Ops (blames lead quality)
+- Last QBR: 2026-08-20 — hold $1.1M; Phoenix increment only after SLA snapshot; no Dallas/Meta increase; finish offline conversion import by October; no website redesign
 
-Flow: User asks → Vapi → Gateway tool POST /v1/tools/query_rallio_account → accountId from verified host JWT → Rallio adapter (GET Rallio API, ~5 min cache) → JSON fields returned to the model.
+Corpus files: knowledge/acme/ignite-expertise.md, client-profile.md, performance.md, relationship-history.md, meeting-notes.md, strategic-context.md.
 
-No durable customer log yet — stateless across sessions. Each tool call means "what does Rallio say right now?"
+## Architecture (what this page shows)
 
-## Long-term — unified client record (planned)
+Voice/chat → Vapi (conversation) → Agent/LLM → context orchestrator → Ignite twin + client twin → response.
 
-Salesforce, Stripe, EverConnect, and 33 Mile Radius do not share one key like Rallio.
-
-Flow: client_id_map (unifying_client_id → rallio_id, salesforce_id, stripe_id, …) → Harvest orchestrator (scheduled, calls every adapter) → Unified Client Record (DB/warehouse, value + source + fetchedAt per field) → Synthesis layer (health signals, outstanding items) → get_context graduates to read synthesized record; live tools remain for fresher reads.
-
-Call transcripts join as the next harvested source once voice/chat history is stored.
-
-## Myth vs reality
-
-- Self-running agent per client? Partially. Background worker refreshes records; chat/voice agent stays reactive.
-- Real-time log of everything? No. Periodic materialization + provenance; live tools when freshness matters.
-- One client ID everywhere? Long-term: unifying_client_id + client_id_map per platform.
-- Cross-session memory? Long-term: unified record + synthesis — not a separate memory store.
-- Is near-term Rallio throwaway? No. Same PlatformAdapter interface the orchestrator reuses later.
-
-## Build sequence
-
-1. Now — PlatformAdapter + Rallio + query_rallio_account (live, read-only)
-2. Next platform — repeat adapter pattern (likely Salesforce)
-3. 2+ platforms without shared key — client_id_map identity resolution
-4. Several adapters — orchestrator + Unified Client Record + provenance
-5. Record has history — synthesis layer; get_context reads from it
-6. Voice landed — call transcripts as another adapter
-
-## PlatformAdapter
-
-interface PlatformAdapter {
-  platform: string;
-  fetchClientData(clientRef: string): Promise<{ fields; fetchedAt; source }>;
-}
-
-Near-term: Gateway invokes on each tool call. Long-term: orchestrator invokes the same adapters on a schedule and persists output.
+Today: Markdown via search_knowledge. Later: graph + vector + CRM/ads/analytics/transcripts. Live Rallio lookup (query_rallio_account) already exists as a client-system adapter.
 `;

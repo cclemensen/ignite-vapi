@@ -226,11 +226,14 @@ export function v2Context(user: { id: string; role: string }): PageContext {
   return {
     product: 'onboarding',
     module: 'v2-harvest',
-    page: { route: '/v2/client-context', title: 'V2 — Full client context' },
+    page: { route: '/v2/client-context', title: 'V2 — Digital Twin Intelligence' },
     user: { id: user.id, role: user.role, locale: 'en-US' },
     pageContent: V2_HARVEST_PAGE_CONTENT,
     state: {
-      phase: 'near-term-rallio-live',
+      phase: 'digital-twin',
+      client: 'Acme Home Services',
+      twinConnected: true,
+      knowledgeTool: 'search_knowledge',
       nearTermTool: 'query_rallio_account',
     },
   };

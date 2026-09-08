@@ -1,243 +1,221 @@
+import { useAgent, useAgentState } from '@ignite/agent-sdk/react';
+import { ConnectedIntelligence, ProductionArchitecture, TwinGraph } from './v2TwinVisuals.js';
+import {
+  ACME_TWIN_NODES,
+  DEFAULT_CONTEXT_USED,
+  DEMO_QUESTIONS,
+  IGNITE_TWIN_NODES,
+  matchDemoQuestion,
+} from './v2TwinData.js';
+
+const IGNITE_EXAMPLES = [
+  'Paid Media',
+  'SEO',
+  'Earned Media',
+  'CRO',
+  'Analytics',
+  'Attribution',
+  'Local Marketing',
+  'Strategy',
+  'Playbooks',
+  'Heuristics',
+  'Benchmarks',
+  'Experience',
+];
+
+const ACME_EXAMPLES = [
+  'Business',
+  'Goals',
+  'People',
+  'Performance',
+  'Campaigns',
+  'Markets',
+  'Meetings',
+  'Decisions',
+  'History',
+  'Operations',
+  'Conversations',
+];
+
+function V2AgentDemo() {
+  const agent = useAgent();
+  const state = useAgentState(agent);
+  const lastUser = [...state.messages].reverse().find((message) => message.role === 'user')?.content;
+  const matched = matchDemoQuestion(lastUser);
+  const context = matched?.context ?? DEFAULT_CONTEXT_USED;
+
+  const ask = (text: string) => {
+    agent.open();
+    void agent.sendMessage(text);
+  };
+
+  return (
+    <section className="card card-callout v2-demo">
+      <div className="twin-status">
+        <span className="twin-status-dot" aria-hidden="true" />
+        <div>
+          <strong>Acme Home Services</strong>
+          <span>Digital Twin Connected</span>
+        </div>
+      </div>
+      <h2>Ask the existing assistant</h2>
+      <p className="prose">
+        Same Vapi widget as every other tab — chat or mic, bottom-right. On this tab it reads Ignite expertise
+        plus Acme context via <code>search_knowledge</code>. Click a prompt to send it.
+      </p>
+      <ul className="twin-prompts">
+        {DEMO_QUESTIONS.map((question) => (
+          <li key={question.id}>
+            <button
+              type="button"
+              className={matched?.id === question.id ? 'twin-prompt twin-prompt-active' : 'twin-prompt'}
+              onClick={() => ask(question.text)}
+            >
+              {question.text}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div className="context-used">
+        <h3>Context used</h3>
+        <p className="context-used-note">
+          {matched
+            ? 'Mapped to the question you just asked — demo-safe attribution, not a live tracer.'
+            : 'Example mix for the connected-intelligence path. Ask a prompt to update this panel.'}
+        </p>
+        <div className="context-used-grid">
+          <div>
+            <span className="context-used-label">Ignite expertise</span>
+            <ul>
+              {context.ignite.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <span className="context-used-label">Acme knowledge</span>
+            <ul>
+              {context.acme.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </div>
+        </div>
+        <p className="context-used-signals">{context.signals} knowledge relationships</p>
+      </div>
+    </section>
+  );
+}
+
 export function V2Harvest() {
   return (
     <main className="content">
-      <p className="v2-eyebrow">V2 · Full client context</p>
-      <h1>Full client context</h1>
+      <p className="v2-eyebrow">V2 · Digital Twin Intelligence</p>
+      <h1>Your best people. Every client. Every conversation.</h1>
       <p className="blurb">
-        Beyond the current page: how the assistant pulls client data from Rallio, CRM, billing, and other Ignite
-        systems — without a separate bot per customer. Two layers: the <strong>conversational agent</strong>{' '}
-        (voice/chat) and the <strong>harvest layer</strong> (background data plumbing it reads from).
+        Turn Ignite&apos;s institutional expertise into a digital twin, connect it to everything known about each
+        client, and make that intelligence available in every conversation.
       </p>
 
       <section className="card card-callout">
-        <h2>At a glance</h2>
-        <p className="prose">
-          It is <strong>not</strong> a separate bot running 24/7 tailing each customer in real time. It is a{' '}
-          <strong>data layer</strong>: near-term, live lookups when the assistant needs them; long-term, a scheduled
-          job that refreshes a unified client record the same assistant reads.
-        </p>
+        <h2>The capability</h2>
+        <div className="twin-equation" aria-label="Ignite expertise plus client context equals connected intelligence">
+          <div className="twin-eq-term">
+            <strong>Ignite expertise</strong>
+            <span>How senior strategists think</span>
+          </div>
+          <span className="twin-eq-op" aria-hidden="true">
+            +
+          </span>
+          <div className="twin-eq-term">
+            <strong>Client context</strong>
+            <span>What we know about this account</span>
+          </div>
+          <span className="twin-eq-op" aria-hidden="true">
+            =
+          </span>
+          <div className="twin-eq-term twin-eq-result">
+            <strong>Connected intelligence</strong>
+            <span>Advice grounded in both</span>
+          </div>
+        </div>
       </section>
 
       <section className="card">
-        <h2>Two systems, one interface</h2>
+        <h2>Two types of intelligence</h2>
         <div className="harvest-split">
           <div className="harvest-panel harvest-panel-live">
-            <span className="phase-badge phase-now">Real-time · conversation</span>
-            <h3>What you speak to</h3>
-            <p className="prose">
-              Vapi assistant + AgentKit Gateway. A franchise owner (or internal reviewer) opens onboarding,
-              uses chat or voice, and asks questions. The model calls Gateway <strong>server tools</strong> when
-              it needs more than the visible page.
-            </p>
-            <ul className="harvest-mini-list">
-              <li>Triggered per question / per call</li>
-              <li>Identity from host JWT (<code>accountId</code>, role)</li>
-              <li>Never trusts what the user claims about who they are</li>
+            <span className="phase-badge phase-now">Ignite Digital Twin</span>
+            <h3>How Ignite thinks</h3>
+            <p className="prose">Not a document dump — a structured model of principles, playbooks, and judgment.</p>
+            <ul className="twin-chip-row">
+              {IGNITE_EXAMPLES.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
             </ul>
           </div>
-          <div className="harvest-panel harvest-panel-batch">
-            <span className="phase-badge phase-later">Background · harvest</span>
-            <h3>What fills the record</h3>
-            <p className="prose">
-              A <strong>harvesting orchestrator</strong> (cron or queue worker) calls the same{' '}
-              <code>PlatformAdapter</code> plugins on a schedule and writes a <strong>Unified Client Record</strong>{' '}
-              — refreshed periodically, not streamed in real time.
-            </p>
-            <ul className="harvest-mini-list">
-              <li>Keyed by <code>unifying_client_id</code></li>
-              <li>Per-field provenance (source + fetchedAt)</li>
-              <li>Synthesis step → health / risk summary for the agent</li>
+          <div className="harvest-panel harvest-panel-acme">
+            <span className="phase-badge phase-acme">Acme Digital Twin</span>
+            <h3>Everything Ignite knows about Acme</h3>
+            <p className="prose">Goals, people, performance, meetings, and the decisions already on the record.</p>
+            <ul className="twin-chip-row">
+              {ACME_EXAMPLES.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
             </ul>
           </div>
         </div>
       </section>
 
       <section className="card">
-        <h2>Near-term — live Rallio <span className="status-pill status-built">built</span></h2>
-        <p className="prose">
-          <code>query_rallio_account</code> is read-only: answer questions about Rallio setup, never write. Rallio
-          already shares an account key with onboarding, so no new identity mapping is required for this platform.
-        </p>
-        <div className="harvest-flow" aria-label="Near-term Rallio lookup flow">
-          <div className="harvest-flow-step">
-            <strong>User asks</strong>
-            <span>&ldquo;What&apos;s my Rallio setup?&rdquo;</span>
-          </div>
-          <div className="harvest-flow-arrow" aria-hidden="true">↓</div>
-          <div className="harvest-flow-step">
-            <strong>Vapi → Gateway tool</strong>
-            <span><code>POST /v1/tools/query_rallio_account</code></span>
-          </div>
-          <div className="harvest-flow-arrow" aria-hidden="true">↓</div>
-          <div className="harvest-flow-step">
-            <strong>Session identity</strong>
-            <span><code>accountId</code> from verified host JWT</span>
-          </div>
-          <div className="harvest-flow-arrow" aria-hidden="true">↓</div>
-          <div className="harvest-flow-step harvest-flow-accent">
-            <strong>Rallio adapter</strong>
-            <span>GET Rallio API · ~5 min in-memory cache per account</span>
-          </div>
-          <div className="harvest-flow-arrow" aria-hidden="true">↓</div>
-          <div className="harvest-flow-step">
-            <strong>Assistant answers</strong>
-            <span>JSON fields returned to the model</span>
-          </div>
-        </div>
-        <p className="prose harvest-footnote">
-          No durable customer log yet — stateless across sessions. Each tool call means &ldquo;what does Rallio say
-          right now?&rdquo;
-        </p>
+        <h2>Ignite Digital Twin</h2>
+        <p className="card-note">A digital representation of how Ignite&apos;s senior experts think. Hover or tap a node.</p>
+        <TwinGraph
+          variant="ignite"
+          centerLines={['Ignite', 'Digital Twin']}
+          caption="Expertise graph — principles sit behind every channel node."
+          nodes={IGNITE_TWIN_NODES}
+          showKnowledgeTypes
+        />
       </section>
 
       <section className="card">
-        <h2>Long-term — unified client record <span className="status-pill status-planned">planned</span></h2>
-        <p className="prose">
-          Salesforce, Stripe, EverConnect, and 33 Mile Radius do not share one key like Rallio. Long-term adds identity
-          resolution, then materializes one record per client.
-        </p>
-        <div className="harvest-flow harvest-flow-compact" aria-label="Long-term harvest flow">
-          <div className="harvest-flow-step">
-            <strong>client_id_map</strong>
-            <span>
-              <code>unifying_client_id</code> → rallio_id, salesforce_id, stripe_id, …
-            </span>
-          </div>
-          <div className="harvest-flow-arrow" aria-hidden="true">↓</div>
-          <div className="harvest-flow-step">
-            <strong>Harvest orchestrator</strong>
-            <span>Scheduled / event-driven · calls every registered adapter</span>
-          </div>
-          <div className="harvest-flow-arrow" aria-hidden="true">↓</div>
-          <div className="harvest-flow-step harvest-flow-accent">
-            <strong>Unified Client Record</strong>
-            <span>DB / warehouse · value + source + fetchedAt per field</span>
-          </div>
-          <div className="harvest-flow-arrow" aria-hidden="true">↓</div>
-          <div className="harvest-flow-step">
-            <strong>Synthesis layer</strong>
-            <span>Health signals, outstanding items, cross-session narrative</span>
-          </div>
-          <div className="harvest-flow-arrow" aria-hidden="true">↓</div>
-          <div className="harvest-flow-step">
-            <strong>get_context graduates</strong>
-            <span>Reads synthesized record; live tools remain for fresher reads</span>
-          </div>
-        </div>
-        <p className="prose">
-          <strong>Call transcripts</strong> join as the next harvested source once voice/chat history is stored
-          (webhooks → warehouse → transcript adapter).
-        </p>
-      </section>
-
-      <section className="card">
-        <h2>Myth vs reality</h2>
-        <table className="harvest-table">
-          <thead>
-            <tr>
-              <th scope="col">Question</th>
-              <th scope="col">Answer</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>Self-running agent per client?</td>
-              <td>
-                <strong>Partially.</strong> A background worker refreshes records; the chat/voice agent stays
-                reactive.
-              </td>
-            </tr>
-            <tr>
-              <td>Real-time log of everything?</td>
-              <td>
-                <strong>No.</strong> Periodic materialization + provenance; live tools when freshness matters.
-              </td>
-            </tr>
-            <tr>
-              <td>One client ID everywhere?</td>
-              <td>
-                <strong>Long-term:</strong> <code>unifying_client_id</code> + per-platform IDs in{' '}
-                <code>client_id_map</code>.
-              </td>
-            </tr>
-            <tr>
-              <td>Cross-session &ldquo;memory&rdquo;?</td>
-              <td>
-                <strong>Long-term:</strong> reading the unified record + synthesis — not a separate memory store.
-              </td>
-            </tr>
-            <tr>
-              <td>Is near-term Rallio throwaway?</td>
-              <td>
-                <strong>No.</strong> Same <code>PlatformAdapter</code> interface the orchestrator reuses later.
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </section>
-
-      <section className="card">
-        <h2>Build sequence</h2>
-        <ol className="build-sequence">
-          <li className="build-done">
-            <strong>Now</strong> — <code>PlatformAdapter</code> + Rallio + <code>query_rallio_account</code> (live,
-            read-only)
-          </li>
-          <li>
-            <strong>Next platform</strong> — repeat adapter pattern (likely Salesforce as CRM anchor)
-          </li>
-          <li>
-            <strong>2+ platforms without shared key</strong> — <code>client_id_map</code> identity resolution
-          </li>
-          <li>
-            <strong>Several adapters</strong> — orchestrator + Unified Client Record + provenance
-          </li>
-          <li>
-            <strong>Record has history</strong> — synthesis layer; <code>get_context</code> reads from it
-          </li>
-          <li>
-            <strong>Voice landed</strong> — call transcripts as another adapter
-          </li>
-        </ol>
-        <p className="prose harvest-footnote">
-          Full spec: <code>HARVEST-AGENT-STRATEGY.md</code> in the repo root.
-        </p>
-      </section>
-
-      <section className="card card-muted">
-        <h2>PlatformAdapter (the through-line)</h2>
-        <pre className="harvest-code">{`interface PlatformAdapter {
-  platform: string;                 // 'rallio', later 'salesforce', …
-  fetchClientData(clientRef: string): Promise<{
-    fields: Record<string, unknown>;
-    fetchedAt: string;              // ISO — provenance starts here
-    source: string;
-  }>;
-}`}</pre>
-        <p className="prose">
-          Near-term: Gateway invokes the adapter on each tool call. Long-term: the orchestrator invokes the{' '}
-          <em>same</em> adapters on a schedule and persists the output.
-        </p>
+        <h2>Acme Client Digital Twin</h2>
+        <p className="card-note">Everything Ignite knows about this client. Source: knowledge/acme/*.md.</p>
+        <TwinGraph
+          variant="acme"
+          centerLines={['Acme', 'Home Services']}
+          caption="Client graph — 32 locations · $185M · $1.1M/month paid · Ignite since March 2025."
+          nodes={ACME_TWIN_NODES}
+        />
       </section>
 
       <section className="card card-callout">
-        <h2>Try it in the demo</h2>
+        <h2>Connected intelligence</h2>
         <p className="prose">
-          Open the assistant (chat or <strong>mic</strong> on any tab) and ask:
+          Knowledge becomes valuable when it&apos;s connected. The agent does not just retrieve files — it links
+          Ignite expertise to this client&apos;s goal, KPI, constraint, and next move.
         </p>
-        <ul className="piece-list">
-          <li>
-            <em>&ldquo;How does full client context work?&rdquo;</em> — architecture from pageContent on this tab
-          </li>
-          <li>
-            <em>&ldquo;What&apos;s in my Rallio account?&rdquo;</em> — triggers live{' '}
-            <code>query_rallio_account</code> (demo account from session)
-          </li>
-          <li>
-            On <strong>Example page</strong>, walk onboarding steps and ask step-specific questions — page context +
-            tools together
-          </li>
-        </ul>
+        <ConnectedIntelligence />
+        <p className="harvest-footnote">
+          Demo path is authored so the traversal is visible. Production would assemble the same shape from the
+          orchestrator, not from a slide.
+        </p>
+      </section>
+
+      <V2AgentDemo />
+
+      <section className="card">
+        <h2>How this scales</h2>
+        <p className="prose">
+          Vapi is the conversation layer. It is not the knowledge database. Today the orchestrator reads Markdown;
+          later it reads a graph, vectors, and live systems — same agent, same widget.
+        </p>
+        <ProductionArchitecture />
+        <p className="harvest-footnote">
+          Near-term live lookup already exists: <code>query_rallio_account</code> on the Gateway. Same adapter
+          pattern feeds the client twin over time.
+        </p>
       </section>
     </main>
   );
