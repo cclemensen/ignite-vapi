@@ -45,6 +45,7 @@ export default defineConfig(({ mode }) => {
     plugins: [react(), devSessionPlugin(secret)],
     define: {
       __GATEWAY_URL__: JSON.stringify(env.VITE_GATEWAY_URL ?? 'http://localhost:8787'),
+      __AGENT_ONLY_DEMO__: JSON.stringify(env.VITE_AGENT_ONLY_DEMO === 'true'),
     },
     server: { port: 5173, strictPort: true },
   };

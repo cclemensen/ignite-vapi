@@ -20,6 +20,255 @@ body {
 
 .shell { min-height: 100vh; display: flex; flex-direction: column; }
 
+/* Rallio marketing skin — https://www.rallio.com/ */
+.rallio-skin {
+  --rallio-navy: #013a6f;
+  --rallio-blue: #2584f2;
+  --rallio-blue-bright: #3693ff;
+  --rallio-ink: #1d1d1f;
+  font-family: Roboto, ui-sans-serif, -apple-system, 'Segoe UI', system-ui, sans-serif;
+}
+
+.agent-demo-shell.rallio-skin {
+  position: relative;
+  min-height: 100vh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  color: #fff;
+  background: linear-gradient(165deg, #012d57 0%, var(--rallio-navy) 35%, #0d4a8c 70%, #1a5fab 100%);
+}
+
+.rallio-skin::before,
+.rallio-skin::after {
+  content: '';
+  position: absolute;
+  border-radius: 2px;
+  pointer-events: none;
+  opacity: 0.35;
+}
+.rallio-skin::before {
+  width: 14px;
+  height: 14px;
+  top: 18%;
+  left: 12%;
+  background: #ff5a5f;
+  transform: rotate(45deg);
+}
+.rallio-skin::after {
+  width: 10px;
+  height: 10px;
+  bottom: 22%;
+  right: 14%;
+  background: #61ce70;
+  border-radius: 50%;
+}
+
+.rallio-topbar {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px clamp(20px, 5vw, 40px);
+}
+.rallio-logo-link { display: flex; align-items: center; line-height: 0; }
+.rallio-logo {
+  display: block;
+  height: 32px;
+  width: auto;
+  max-width: min(140px, 40vw);
+}
+.rallio-topbar-badge {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+  padding: 6px 12px;
+}
+
+.rallio-layout {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 24px;
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 8px clamp(16px, 4vw, 32px) 20px;
+  box-sizing: border-box;
+}
+@media (min-width: 920px) {
+  .rallio-layout {
+    grid-template-columns: minmax(0, 1fr) min(420px, 38vw);
+    gap: 36px;
+    align-items: start;
+  }
+}
+
+.rallio-intro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+@media (min-width: 920px) {
+  .rallio-intro {
+    align-items: flex-start;
+    text-align: left;
+    padding-top: 8px;
+  }
+}
+
+.rallio-chat-column {
+  width: 100%;
+  min-width: 0;
+}
+@media (min-width: 920px) {
+  .rallio-chat-column {
+    position: sticky;
+    top: 12px;
+  }
+}
+.rallio-intro-hint {
+  margin: 0 0 4px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.agent-demo-chips {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 8px;
+  width: 100%;
+  max-width: 42rem;
+}
+@media (max-width: 520px) {
+  .agent-demo-chips { grid-template-columns: 1fr; }
+}
+.rallio-skin .agent-demo-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  text-align: left;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  background: #fff;
+  color: var(--rallio-ink);
+  border-radius: 14px;
+  padding: 12px 16px;
+  font: inherit;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+  box-shadow: 0 4px 14px rgba(1, 58, 111, 0.25);
+  max-width: 100%;
+}
+.agent-demo-chip-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--rallio-blue);
+}
+.agent-demo-chip-hint {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--rallio-ink);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.rallio-skin .agent-demo-chip:hover {
+  background: var(--rallio-blue);
+  border-color: var(--rallio-blue);
+  transform: translateY(-1px);
+}
+.rallio-skin .agent-demo-chip:hover .agent-demo-chip-label,
+.rallio-skin .agent-demo-chip:hover .agent-demo-chip-hint {
+  color: #fff;
+}
+.rallio-skin .agent-demo-chip:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.rallio-footer {
+  position: relative;
+  z-index: 1;
+  margin-top: auto;
+  padding: 16px 24px 28px;
+  text-align: center;
+}
+.rallio-footer a {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.65);
+  text-decoration: none;
+}
+.rallio-footer a:hover { color: #fff; text-decoration: underline; }
+
+/* In-flow widget (not fixed) — sits in right column / below intro on mobile. */
+.rallio-skin .agent-demo-widget-host {
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+}
+.rallio-skin .agent-demo-widget-host .agentkit-root {
+  position: relative !important;
+  right: auto !important;
+  bottom: auto !important;
+  transform: none !important;
+  align-items: stretch;
+  width: 100% !important;
+  font-family: Roboto, ui-sans-serif, system-ui, sans-serif;
+}
+.rallio-skin .agent-demo-widget-host .agentkit-panel {
+  width: 100%;
+  height: min(520px, calc(100vh - 168px));
+  max-height: 620px;
+  border-radius: 16px;
+  border-color: rgba(255, 255, 255, 0.35);
+  box-shadow: 0 24px 64px -16px rgba(1, 31, 60, 0.65);
+}
+.rallio-skin .agent-demo-widget-host .agentkit-header {
+  background: color-mix(in srgb, var(--rallio-blue) 10%, white);
+}
+.rallio-skin .agent-demo-widget-host .agentkit-launcher {
+  align-self: center;
+  background: var(--rallio-blue);
+  text-transform: uppercase;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  box-shadow: 0 12px 32px -8px rgba(37, 132, 242, 0.65);
+}
+.rallio-skin .agent-demo-widget-host .agentkit-launcher:hover {
+  background: var(--rallio-blue-bright);
+}
+.rallio-skin .agent-demo-widget-host .agentkit-send {
+  background: var(--rallio-blue);
+  text-transform: uppercase;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+.rallio-skin .agent-demo-widget-host .agentkit-footnote {
+  display: none;
+}
+
+@media (max-width: 519px) {
+  .rallio-skin .agent-demo-widget-host .agentkit-panel {
+    height: min(440px, 52vh);
+  }
+  .rallio-topbar-badge { display: none; }
+}
+
 .topbar {
   display: flex;
   align-items: center;

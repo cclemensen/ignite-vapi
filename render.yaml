@@ -36,7 +36,7 @@ services:
       - key: KB_ACCESS_EMAIL
         sync: false             # your real GA4/GTM/Search Console access address (optional)
       - key: DEMO_MOCK_SUPPORT_ENABLED
-        value: "true"             # demo team inbox tab; set false in real prod
+        value: "false"            # agent-only demo UI on Render (no team inbox tab)
       - key: VAPI_SQUAD_ID
         value: "23053e4e-ce51-43b9-b17a-55b5c8acc1ee"
       - key: VAPI_ASSISTANT_ID
