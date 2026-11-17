@@ -1,8 +1,8 @@
-name: Sync FSR help corpus
+name: Sync public help corpora
 
 on:
   schedule:
-  # 12:00 UTC on the 1st of each month
+    # 12:00 UTC on the 1st of each month
     - cron: '0 12 1 * *'
   workflow_dispatch:
 
@@ -31,13 +31,19 @@ jobs:
       - name: Sync Five Star Rated business articles
         run: pnpm sync:fsr-help
 
+      - name: Sync Best Pick Reports business articles
+        run: pnpm sync:bpr-help
+
       - name: Create PR if corpus changed
         uses: peter-evans/create-pull-request@v7
         with:
-          commit-message: 'chore(knowledge): sync Five Star Rated business help'
-          title: 'chore(knowledge): sync Five Star Rated business help'
+          commit-message: 'chore(knowledge): sync FSR and BPR business help'
+          title: 'chore(knowledge): sync FSR and BPR business help'
           body: |
-            Automated sync from [help.fivestarrated.com](https://help.fivestarrated.com/business/) sitemap.
+            Automated sync from:
+            - [Five Star Rated business help](https://help.fivestarrated.com/business/)
+            - [Best Pick Reports business help](https://www.bestpickreports.com/help)
+
             Merge to update the Render Gateway corpus on deploy.
-          branch: chore/fsr-help-sync
+          branch: chore/help-sync
           delete-branch: true

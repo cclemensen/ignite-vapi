@@ -36,4 +36,4 @@ WordPress theme changes can break the HTML selectors in `scripts/sync-fsr-help.m
 
 ## CI
 
-GitHub Actions workflow `.github/workflows/sync-fsr-help.yml` runs monthly (and on demand) and opens a PR when the corpus changes.
+GitHub Actions workflow `.github/workflows/sync-knowledge.yml` runs monthly (and on demand) and opens a PR when FSR or BPR corpora change.
