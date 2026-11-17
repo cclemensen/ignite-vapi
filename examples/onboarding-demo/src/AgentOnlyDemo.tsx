@@ -1,6 +1,7 @@
 import type { PageContext } from '@ignite/agent-contract';
 import { AgentWidget, PageContextProvider, useCreateAgent } from '@ignite/agent-sdk/react';
 import { useEffect, useMemo } from 'react';
+import { DemoSupportPoller } from './DemoSupportPoller.js';
 import { getHostSession } from './hostSession.js';
 
 declare const __GATEWAY_URL__: string;
@@ -105,6 +106,8 @@ export function AgentOnlyDemo({ user }: AgentOnlyDemoProps) {
             An Ignite Visibility Company
           </a>
         </footer>
+
+        <DemoSupportPoller />
       </div>
     </PageContextProvider>
   );

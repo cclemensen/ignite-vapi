@@ -53,8 +53,10 @@ export function DemoSupportPoller() {
     list.scrollTop = list.scrollHeight;
   }, []);
 
+  const handoffOpenRef = useRef(false);
+
   useEffect(() => {
-    if (!state.escalated || !state.sessionId) return undefined;
+    if (!state.sessionId) return undefined;
 
     let cancelled = false;
 
@@ -68,9 +70,10 @@ export function DemoSupportPoller() {
         });
         if (!res.ok || cancelled) return;
 
-        const body = (await res.json()) as { messages?: SupportMessage[] };
+        const body = (await res.json()) as { messages?: SupportMessage[]; handoffOpen?: boolean };
+        if (body.handoffOpen) handoffOpenRef.current = true;
         const incoming = body.messages ?? [];
-        if (incoming.length === 0) return;
+        if (incoming.length === 0 && !body.handoffOpen && !handoffOpenRef.current && !state.escalated) return;
 
         const seen = new Set(messagesRef.current.map((m) => m.at));
         for (const msg of incoming) {
@@ -93,6 +96,10 @@ export function DemoSupportPoller() {
       clearInterval(interval);
     };
   }, [agent, state.escalated, state.sessionId, syncBubbles]);
+
+  useEffect(() => {
+    handoffOpenRef.current = false;
+  }, [state.sessionId]);
 
   // Keep the team's messages in the history after a handoff ends; drop them only for a new session.
   useEffect(() => {
