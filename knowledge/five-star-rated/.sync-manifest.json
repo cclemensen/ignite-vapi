@@ -1,0 +1,216 @@
+{
+  "version": 1,
+  "articles": {
+    "https://help.fivestarrated.com/business/updating-payment-information/": {
+      "slug": "updating-payment-information",
+      "lastmod": "2020-08-20T15:29:08+00:00",
+      "sha256": "0401c3a12c32ab0d8f0e011a83941e4f23cce08d99531398c064a870a233727b",
+      "title": "Updating Payment Information",
+      "syncedAt": "2026-11-17T21:05:50.408Z"
+    },
+    "https://help.fivestarrated.com/business/your-five-star-rated-agreement/": {
+      "slug": "your-five-star-rated-agreement",
+      "lastmod": "2022-12-22T15:52:22+00:00",
+      "sha256": "9ab79c2c6946bef3653380ca916998417c224215ac76d7e42471a28e858af789",
+      "title": "Your Five Star Rated Agreement",
+      "syncedAt": "2026-11-17T21:05:56.078Z"
+    },
+    "https://help.fivestarrated.com/business/setting-up-automatic-payments/": {
+      "slug": "setting-up-automatic-payments",
+      "lastmod": "2022-12-22T15:58:39+00:00",
+      "sha256": "8eff173fb95ab434270e2d19c1ed87d6c9c4b63af9a82ce88314e55687a2b2ca",
+      "title": "Setting up Automatic Payments",
+      "syncedAt": "2026-11-17T21:05:56.794Z"
+    },
+    "https://help.fivestarrated.com/business/understanding-rising-costs-paper-and-postage/": {
+      "slug": "understanding-rising-costs-paper-and-postage",
+      "lastmod": "2024-07-16T16:03:07+00:00",
+      "sha256": "df6c384bc788842b7efa8aff90edd854db6e3b6b42b67999ebe5f8e2e9159d77",
+      "title": "Understanding Rising Costs: Paper and Postage",
+      "syncedAt": "2026-11-17T21:05:57.491Z"
+    },
+    "https://help.fivestarrated.com/business/why-everconnects-directory-solutions/": {
+      "slug": "why-everconnects-directory-solutions",
+      "lastmod": "2024-10-17T18:29:10+00:00",
+      "sha256": "b25b2567a954f1652127d96b1e7cffcbfba60a1b9d84a2d0603eb5b064475931",
+      "title": "Why EverConnect Directory Listings?",
+      "syncedAt": "2026-11-17T21:05:58.592Z"
+    },
+    "https://help.fivestarrated.com/business/get-support/": {
+      "slug": "get-support",
+      "lastmod": "2024-10-24T17:45:58+00:00",
+      "sha256": "e70bb49ec1d68484151651c3d68336bb6d5f199613de69b850a599c959d1c900",
+      "title": "Get Support",
+      "syncedAt": "2026-11-17T21:05:59.285Z"
+    },
+    "https://help.fivestarrated.com/business/profile-changes-new-client-portal-faq/": {
+      "slug": "profile-changes-new-client-portal-faq",
+      "lastmod": "2024-10-29T20:09:24+00:00",
+      "sha256": "549711a54a72e546061a57a71132febd3a669432e3bdc7d1fd0375623ef1efd2",
+      "title": "Profile Changes and New Client Portal: Frequently Asked Questions",
+      "syncedAt": "2026-11-17T21:06:00.078Z"
+    },
+    "https://help.fivestarrated.com/business/five-star-rated-reviews/": {
+      "slug": "five-star-rated-reviews",
+      "lastmod": "2024-12-06T17:05:22+00:00",
+      "sha256": "94497ead17ae3ed42c0ca17e175b5afe12504dfa8ee2d79ded0c12c1ed66e9ed",
+      "title": "Five Star Rated Reviews for Online Profiles",
+      "syncedAt": "2026-11-17T21:06:00.889Z"
+    },
+    "https://help.fivestarrated.com/business/how-we-use-your-data/": {
+      "slug": "how-we-use-your-data",
+      "lastmod": "2024-12-06T19:06:06+00:00",
+      "sha256": "b92a1ccd506f1e649227d8fb17b0a930e73367d3ca37942b9e4031b339d372f7",
+      "title": "How We Use Your Data",
+      "syncedAt": "2026-11-17T21:06:01.627Z"
+    },
+    "https://help.fivestarrated.com/business/collections/": {
+      "slug": "collections",
+      "lastmod": "2024-12-06T19:12:36+00:00",
+      "sha256": "35ecb7064e60a047c20c1b82193a9340a09cfe0c15209edaa1386aef91d819db",
+      "title": "Collections",
+      "syncedAt": "2026-11-17T21:06:02.314Z"
+    },
+    "https://help.fivestarrated.com/business/tips-for-optimizing-your-fsr-profile/": {
+      "slug": "tips-for-optimizing-your-fsr-profile",
+      "lastmod": "2025-04-03T18:45:26+00:00",
+      "sha256": "fba9b0f969812a37f46ad4149a1dc9577eefb17a6df9d46fb816e236ffba0ff8",
+      "title": "Tips for Optimizing Your Five Star Rated Profile",
+      "syncedAt": "2026-11-17T21:06:03.002Z"
+    },
+    "https://help.fivestarrated.com/business/profile-rules-regulations/": {
+      "slug": "profile-rules-regulations",
+      "lastmod": "2025-04-03T19:03:17+00:00",
+      "sha256": "a6600539f63361786272c509e4ef53f111e0e587a241f14c294061d98a491154",
+      "title": "Profile Rules & Regulations",
+      "syncedAt": "2026-11-17T21:06:03.732Z"
+    },
+    "https://help.fivestarrated.com/business/common-fsr-profile-services-2/": {
+      "slug": "common-fsr-profile-services-2",
+      "lastmod": "2025-04-15T19:42:51+00:00",
+      "sha256": "ab09947ef05c15d07eefeb6d902371f0dc295707246dd2112cc6d364eb363337",
+      "title": "Common FSR Profile Services",
+      "syncedAt": "2026-11-17T21:06:04.581Z"
+    },
+    "https://help.fivestarrated.com/business/your-five-star-rated-profile/": {
+      "slug": "your-five-star-rated-profile",
+      "lastmod": "2025-04-15T19:49:24+00:00",
+      "sha256": "ab9655c4dcb9fefb41baeeb050e4758805ea5cf42a7b47738602d6b4148b7a98",
+      "title": "Your Five Star Rated Profile",
+      "syncedAt": "2026-11-17T21:06:05.298Z"
+    },
+    "https://help.fivestarrated.com/business/qualitative-billing/": {
+      "slug": "qualitative-billing",
+      "lastmod": "2025-09-05T16:19:56+00:00",
+      "sha256": "b5a666c0bec330a61ca2977683e6c316cde67f41a801afebb71a527c3ba87dfd",
+      "title": "Qualitative Billing",
+      "syncedAt": "2026-11-17T21:06:05.981Z"
+    },
+    "https://help.fivestarrated.com/business/moving-from-duration-based-to-qualitative-billing/": {
+      "slug": "moving-from-duration-based-to-qualitative-billing",
+      "lastmod": "2025-09-05T16:20:44+00:00",
+      "sha256": "b3ab8c835ab0e005df9c3cd15791069f585c4cdb7575fc36769760d4722368df",
+      "title": "Moving from Duration-Based to Qualitative Billing",
+      "syncedAt": "2026-11-17T21:06:06.704Z"
+    },
+    "https://help.fivestarrated.com/business/how-to-submit-a-lead-dispute/": {
+      "slug": "how-to-submit-a-lead-dispute",
+      "lastmod": "2025-12-17T21:56:49+00:00",
+      "sha256": "4c14e8b03fc57b5f709dc5b8b730f45b40df4f04edf9232889d0ff6f01b1585b",
+      "title": "How To Submit a Lead Dispute",
+      "syncedAt": "2026-11-17T21:06:07.391Z"
+    },
+    "https://help.fivestarrated.com/business/meet-the-five-star-rated-member-experience-team/": {
+      "slug": "meet-the-five-star-rated-member-experience-team",
+      "lastmod": "2026-04-30T13:05:32+00:00",
+      "sha256": "887a613f347cee2b3fd152ff358d8a1a339e6c2b30dc05a5ef11562bd4a6dfd5",
+      "title": "Meet the Five Star Rated Customer Experience Team",
+      "syncedAt": "2026-11-17T21:06:08.109Z"
+    },
+    "https://help.fivestarrated.com/business/answering-service/": {
+      "slug": "answering-service",
+      "lastmod": "2026-05-20T20:35:50+00:00",
+      "sha256": "a99179006a148d60659a2aac4317fdd4137ae60dba8ec0ad79e9630f9de287a4",
+      "title": "Answering Service",
+      "syncedAt": "2026-11-17T21:06:08.814Z"
+    },
+    "https://help.fivestarrated.com/business/license-and-insurance-verification/": {
+      "slug": "license-and-insurance-verification",
+      "lastmod": "2026-06-17T18:43:40+00:00",
+      "sha256": "9449a477177974513c7b83ff05a948ca91d58325b02887f55c4774627fb4724c",
+      "title": "License and Insurance Verification",
+      "syncedAt": "2026-11-17T21:06:09.510Z"
+    },
+    "https://help.fivestarrated.com/business/how-to-adjust-portal-filters-and-lead-view/": {
+      "slug": "how-to-adjust-portal-filters-and-lead-view",
+      "lastmod": "2026-10-22T20:57:43+00:00",
+      "sha256": "033f5ee1261c5629814c84481a4f3a6dcbb45a8c687a76a5c667396f85801de7",
+      "title": "How to Adjust Portal Filters and Lead View",
+      "syncedAt": "2026-11-17T21:06:10.283Z"
+    },
+    "https://help.fivestarrated.com/business/call-handling-best-practices/": {
+      "slug": "call-handling-best-practices",
+      "lastmod": "2026-11-03T21:14:36+00:00",
+      "sha256": "c1ec6dc0cf8641bbc719ef24ff48a94a58482dad923e1de529c4c0a861cb4d8e",
+      "title": "Call Handling Best Practices",
+      "syncedAt": "2026-11-17T21:06:11.058Z"
+    },
+    "https://help.fivestarrated.com/business/per-call-billing/": {
+      "slug": "per-call-billing",
+      "lastmod": "2026-11-06T13:24:14+00:00",
+      "sha256": "faa33f965719a5a55fade977308d729a293f0aa72f35a62bc5cb396c137cf7f8",
+      "title": "Per-Call / Duration Billing",
+      "syncedAt": "2026-11-17T21:06:11.743Z"
+    },
+    "https://help.fivestarrated.com/business/everconnect-campaigns/": {
+      "slug": "everconnect-campaigns",
+      "lastmod": "2026-11-10T20:15:57+00:00",
+      "sha256": "bda8f0ecc5db533b68d8b221eb2c8b44bf6e601fe420c74e77ce92a5e3b13896",
+      "title": "EverConnect Campaigns",
+      "syncedAt": "2026-11-17T21:06:12.434Z"
+    },
+    "https://help.fivestarrated.com/business/five-star-rated/": {
+      "slug": "five-star-rated",
+      "lastmod": "2026-11-10T20:18:47+00:00",
+      "sha256": "90ba476f5c13d9dabcf061c39a3514715b2a6d32eff18783d69b49aafaaccf0e",
+      "title": "Five Star Rated",
+      "syncedAt": "2026-11-17T21:06:13.190Z"
+    },
+    "https://help.fivestarrated.com/business/the-qualification-policy/": {
+      "slug": "the-qualification-policy",
+      "lastmod": "2026-11-10T20:21:19+00:00",
+      "sha256": "7565aed9122094f71e18597bf570dbc9a8c0ac007deaace8c1073303a6a4041b",
+      "title": "The Qualification Policy",
+      "syncedAt": "2026-11-17T21:06:13.998Z"
+    },
+    "https://help.fivestarrated.com/business/the-survey-process/": {
+      "slug": "the-survey-process",
+      "lastmod": "2026-11-10T20:27:07+00:00",
+      "sha256": "1abef9fda21a0a8ee3b1282db5b5fe983423c0b8cc67d6a7f221558dc05c1442",
+      "title": "The Survey Process",
+      "syncedAt": "2026-11-17T21:06:14.728Z"
+    },
+    "https://help.fivestarrated.com/business/phone-surveying/": {
+      "slug": "phone-surveying",
+      "lastmod": "2026-11-10T20:28:08+00:00",
+      "sha256": "99211a1022f0595877b814a2c7d29a02c054153ee2514afeeedb72edfcc401b0",
+      "title": "Phone Surveying",
+      "syncedAt": "2026-11-17T21:06:15.412Z"
+    },
+    "https://help.fivestarrated.com/business/online-payments/": {
+      "slug": "online-payments",
+      "lastmod": "2026-11-10T20:52:08+00:00",
+      "sha256": "c8a886710ba4ce9f650a93d9016864c50651f18add0ab1b98aa6fe2126380b3d",
+      "title": "Online Payments",
+      "syncedAt": "2026-11-17T21:06:16.097Z"
+    },
+    "https://help.fivestarrated.com/business/invoicing/": {
+      "slug": "invoicing",
+      "lastmod": "2026-11-12T22:32:05+00:00",
+      "sha256": "e8143c2fdc530c39fa869256e23a19afa3b79affce52ea6a3ab7d1f47af65c01",
+      "title": "Invoicing",
+      "syncedAt": "2026-11-17T21:06:16.827Z"
+    }
+  },
+  "syncedAt": "2026-11-17T21:06:16.827Z"
+}

@@ -130,7 +130,13 @@ function rankChunks(query: string, chunks: KnowledgeChunk[], topK: number): Know
 export async function loadKnowledge(): Promise<void> {
   const dir = resolveKnowledgeDir();
   const files = (await readdir(dir, { recursive: true }))
-    .filter((name) => name.endsWith('.md'))
+    .filter((name) => {
+      if (!name.endsWith('.md')) return false;
+      const normalized = name.replace(/\\/g, '/');
+      if (normalized.includes('/_archived/') || normalized.startsWith('_archived/')) return false;
+      if (normalized.endsWith('/README.md') || normalized === 'README.md') return false;
+      return true;
+    })
     .sort();
   if (files.length === 0) {
     throw new Error(`No markdown files found in knowledge directory: ${dir}`);

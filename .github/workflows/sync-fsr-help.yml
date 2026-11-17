@@ -1,0 +1,43 @@
+name: Sync FSR help corpus
+
+on:
+  schedule:
+  # 12:00 UTC on the 1st of each month
+    - cron: '0 12 1 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Sync Five Star Rated business articles
+        run: pnpm sync:fsr-help
+
+      - name: Create PR if corpus changed
+        uses: peter-evans/create-pull-request@v7
+        with:
+          commit-message: 'chore(knowledge): sync Five Star Rated business help'
+          title: 'chore(knowledge): sync Five Star Rated business help'
+          body: |
+            Automated sync from [help.fivestarrated.com](https://help.fivestarrated.com/business/) sitemap.
+            Merge to update the Render Gateway corpus on deploy.
+          branch: chore/fsr-help-sync
+          delete-branch: true
