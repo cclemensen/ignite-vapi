@@ -58,6 +58,26 @@ const envSchema = z.object({
   RALLIO_API_KEY: z.string().optional(),
   RALLIO_API_BASE_URL: z.string().url().optional(),
 
+  /**
+   * Overrides every registry entry's assistantId — handy for pointing the
+   * Gateway at a test assistant without editing the committed registry.
+   */
+  VAPI_ASSISTANT_ID: z.string().optional(),
+  /**
+   * When set, chat turns start the Vapi Squad instead of a single assistant
+   * (takes precedence over assistantId for /v1/chat). Voice still uses assistantId.
+   */
+  VAPI_SQUAD_ID: z.string().optional(),
+
+  /** Intercom relay: human handoff lands in the Intercom inbox; replies flow back into the chat. */
+  INTERCOM_ACCESS_TOKEN: z.string().optional(),
+  /** App client secret — verifies the X-Hub-Signature on Intercom webhooks. */
+  INTERCOM_CLIENT_SECRET: z.string().optional(),
+  /** Admin that authors the internal transcript note. Defaults to the token's own admin (GET /me). */
+  INTERCOM_ADMIN_ID: z.string().optional(),
+  INTERCOM_API_BASE_URL: z.string().url().default('https://api.intercom.io'),
+  INTERCOM_API_VERSION: z.string().default('2.11'),
+
   /** Demo-only mock team inbox for escalation round-trip. Default off. */
   DEMO_MOCK_SUPPORT_ENABLED: z
     .enum(['true', 'false'])

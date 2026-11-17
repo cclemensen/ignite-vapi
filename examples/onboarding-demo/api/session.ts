@@ -15,7 +15,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
   const userId = typeof req.query.userId === 'string' ? req.query.userId : 'user_demo_1';
   const role = typeof req.query.role === 'string' ? req.query.role : 'owner';
 
-  const token = await new SignJWT({ role, account_id: 'acct_demo_42', email: 'demo@example.com' })
+  const token = await new SignJWT({ role, account_id: 'acct_demo_42', email: 'jordan.hale@acme.example.com', name: 'Jordan Hale' })
     .setProtectedHeader({ alg: 'HS256' })
     .setSubject(userId)
     .setIssuedAt()

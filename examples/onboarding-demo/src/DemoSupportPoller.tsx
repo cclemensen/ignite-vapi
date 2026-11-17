@@ -7,6 +7,8 @@ declare const __GATEWAY_URL__: string;
 interface SupportMessage {
   text: string;
   at: number;
+  kind?: 'message' | 'closed';
+  author?: string;
 }
 
 function escapeHtml(text: string): string {
@@ -17,15 +19,16 @@ function escapeHtml(text: string): string {
     .replace(/"/g, '&quot;');
 }
 
-function createSupportBubble(text: string): HTMLDivElement {
+function createSupportBubble(msg: SupportMessage): HTMLDivElement {
   const el = document.createElement('div');
   el.className = 'demo-support-bubble';
+  const label = msg.kind === 'closed' ? 'Conversation closed' : msg.author ? `${msg.author} · Rallio team` : 'Support team';
   el.innerHTML = `
     <div class="demo-support-meta">
       <span class="demo-support-icon" aria-hidden="true">👤</span>
-      <span class="demo-support-label">Support team</span>
+      <span class="demo-support-label">${escapeHtml(label)}</span>
     </div>
-    <p>${escapeHtml(text)}</p>
+    <p>${escapeHtml(msg.text)}</p>
   `;
   return el;
 }
@@ -45,7 +48,7 @@ export function DemoSupportPoller() {
 
     list.querySelectorAll('.demo-support-bubble').forEach((node) => node.remove());
     for (const msg of messagesRef.current) {
-      list.append(createSupportBubble(msg.text));
+      list.append(createSupportBubble(msg));
     }
     list.scrollTop = list.scrollHeight;
   }, []);
@@ -75,6 +78,8 @@ export function DemoSupportPoller() {
           messagesRef.current.push(msg);
         }
         syncBubbles();
+        // The teammate closed the conversation: the assistant answers again.
+        if (incoming.some((m) => m.kind === 'closed')) agent.resumeAssistant();
       } catch {
         /* polling is best-effort */
       }
@@ -87,11 +92,12 @@ export function DemoSupportPoller() {
       cancelled = true;
       clearInterval(interval);
     };
-  }, [state.escalated, state.sessionId, syncBubbles]);
+  }, [agent, state.escalated, state.sessionId, syncBubbles]);
 
+  // Keep the team's messages in the history after a handoff ends; drop them only for a new session.
   useEffect(() => {
-    if (!state.escalated) messagesRef.current = [];
-  }, [state.escalated]);
+    messagesRef.current = [];
+  }, [state.sessionId]);
 
   useEffect(() => {
     const off = agent.on('state', () => {

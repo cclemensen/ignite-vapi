@@ -75,6 +75,8 @@ export interface Agent {
   getState(): AgentState;
   /** Drops the conversation and starts a fresh session on the next turn. */
   reset(): void;
+  /** Ends the human-handoff state (the teammate closed the conversation); the assistant answers again. */
+  resumeAssistant(): void;
   /** Aborts an in-flight turn and any pending context push. The agent stays usable. */
   cancel(): void;
   /** Starts a browser WebRTC voice call via Vapi (public JWT from Gateway). */

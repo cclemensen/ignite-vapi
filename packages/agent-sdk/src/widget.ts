@@ -149,7 +149,7 @@ export function mountWidget(agent: Agent, target: HTMLElement, ui: AgentUiOption
     } else if (state.escalated) {
       banner.dataset.visible = 'true';
       banner.className = 'agentkit-banner agentkit-banner-escalated';
-      banner.textContent = "Connecting you with a teammate — they'll pick this up with your full history.";
+      banner.textContent = "You're chatting with the Rallio team. They'll reply here.";
     } else {
       banner.dataset.visible = 'false';
       banner.textContent = '';

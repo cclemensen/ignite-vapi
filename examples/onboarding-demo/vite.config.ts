@@ -21,7 +21,7 @@ function devSessionPlugin(secret: string): Plugin {
           const userId = url.searchParams.get('userId') ?? 'user_demo_1';
           const role = url.searchParams.get('role') ?? 'owner';
 
-          const token = await new SignJWT({ role, account_id: 'acct_demo_42', email: 'demo@example.com' })
+          const token = await new SignJWT({ role, account_id: 'acct_demo_42', email: 'jordan.hale@acme.example.com', name: 'Jordan Hale' })
             .setProtectedHeader({ alg: 'HS256' })
             .setSubject(userId)
             .setIssuedAt()

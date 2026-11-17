@@ -13,6 +13,8 @@ export interface VapiChatMessage {
 
 export interface VapiChatTurn {
   assistantId: string;
+  /** When set, the turn is answered by this Squad instead of `assistantId`. */
+  squadId?: string;
   /** Ordered messages for this turn: optional context delta, then the user turn. */
   input: VapiChatMessage[];
   /** Snapshot channel — templated into the system prompt by Vapi. */
@@ -62,7 +64,7 @@ export async function* streamChatTurn(turn: VapiChatTurn): AsyncGenerator<VapiSt
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
-      assistantId: turn.assistantId,
+      ...(turn.squadId ? { squadId: turn.squadId } : { assistantId: turn.assistantId }),
       // Vapi's Chat API expects OpenAI-style input items ({ role, content }).
       // Our internal VapiChatMessage carries extra transcript fields, so map to the wire shape.
       input: turn.input.map((m) => ({ role: m.role, content: m.message })),
@@ -102,7 +104,9 @@ export async function* streamChatTurn(turn: VapiChatTurn): AsyncGenerator<VapiSt
       chatIdSeen = true;
       yield { type: 'chat-id', chatId: event.id };
     }
-    if (typeof event.delta === 'string' && event.delta.length > 0) {
+    // Only assistant text reaches the user — tool-call argument deltas (paths like
+    // `chat.output[0].tool_calls[0].function.arguments`) are streamed too and must not.
+    if (typeof event.delta === 'string' && event.delta.length > 0 && !isToolCallPath(event.path)) {
       yield { type: 'delta', text: event.delta };
     }
     if (event.error) {
@@ -112,6 +116,8 @@ export async function* streamChatTurn(turn: VapiChatTurn): AsyncGenerator<VapiSt
 
   yield { type: 'done' };
 }
+
+const isToolCallPath = (path: string | undefined): boolean => Boolean(path && /tool_?calls?|arguments|function/i.test(path));
 
 interface VapiStreamFrame {
   id?: string;

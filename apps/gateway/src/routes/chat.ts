@@ -18,6 +18,7 @@ import {
   type Session,
 } from '../sessions.js';
 import { buildMessage, streamChatTurn, type VapiChatMessage } from '../vapi.js';
+import { replyAsUser, toIntercomHtml } from '../intercom.js';
 
 const HEARTBEAT_MS = 15_000;
 
@@ -43,6 +44,28 @@ export async function registerChatRoute(app: FastifyInstance): Promise<void> {
     const context = normalizePageContext(parsed.data.context, productName, identity);
 
     const session = (sessionId && getSession(sessionId, identity, productName)) || createSession(productName, identity);
+
+    // Live human handoff: the teammate owns the conversation, so the message goes
+    // to Intercom and the assistant stays quiet until the teammate closes it.
+    if (session.handoff?.open) {
+      appendTranscript(session, { role: 'user', content: message });
+      session.lastContext = context;
+      openSseStream(reply);
+      const write = (chunk: ChatChunk) => {
+        if (!reply.raw.writableEnded) reply.raw.write(`data: ${JSON.stringify(chunk)}\n\n`);
+      };
+      try {
+        await replyAsUser(session.handoff.conversationId, session.handoff.contactId, toIntercomHtml(message));
+        write({ type: 'relayed', sessionId: session.id });
+        write({ type: 'done', sessionId: session.id });
+      } catch (error) {
+        request.log.error({ err: error, sessionId: session.id }, 'relay to intercom failed');
+        write({ type: 'error', sessionId: session.id, data: "Your message didn't reach the team. Please try again." });
+      } finally {
+        if (!reply.raw.writableEnded) reply.raw.end();
+      }
+      return reply;
+    }
 
     const fingerprint = contextFingerprint(context);
     const isFirstTurn = !session.lastFingerprint;
@@ -84,6 +107,7 @@ export async function registerChatRoute(app: FastifyInstance): Promise<void> {
     try {
       for await (const event of streamChatTurn({
         assistantId: product.assistantId,
+        ...(product.squadId ? { squadId: product.squadId } : {}),
         input,
         variableValues,
         ...(session.previousChatId ? { previousChatId: session.previousChatId } : {}),

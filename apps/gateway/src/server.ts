@@ -8,6 +8,7 @@ import { registerChatRoute } from './routes/chat.js';
 import { registerDemoRoutes } from './routes/demo.js';
 import { registerDemoSessionRoute } from './routes/demo-session.js';
 import { registerDemoStatic } from './routes/demo-static.js';
+import { registerIntercomWebhookRoute } from './routes/intercom-webhook.js';
 import { registerToolRoutes } from './routes/tools.js';
 import { registerVoiceRoute } from './routes/voice.js';
 import { registerWebhookRoute } from './routes/webhook.js';
@@ -29,6 +30,9 @@ export async function buildServer(): Promise<FastifyInstance> {
   });
 
   app.decorate('registry', await loadRegistry());
+  for (const [name, entry] of app.registry) {
+    app.log.info({ product: name, chatTarget: entry.squadId ? { squadId: entry.squadId } : { assistantId: entry.assistantId } }, 'vapi chat target');
+  }
   await loadKnowledge();
   app.log.info({ knowledgeEntries: knowledgeEntryCount(), knowledgeDir: env.KNOWLEDGE_DIR }, 'knowledge corpus loaded');
 
@@ -54,6 +58,8 @@ export async function buildServer(): Promise<FastifyInstance> {
     sessions: sessionCount(),
     knowledgeEntries: knowledgeEntryCount(),
     vapi: env.VAPI_MOCK ? 'mock' : 'live',
+    intercom: Boolean(env.INTERCOM_ACCESS_TOKEN),
+    chatTargets: Object.fromEntries([...app.registry].map(([name, e]) => [name, e.squadId ? `squad:${e.squadId}` : `assistant:${e.assistantId}`])),
     uptime: Math.round(process.uptime()),
   }));
 
@@ -61,6 +67,7 @@ export async function buildServer(): Promise<FastifyInstance> {
   await registerVoiceRoute(app);
   await registerToolRoutes(app);
   await registerWebhookRoute(app);
+  await registerIntercomWebhookRoute(app);
   await registerDemoRoutes(app);
   await registerDemoSessionRoute(app);
   await registerDemoStatic(app);

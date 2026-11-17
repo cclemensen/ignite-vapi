@@ -1,7 +1,8 @@
-import { SESSION_VARIABLE_KEY, escalateToHumanArgsSchema, getContextArgsSchema, searchKnowledgeArgsSchema } from '@ignite/agent-contract';
+import { SESSION_VARIABLE_KEY, escalateToHumanArgsSchema, getClientPerformanceArgsSchema, getContextArgsSchema, searchKnowledgeArgsSchema } from '@ignite/agent-contract';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { verifyToolSecret } from '../identity.js';
 import { searchKnowledge } from '../knowledge.js';
+import { getPerformance } from '../adapters/clientData.js';
 import { findSessionByCallId, findSessionByChatId, getSessionById, type Session } from '../sessions.js';
 import { runEscalateToHuman, runGetContext, runQueryRallioAccount } from '../tools.js';
 
@@ -19,6 +20,14 @@ interface VapiToolEnvelope {
   sessionId?: string;
   arguments?: Record<string, unknown>;
 }
+
+/**
+ * Vapi fills `x-vapi-secret` from the assistant's server credential, which can
+ * override a custom header of the same name — so a dedicated `x-relay-secret`
+ * header (set on the tool) wins when present.
+ */
+const presentedToolSecret = (request: FastifyRequest): string | undefined =>
+  (request.headers['x-relay-secret'] as string | undefined) ?? (request.headers['x-vapi-secret'] as string | undefined);
 
 interface ParsedToolCall {
   toolCallId: string;
@@ -81,7 +90,7 @@ function resolveSession(body: VapiToolEnvelope): Session | undefined {
 
 export async function registerToolRoutes(app: FastifyInstance): Promise<void> {
   app.post('/v1/tools/get_context', async (request, reply) => {
-    verifyToolSecret(request.headers['x-vapi-secret'] as string | undefined);
+    verifyToolSecret(presentedToolSecret(request));
 
     const body = request.body as VapiToolEnvelope;
     const session = resolveSession(body);
@@ -105,7 +114,7 @@ export async function registerToolRoutes(app: FastifyInstance): Promise<void> {
   });
 
   const escalateHandler = async (request: FastifyRequest, reply: FastifyReply) => {
-    verifyToolSecret(request.headers['x-vapi-secret'] as string | undefined);
+    verifyToolSecret(presentedToolSecret(request));
 
     const body = request.body as VapiToolEnvelope;
     const session = resolveSession(body);
@@ -134,9 +143,31 @@ export async function registerToolRoutes(app: FastifyInstance): Promise<void> {
   app.post('/v1/tools/escalate_human', escalateHandler);
   // Alias so the registered Vapi tool name and the URL can match.
   app.post('/v1/tools/escalate_to_human', escalateHandler);
+  // Name used by the Rallio assistants' handoff tool.
+  app.post('/v1/tools/handoff_to_human', escalateHandler);
+
+  app.post('/v1/tools/get_client_performance', async (request, reply) => {
+    verifyToolSecret(presentedToolSecret(request));
+
+    const body = request.body as VapiToolEnvelope;
+    const session = resolveSession(body);
+    const results = parseToolCalls(body).map((call) => {
+      if (!session) {
+        return { toolCallId: call.toolCallId, result: JSON.stringify({ found: false, error: 'Performance data is not available for this conversation.' }) };
+      }
+      const args = getClientPerformanceArgsSchema.safeParse(call.args);
+      const { service, weeks } = args.success ? args.data : { service: 'paid_media' as const, weeks: 4 };
+      // Account from the verified session only — the model cannot ask about another client.
+      const data = getPerformance(session.identity.accountId, service, weeks);
+      request.log.info({ sessionId: session.id, accountId: session.identity.accountId, service, weeks, found: data.found }, 'get_client_performance');
+      return { toolCallId: call.toolCallId, result: JSON.stringify(data) };
+    });
+
+    return reply.send({ results });
+  });
 
   app.post('/v1/tools/search_knowledge', async (request, reply) => {
-    verifyToolSecret(request.headers['x-vapi-secret'] as string | undefined);
+    verifyToolSecret(presentedToolSecret(request));
 
     const body = request.body as VapiToolEnvelope;
     const results = parseToolCalls(body).map((call) => {
@@ -155,7 +186,7 @@ export async function registerToolRoutes(app: FastifyInstance): Promise<void> {
   });
 
   app.post('/v1/tools/query_rallio_account', async (request, reply) => {
-    verifyToolSecret(request.headers['x-vapi-secret'] as string | undefined);
+    verifyToolSecret(presentedToolSecret(request));
 
     const body = request.body as VapiToolEnvelope;
     const session = resolveSession(body);

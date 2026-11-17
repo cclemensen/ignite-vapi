@@ -106,7 +106,8 @@ export const chatRequestSchema = z.object({
   context: pageContextSchema,
 }) satisfies z.ZodType<ChatRequest, z.ZodTypeDef, unknown>;
 
-export type ChatChunkType = 'token' | 'done' | 'escalated' | 'error';
+/** `relayed` = the message went to a human teammate (handoff active), so no assistant reply follows. */
+export type ChatChunkType = 'token' | 'done' | 'escalated' | 'relayed' | 'error';
 
 export interface ChatChunk {
   type: ChatChunkType;
@@ -115,7 +116,7 @@ export interface ChatChunk {
 }
 
 export const chatChunkSchema = z.object({
-  type: z.enum(['token', 'done', 'escalated', 'error']),
+  type: z.enum(['token', 'done', 'escalated', 'relayed', 'error']),
   sessionId: z.string(),
   data: z.string().optional(),
 });
@@ -239,6 +240,13 @@ export const escalateToHumanArgsSchema = z.object({
   summary: z.string().optional(),
 });
 export type EscalateToHumanArgs = z.infer<typeof escalateToHumanArgsSchema>;
+
+/** `get_client_performance`: the account comes from the verified session, never from the model. */
+export const getClientPerformanceArgsSchema = z.object({
+  service: z.enum(['paid_media', 'seo', 'local_seo', 'earned_media']).default('paid_media'),
+  weeks: z.coerce.number().int().min(1).max(12).default(4),
+});
+export type GetClientPerformanceArgs = z.infer<typeof getClientPerformanceArgsSchema>;
 
 export const searchKnowledgeArgsSchema = z.object({
   query: z.string().min(1),
@@ -435,7 +443,7 @@ export const productRegistryEntrySchema = z.object({
   tools: z.array(z.string()).default([]),
   escalation: z
     .object({
-      channel: z.enum(['ticket', 'queue']).default('queue'),
+      channel: z.enum(['ticket', 'queue', 'intercom']).default('queue'),
       target: z.string().optional(),
     })
     .default({ channel: 'queue' }),
@@ -453,6 +461,8 @@ export interface HostIdentity {
   accountId?: string;
   role?: string;
   email?: string;
+  /** Display name from the host session (e.g. "Jordan Hale"). */
+  name?: string;
 }
 
 // LATER (actions): client-side UI action tools add an `ActionRequest` shape

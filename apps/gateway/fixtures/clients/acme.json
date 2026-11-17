@@ -1,0 +1,228 @@
+{
+  "sampleData": true,
+  "note": "Fictional client. Weekly figures are derived from the monthly rollup in knowledge/acme/performance.md.",
+  "accountIds": [
+    "acct_demo_42"
+  ],
+  "company": "Acme Home Services",
+  "industry": "Residential home services (HVAC, plumbing, electrical), 32 locations",
+  "clientSince": "2025-03",
+  "accountManager": {
+    "name": "Ignite account team",
+    "email": "onboarding@ignitevisibility.com"
+  },
+  "dataAsOf": "2026-08-30",
+  "services": [
+    {
+      "key": "paid_media",
+      "name": "Paid Media",
+      "status": "active",
+      "since": "2025-03",
+      "monthlyBudget": 1100000,
+      "channels": [
+        "Google Search",
+        "Local Services Ads",
+        "Microsoft Ads",
+        "Meta",
+        "Programmatic"
+      ]
+    },
+    {
+      "key": "seo",
+      "name": "SEO",
+      "status": "active",
+      "since": "2025-03",
+      "monthlyRetainer": 30000
+    },
+    {
+      "key": "local_seo",
+      "name": "Local SEO",
+      "status": "active",
+      "since": "2025-06",
+      "monthlyRetainer": 20000
+    },
+    {
+      "key": "earned_media",
+      "name": "Earned Media / PR",
+      "status": "active",
+      "since": "2025-09",
+      "monthlyRetainer": 15000
+    }
+  ],
+  "notPurchased": [
+    "Social organic",
+    "Email marketing",
+    "Website redesign"
+  ],
+  "targets": {
+    "bookRate": 0.55,
+    "monthlyBooked": 11270,
+    "blendedCac": 241
+  },
+  "paidMedia": {
+    "weekly": [
+      {
+        "weekStart": "2026-07-06",
+        "weekEnd": "2026-07-12",
+        "spend": 241206,
+        "leads": 4467,
+        "qualified": 3573,
+        "booked": 2233,
+        "revenue": 880514
+      },
+      {
+        "weekStart": "2026-07-13",
+        "weekEnd": "2026-07-19",
+        "spend": 246129,
+        "leads": 4558,
+        "qualified": 3646,
+        "booked": 2279,
+        "revenue": 898484
+      },
+      {
+        "weekStart": "2026-07-20",
+        "weekEnd": "2026-07-26",
+        "spend": 246129,
+        "leads": 4558,
+        "qualified": 3646,
+        "booked": 2279,
+        "revenue": 898484
+      },
+      {
+        "weekStart": "2026-07-27",
+        "weekEnd": "2026-08-02",
+        "spend": 251052,
+        "leads": 4649,
+        "qualified": 3719,
+        "booked": 2325,
+        "revenue": 916454
+      },
+      {
+        "weekStart": "2026-08-03",
+        "weekEnd": "2026-08-09",
+        "spend": 238452,
+        "leads": 4769,
+        "qualified": 3911,
+        "booked": 2432,
+        "revenue": 965729
+      },
+      {
+        "weekStart": "2026-08-10",
+        "weekEnd": "2026-08-16",
+        "spend": 243419,
+        "leads": 4868,
+        "qualified": 3992,
+        "booked": 2483,
+        "revenue": 985848
+      },
+      {
+        "weekStart": "2026-08-17",
+        "weekEnd": "2026-08-23",
+        "spend": 253355,
+        "leads": 5067,
+        "qualified": 4155,
+        "booked": 2584,
+        "revenue": 1026087
+      },
+      {
+        "weekStart": "2026-08-24",
+        "weekEnd": "2026-08-30",
+        "spend": 258323,
+        "leads": 5166,
+        "qualified": 4236,
+        "booked": 2635,
+        "revenue": 1046206
+      }
+    ],
+    "channelsByPeriod": {
+      "prior": [
+        {
+          "channel": "Google Search",
+          "spend": 492258,
+          "leads": 9652,
+          "booked": 5116
+        },
+        {
+          "channel": "Local Services Ads",
+          "spend": 224000,
+          "leads": 4480,
+          "booked": 2509
+        },
+        {
+          "channel": "Microsoft Ads",
+          "spend": 80387,
+          "leads": 1386,
+          "booked": 693
+        },
+        {
+          "channel": "Meta",
+          "spend": 133677,
+          "leads": 1965,
+          "booked": 767
+        },
+        {
+          "channel": "Programmatic",
+          "spend": 54194,
+          "leads": 749,
+          "booked": 262
+        }
+      ],
+      "current": [
+        {
+          "channel": "Google Search",
+          "spend": 496774,
+          "leads": 10349,
+          "booked": 5588
+        },
+        {
+          "channel": "Local Services Ads",
+          "spend": 225806,
+          "leads": 4804,
+          "booked": 2739
+        },
+        {
+          "channel": "Microsoft Ads",
+          "spend": 81290,
+          "leads": 1506,
+          "booked": 768
+        },
+        {
+          "channel": "Meta",
+          "spend": 135484,
+          "leads": 2053,
+          "booked": 821
+        },
+        {
+          "channel": "Programmatic",
+          "spend": 54194,
+          "leads": 571,
+          "booked": 200
+        }
+      ]
+    }
+  },
+  "seo": {
+    "monthly": [
+      {
+        "month": "2026-03",
+        "organicSessions": 412000,
+        "organicLeadShare": 0.15,
+        "avgLocalRank": 4.8
+      },
+      {
+        "month": "2026-08",
+        "organicSessions": 478000,
+        "organicLeadShare": 0.18,
+        "avgLocalRank": 3.9
+      }
+    ],
+    "target": {
+      "organicLeadShare": 0.24
+    }
+  },
+  "insights": [
+    "Late-May 2026 restructure: brand/non-brand split, overlapping location campaigns paused, Meta cut.",
+    "Search and LSA have the highest booked rates; Meta trails at about 40%.",
+    "Dallas books 43% vs Phoenix 59% at nearly the same cost per lead; the gap is call answer rate (68% vs 91%), not lead quality."
+  ]
+}

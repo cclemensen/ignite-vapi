@@ -12,6 +12,8 @@ const resolveFromPackage = (path: string): string => (isAbsolute(path) ? path : 
 export interface RegisteredProduct extends ProductRegistryEntry {
   /** Prompt template loaded from `systemPromptRef`, kept for reference/versioning. */
   systemPrompt: string;
+  /** Vapi Squad that answers chat turns for this product; overrides assistantId when set. */
+  squadId?: string;
 }
 
 /**
@@ -40,7 +42,12 @@ export async function loadRegistry(): Promise<Map<string, RegisteredProduct>> {
       throw new Error(`Registry entry ${file} references a missing prompt: ${entry.systemPromptRef}`);
     }
 
-    entries.set(entry.product, { ...entry, systemPrompt });
+    entries.set(entry.product, {
+      ...entry,
+      ...(env.VAPI_ASSISTANT_ID ? { assistantId: env.VAPI_ASSISTANT_ID } : {}),
+      ...(env.VAPI_SQUAD_ID ? { squadId: env.VAPI_SQUAD_ID } : {}),
+      systemPrompt,
+    });
   }
 
   if (entries.size === 0) {

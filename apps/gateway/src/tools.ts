@@ -1,10 +1,10 @@
-import type { EscalationResult, GetContextResult, PageContext, RallioAccountResult } from '@ignite/agent-contract';
+import type { GetContextResult, PageContext, RallioAccountResult } from '@ignite/agent-contract';
 import type { FastifyInstance } from 'fastify';
 import { fetchRallioAccount } from './adapters/rallio.js';
 import { recordMockEscalation } from './demo/mockInbox.js';
 import { env } from './env.js';
-import { escalationRouter } from './escalation.js';
-import { appendTranscript, renderTranscript, touch, type Session } from './sessions.js';
+import { escalationRouter, type EscalationOutcome } from './escalation.js';
+import { appendTranscript, linkHandoff, renderTranscript, touch, type Session } from './sessions.js';
 
 /**
  * MVP: `get_context` is a passthrough over the PageContext the host already sends
@@ -74,10 +74,19 @@ export async function runEscalateToHuman(
   app: FastifyInstance,
   session: Session,
   args: { reason: string; summary?: string },
-): Promise<EscalationResult> {
+): Promise<EscalationOutcome> {
+  // A handoff is already live — don't open a second conversation.
+  if (session.handoff?.open) {
+    return {
+      escalationId: 'existing',
+      route: session.handoff.provider,
+      delivered: true,
+      message: "You're already connected with the Rallio team. They'll reply right here in this chat.",
+    };
+  }
+
   const context = session.lastContext ?? fallbackContext(session);
-  const transcriptBody = renderTranscript(session);
-  const transcript = args.summary ? `Agent summary: ${args.summary}\n\n${transcriptBody}` : transcriptBody;
+  const transcript = renderTranscript(session);
 
   const result = await escalationRouter(
     {
@@ -85,18 +94,26 @@ export async function runEscalateToHuman(
       product: session.product,
       reason: args.reason,
       context,
+      identity: session.identity,
+      ...(args.summary ? { summary: args.summary } : {}),
       ...(transcript ? { transcript } : {}),
     },
     app.registry.get(session.product),
     app.log,
   );
 
+  if (!result.delivered) {
+    appendTranscript(session, { role: 'system', content: `[escalation failed via ${result.route}] ${args.reason}` });
+    return result;
+  }
+
   session.escalated = true;
   session.pendingEscalationMessage = result.message;
+  if (result.delivery) linkHandoff(session, { ...result.delivery, open: true });
   appendTranscript(session, { role: 'system', content: `[escalated via ${result.route}] ${args.reason}` });
   touch(session);
 
-  if (env.DEMO_MOCK_SUPPORT_ENABLED) {
+  if (env.DEMO_MOCK_SUPPORT_ENABLED && !result.delivery) {
     const contextSummary = `Product: ${context.product} · Page: ${context.page.title ?? context.page.route} · User: ${context.user.id}`;
     recordMockEscalation(session.id, args.reason, contextSummary);
   }

@@ -5,6 +5,7 @@ import {
   type HostIdentity,
   type PageContext,
 } from '@ignite/agent-contract';
+import { getClientProfile, summarizeServices } from './adapters/clientData.js';
 
 /** Normalize host-supplied context with verified identity — shared by chat and voice boot. */
 export function normalizePageContext(
@@ -29,9 +30,24 @@ export function buildVariableValues(
   identity: HostIdentity,
   conversationType: 'chat' | 'voice',
 ): Record<string, unknown> {
+  // Who the customer is and what they bought — from the verified session and the
+  // agency's records, never from the browser. Performance numbers stay behind the
+  // get_client_performance tool rather than being templated into the prompt.
+  const profile = getClientProfile(identity.accountId);
+  const customer = {
+    customerName: identity.name ?? '',
+    customerFirstName: identity.name?.split(/\s+/)[0] ?? '',
+    customerEmail: identity.email ?? '',
+    customerCompany: profile.company ?? '',
+    customerServices: summarizeServices(profile),
+    customerNotPurchased: profile.notPurchased?.join(', ') ?? '',
+    customerClientSince: profile.clientSince ?? '',
+  };
+
   return {
     ...flattenContextToVariables(context),
     ...nestContextVariables(context),
+    ...customer,
     [SESSION_VARIABLE_KEY]: sessionId,
     ...(identity.accountId ? { accountId: identity.accountId } : {}),
     transport: { conversationType },

@@ -13,7 +13,13 @@ export async function registerDemoSessionRoute(app: FastifyInstance): Promise<vo
     const userId = query.userId ?? 'user_demo_1';
     const role = query.role ?? 'owner';
 
-    const token = await new SignJWT({ role, account_id: 'acct_demo_42', email: 'demo@example.com' })
+    // Demo persona: a contact at the fictional Acme Home Services client (see fixtures/clients).
+    const token = await new SignJWT({
+      role,
+      account_id: 'acct_demo_42',
+      email: 'jordan.hale@acme.example.com',
+      name: 'Jordan Hale',
+    })
       .setProtectedHeader({ alg: 'HS256' })
       .setSubject(userId)
       .setIssuedAt()

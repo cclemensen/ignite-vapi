@@ -60,9 +60,11 @@ export async function verifyHostToken(authorizationHeader: string | undefined): 
   const accountId = firstString(payload, ['account_id', 'accountId', 'org_id']);
   const role = firstString(payload, ['role']);
   const email = firstString(payload, ['email']);
+  const name = firstString(payload, ['name', 'full_name']);
   if (accountId) identity.accountId = accountId;
   if (role) identity.role = role;
   if (email) identity.email = email;
+  if (name) identity.name = name;
 
   return identity;
 }

@@ -200,7 +200,9 @@ export function createAgent(options: CreateAgentOptions): Agent {
       state.error = undefined;
       publish();
 
-      const assistant = addMessage('assistant', '', true);
+      // While a teammate has the conversation there is no assistant reply to stream.
+      const assistant = state.escalated ? undefined : addMessage('assistant', '', true);
+      let relayed = false;
       inFlight = new AbortController();
 
       try {
@@ -219,7 +221,7 @@ export function createAgent(options: CreateAgentOptions): Agent {
 
           switch (chunk.type) {
             case 'token':
-              if (chunk.data) {
+              if (chunk.data && assistant) {
                 assistant.content += chunk.data;
                 state.status = 'streaming';
                 publish();
@@ -233,6 +235,10 @@ export function createAgent(options: CreateAgentOptions): Agent {
               });
               publish();
               break;
+            case 'relayed':
+              relayed = true;
+              state.escalated = true;
+              break;
             case 'error':
               failWith(chunk.data ?? 'The assistant hit an error.');
               break;
@@ -241,18 +247,24 @@ export function createAgent(options: CreateAgentOptions): Agent {
           }
         }
 
-        assistant.streaming = false;
-        if (!assistant.content.trim()) {
-          state.messages = state.messages.filter((m) => m.id !== assistant.id);
-          if (!turnFailed) failWith('The assistant did not respond. Please try again.');
+        if (assistant) {
+          assistant.streaming = false;
+          if (!assistant.content.trim()) {
+            state.messages = state.messages.filter((m) => m.id !== assistant.id);
+            if (!turnFailed && !relayed) failWith('The assistant did not respond. Please try again.');
+          }
+        } else if (!relayed && !turnFailed) {
+          failWith('Your message did not reach the team. Please try again.');
         }
         if (!turnFailed) {
           state.status = state.escalated ? 'escalated' : 'idle';
         }
         publish();
       } catch (error) {
-        assistant.streaming = false;
-        state.messages = state.messages.filter((m) => m.id !== assistant.id || m.content.trim().length > 0);
+        if (assistant) {
+          assistant.streaming = false;
+          state.messages = state.messages.filter((m) => m.id !== assistant.id || m.content.trim().length > 0);
+        }
         const message =
           error instanceof GatewayError
             ? error.message
@@ -434,6 +446,13 @@ export function createAgent(options: CreateAgentOptions): Agent {
       state.escalated = false;
       state.error = undefined;
       state.status = 'idle';
+      publish();
+    },
+
+    resumeAssistant() {
+      if (!state.escalated) return;
+      state.escalated = false;
+      if (state.status === 'escalated') state.status = 'idle';
       publish();
     },
 

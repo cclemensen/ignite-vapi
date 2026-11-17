@@ -37,6 +37,18 @@ services:
         sync: false             # your real GA4/GTM/Search Console access address (optional)
       - key: DEMO_MOCK_SUPPORT_ENABLED
         value: "true"             # demo team inbox tab; set false in real prod
+      - key: VAPI_SQUAD_ID
+        value: "23053e4e-ce51-43b9-b17a-55b5c8acc1ee"
+      - key: VAPI_ASSISTANT_ID
+        value: "cdf30ad7-8272-4b5e-8b5d-a43e97961835"
+      - key: VAPI_WEBHOOK_SECRET
+        sync: false             # Vapi → POST /v1/vapi/webhook (x-vapi-secret)
+      - key: INTERCOM_ACCESS_TOKEN
+        sync: false
+      - key: INTERCOM_CLIENT_SECRET
+        sync: false
+      - key: INTERCOM_ADMIN_ID
+        sync: false
       - key: RALLIO_API_KEY
         sync: false             # optional — live Rallio tool
       - key: RALLIO_API_BASE_URL
