@@ -64,8 +64,8 @@ const envSchema = z.object({
    */
   VAPI_ASSISTANT_ID: z.string().optional(),
   /**
-   * When set, chat turns start the Vapi Squad instead of a single assistant
-   * (takes precedence over assistantId for /v1/chat). Voice still uses assistantId.
+   * When set, chat and browser voice use this Vapi Squad instead of a single
+   * assistant (Router + knowledge handoffs). Falls back to assistantId when unset.
    */
   VAPI_SQUAD_ID: z.string().optional(),
 

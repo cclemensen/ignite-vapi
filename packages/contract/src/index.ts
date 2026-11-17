@@ -140,7 +140,10 @@ export const voiceSessionRequestSchema = z.object({
 /** Public-scoped Vapi JWT + boot payload — private key never leaves the Gateway. */
 export interface VoiceSessionResponse {
   sessionId: string;
+  /** Used when no squad is configured; Vapi Web SDK starts this assistant. */
   assistantId: string;
+  /** When set, web voice uses the same Squad as chat (router + knowledge tools). */
+  squadId?: string;
   /** Public JWT or public API key when not using the Gateway voice proxy. */
   token?: string;
   variableValues: Record<string, unknown>;

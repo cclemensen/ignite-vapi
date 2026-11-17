@@ -77,12 +77,14 @@ export async function registerVoiceRoute(app: FastifyInstance): Promise<void> {
         product: productName,
         page: context.page.route,
         pageContentChars: context.pageContent?.length ?? 0,
+        ...(product.squadId ? { squadId: product.squadId } : { assistantId: product.assistantId }),
       },
       'voice session',
     );
     const base = {
       sessionId: session.id,
       assistantId: product.assistantId,
+      ...(product.squadId ? { squadId: product.squadId } : {}),
       variableValues,
     };
 

@@ -412,7 +412,11 @@ export function createAgent(options: CreateAgentOptions): Agent {
 
         voiceContextUnsub = agent.on('context', (ctx) => pushVoiceContextDelta(ctx));
 
-        await vapiClient.start(boot.assistantId, { variableValues: boot.variableValues });
+        if (boot.squadId) {
+          await vapiClient.start(undefined, { variableValues: boot.variableValues }, boot.squadId);
+        } else {
+          await vapiClient.start(boot.assistantId, { variableValues: boot.variableValues });
+        }
         if (state.status === 'voice-connecting') {
           markVoiceLive();
         }
