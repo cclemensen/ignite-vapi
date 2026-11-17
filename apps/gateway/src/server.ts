@@ -58,6 +58,7 @@ export async function buildServer(): Promise<FastifyInstance> {
     sessions: sessionCount(),
     knowledgeEntries: knowledgeEntryCount(),
     vapi: env.VAPI_MOCK ? 'mock' : 'live',
+    voice: Boolean(env.VAPI_PRIVATE_KEY && (env.VAPI_PUBLIC_KEY || env.VAPI_ORG_ID)),
     intercom: Boolean(env.INTERCOM_ACCESS_TOKEN),
     chatTargets: Object.fromEntries([...app.registry].map(([name, e]) => [name, e.squadId ? `squad:${e.squadId}` : `assistant:${e.assistantId}`])),
     uptime: Math.round(process.uptime()),

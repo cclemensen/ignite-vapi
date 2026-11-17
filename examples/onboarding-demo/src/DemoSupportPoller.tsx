@@ -33,6 +33,10 @@ function createSupportBubble(msg: SupportMessage): HTMLDivElement {
   return el;
 }
 
+function removeSupportBubbles(): void {
+  document.querySelectorAll('.demo-support-bubble').forEach((node) => node.remove());
+}
+
 /**
  * Polls the Gateway for teammate replies and injects them into the SDK widget's
  * message list. Demo-only — re-syncs after widget re-renders wipe the DOM.
@@ -41,19 +45,42 @@ export function DemoSupportPoller() {
   const agent = useAgent();
   const state = useAgentState(agent);
   const messagesRef = useRef<SupportMessage[]>([]);
+  const handoffOpenRef = useRef(false);
+  /** After Intercom closes the conversation, stop injecting green bubbles so new turns stay at the bottom. */
+  const handoffEndedRef = useRef(false);
 
-  const syncBubbles = useCallback(() => {
+  const isHandoffActive = useCallback(() => {
+    const escalated = agent.getState().escalated;
+    return (escalated || handoffOpenRef.current) && !handoffEndedRef.current;
+  }, [agent]);
+
+  const syncBubbles = useCallback((scrollToBottom: boolean) => {
+    if (!isHandoffActive()) {
+      removeSupportBubbles();
+      return;
+    }
+
     const list = document.querySelector('.agentkit-messages');
     if (!list) return;
 
     list.querySelectorAll('.demo-support-bubble').forEach((node) => node.remove());
     for (const msg of messagesRef.current) {
+      if (msg.kind === 'closed') continue;
       list.append(createSupportBubble(msg));
     }
-    list.scrollTop = list.scrollHeight;
-  }, []);
+    if (scrollToBottom) list.scrollTop = list.scrollHeight;
+  }, [isHandoffActive]);
 
-  const handoffOpenRef = useRef(false);
+  const endHandoff = useCallback(
+    (closedNotice?: string) => {
+      handoffEndedRef.current = true;
+      handoffOpenRef.current = false;
+      messagesRef.current = [];
+      removeSupportBubbles();
+      agent.resumeAssistant(closedNotice);
+    },
+    [agent],
+  );
 
   useEffect(() => {
     if (!state.sessionId) return undefined;
@@ -72,17 +99,29 @@ export function DemoSupportPoller() {
 
         const body = (await res.json()) as { messages?: SupportMessage[]; handoffOpen?: boolean };
         if (body.handoffOpen) handoffOpenRef.current = true;
+        if (!body.handoffOpen && handoffOpenRef.current && !handoffEndedRef.current) {
+          endHandoff();
+          return;
+        }
+
         const incoming = body.messages ?? [];
         if (incoming.length === 0 && !body.handoffOpen && !handoffOpenRef.current && !state.escalated) return;
 
+        const closed = incoming.find((m) => m.kind === 'closed');
         const seen = new Set(messagesRef.current.map((m) => m.at));
+        let added = false;
         for (const msg of incoming) {
           if (seen.has(msg.at)) continue;
           messagesRef.current.push(msg);
+          added = true;
         }
-        syncBubbles();
-        // The teammate closed the conversation: the assistant answers again.
-        if (incoming.some((m) => m.kind === 'closed')) agent.resumeAssistant();
+
+        if (closed) {
+          endHandoff(closed.text);
+          return;
+        }
+
+        if (added && isHandoffActive()) syncBubbles(true);
       } catch {
         /* polling is best-effort */
       }
@@ -95,23 +134,25 @@ export function DemoSupportPoller() {
       cancelled = true;
       clearInterval(interval);
     };
-  }, [agent, state.escalated, state.sessionId, syncBubbles]);
+  }, [agent, state.escalated, state.sessionId, endHandoff, syncBubbles]);
 
   useEffect(() => {
     handoffOpenRef.current = false;
+    handoffEndedRef.current = false;
   }, [state.sessionId]);
 
-  // Keep the team's messages in the history after a handoff ends; drop them only for a new session.
   useEffect(() => {
     messagesRef.current = [];
+    removeSupportBubbles();
   }, [state.sessionId]);
 
   useEffect(() => {
     const off = agent.on('state', () => {
-      if (messagesRef.current.length > 0) requestAnimationFrame(syncBubbles);
+      if (!isHandoffActive() || messagesRef.current.length === 0) return;
+      requestAnimationFrame(() => syncBubbles(false));
     });
     return off;
-  }, [agent, syncBubbles]);
+  }, [agent, isHandoffActive, syncBubbles]);
 
   return null;
 }

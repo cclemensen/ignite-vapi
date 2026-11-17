@@ -22,6 +22,8 @@ export interface AgentUiOptions {
   /** Defaults to 'light' — a widget should match its host app, not the OS. */
   theme?: 'light' | 'dark' | 'auto';
   startOpen?: boolean;
+  /** When false, hides the mic control and voice call UI (chat-only embeds). */
+  voiceEnabled?: boolean;
 }
 
 export type AgentStatus = 'idle' | 'sending' | 'streaming' | 'voice-connecting' | 'voice-active' | 'escalated' | 'error';
@@ -76,7 +78,7 @@ export interface Agent {
   /** Drops the conversation and starts a fresh session on the next turn. */
   reset(): void;
   /** Ends the human-handoff state (the teammate closed the conversation); the assistant answers again. */
-  resumeAssistant(): void;
+  resumeAssistant(notice?: string): void;
   /** Aborts an in-flight turn and any pending context push. The agent stays usable. */
   cancel(): void;
   /** Starts a browser WebRTC voice call via Vapi (public JWT from Gateway). */

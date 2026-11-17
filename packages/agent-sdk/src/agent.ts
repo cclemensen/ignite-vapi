@@ -449,11 +449,13 @@ export function createAgent(options: CreateAgentOptions): Agent {
       publish();
     },
 
-    resumeAssistant() {
-      if (!state.escalated) return;
+    resumeAssistant(notice?: string) {
+      if (!state.escalated && !notice?.trim()) return;
+      const wasEscalated = state.escalated;
       state.escalated = false;
       if (state.status === 'escalated') state.status = 'idle';
-      publish();
+      if (notice?.trim()) addMessage('assistant', notice.trim());
+      else if (wasEscalated) publish();
     },
 
     on<E extends AgentEventName>(event: E, handler: AgentEventHandler<E>) {

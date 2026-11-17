@@ -1,6 +1,6 @@
 import type { PageContext } from '@ignite/agent-contract';
 import { AgentWidget, PageContextProvider, useCreateAgent } from '@ignite/agent-sdk/react';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { DemoSupportPoller } from './DemoSupportPoller.js';
 import { getHostSession } from './hostSession.js';
 
@@ -37,6 +37,51 @@ interface AgentOnlyDemoProps {
 
 /** Production Render host: Rallio-styled support demo (matches rallio.com marketing). */
 export function AgentOnlyDemo({ user }: AgentOnlyDemoProps) {
+  const [voiceEnabled, setVoiceEnabled] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    document.title = 'Support — Rallio demo';
+    if (window.location.hash) {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch(`${gatewayUrl}/healthz`);
+        const body = (await res.json()) as { voice?: boolean };
+        if (!cancelled) setVoiceEnabled(Boolean(body.voice));
+      } catch {
+        if (!cancelled) setVoiceEnabled(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  if (voiceEnabled === null) {
+    return (
+      <div className="shell agent-demo-shell rallio-skin">
+        <header className="rallio-topbar">
+          <a className="rallio-logo-link" href="https://www.rallio.com/" target="_blank" rel="noreferrer">
+            <img className="rallio-logo" src={RALLIO_LOGO} alt="Rallio" width={132} height={36} />
+          </a>
+          <span className="rallio-topbar-badge">Internal demo</span>
+        </header>
+        <main className="rallio-layout">
+          <p className="rallio-intro-hint">Loading assistant…</p>
+        </main>
+      </div>
+    );
+  }
+
+  return <AgentOnlyDemoReady user={user} voiceEnabled={voiceEnabled} />;
+}
+
+function AgentOnlyDemoReady({ user, voiceEnabled }: { user: { id: string; role: string }; voiceEnabled: boolean }) {
   const context = useMemo(() => supportDemoContext(user), [user]);
 
   const agent = useCreateAgent({
@@ -53,15 +98,9 @@ export function AgentOnlyDemo({ user }: AgentOnlyDemoProps) {
       accentColor: '#2584F2',
       theme: 'light',
       startOpen: true,
+      voiceEnabled,
     },
   });
-
-  useEffect(() => {
-    document.title = 'Support — Rallio demo';
-    if (window.location.hash) {
-      window.history.replaceState(null, '', window.location.pathname + window.location.search);
-    }
-  }, []);
 
   const onSuggestion = (text: string) => {
     agent.open();
