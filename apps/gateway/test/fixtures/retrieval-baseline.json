@@ -1,10 +1,10 @@
 {
   "topK": 5,
-  "cases": 28,
-  "hitAt1": 0.893,
+  "cases": 39,
+  "hitAt1": 0.897,
   "hitAt3": 1,
   "hitAt5": 1,
-  "mrr": 0.935,
+  "mrr": 0.94,
   "ranks": {
     "five-star-rated | How do I submit a lead dispute?": 1,
     "five-star-rated | What is qualitative billing?": 2,
@@ -33,6 +33,17 @@
     "unknown | Where do I find my Google Ads customer ID?": 1,
     "unknown | How do I give you GA4 access?": 1,
     "unknown | Which email addresses should get lead notifications?": 1,
-    "unknown | Why do you need our hours of operation?": 1
+    "unknown | Why do you need our hours of operation?": 1,
+    "ignite-visibility | What does the Help Desk support?": 1,
+    "ignite-visibility | Is a full website redesign in scope for Help Desk?": 2,
+    "ignite-visibility | When is a Help Desk request urgent?": 1,
+    "socius | What kinds of Socius customers are there?": 1,
+    "socius | Can Socius Customer Success edit my WordPress site?": 1,
+    "legacy-market-hardware | Market Hardware cancellation confirmation call domain release": 1,
+    "legacy-market-hardware | Who are Legacy Market Hardware customers?": 1,
+    "legacy-jimmy-marketing | Jimmy Marketing dentists podiatrists chiropractors": 1,
+    "legacy-jimmy-marketing | Jimmy Marketing website WordPress Mariposa Webflow edits": 1,
+    "legacy-qiigo | Qiigo paid budget increases and card declined": 1,
+    "legacy-qiigo | Qiigo offboarding remove from platforms": 1
   }
 }

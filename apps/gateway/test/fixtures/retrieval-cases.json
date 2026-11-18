@@ -28,6 +28,17 @@
     { "brand": null, "domain": "onboarding", "query": "Where do I find my Google Ads customer ID?", "expect": "onboarding-data-elements-google-ads-customer-id-cid" },
     { "brand": null, "domain": "onboarding", "query": "How do I give you GA4 access?", "expect": "onboarding-data-elements-ga4-access" },
     { "brand": null, "domain": "onboarding", "query": "Which email addresses should get lead notifications?", "expect": "onboarding-data-elements-lead-notification-email-addresses" },
-    { "brand": null, "domain": "onboarding", "query": "Why do you need our hours of operation?", "expect": "onboarding-data-elements-hours-of-operation" }
+    { "brand": null, "domain": "onboarding", "query": "Why do you need our hours of operation?", "expect": "onboarding-data-elements-hours-of-operation" },
+    { "brand": "ignite-visibility", "query": "What does the Help Desk support?", "expect": "ignite-help-desk-customer-what-help-desk-supports" },
+    { "brand": "ignite-visibility", "query": "Is a full website redesign in scope for Help Desk?", "expect": "ignite-help-desk-customer-out-of-scope-requests" },
+    { "brand": "ignite-visibility", "query": "When is a Help Desk request urgent?", "expect": "ignite-help-desk-customer-urgent-requests" },
+    { "brand": "socius", "query": "What kinds of Socius customers are there?", "expect": "socius-customer-customer-profiles" },
+    { "brand": "socius", "query": "Can Socius Customer Success edit my WordPress site?", "expect": "socius-customer-support-and-site-edits" },
+    { "brand": "legacy-market-hardware", "query": "Market Hardware cancellation confirmation call domain release", "expect": "legacy-market-hardware-customer-cancellations-and-offboarding" },
+    { "brand": "legacy-market-hardware", "query": "Who are Legacy Market Hardware customers?", "expect": "legacy-market-hardware-customer-customer-profiles" },
+    { "brand": "legacy-jimmy-marketing", "query": "Jimmy Marketing dentists podiatrists chiropractors", "expect": "legacy-jimmy-marketing-customer-customer-profiles" },
+    { "brand": "legacy-jimmy-marketing", "query": "Jimmy Marketing website WordPress Mariposa Webflow edits", "expect": "legacy-jimmy-marketing-customer-support-and-site-edits" },
+    { "brand": "legacy-qiigo", "query": "Qiigo paid budget increases and card declined", "expect": "legacy-qiigo-customer-support-overview" },
+    { "brand": "legacy-qiigo", "query": "Qiigo offboarding remove from platforms", "expect": "legacy-qiigo-customer-offboarding-overview" }
   ]
 }

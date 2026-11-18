@@ -39,4 +39,10 @@ Keep customer and operational content in separate files — metadata applies per
 | `best-pick-reports/` | `best-pick-reports` | support | Synced from bestpickreports.com/help |
 | `onboarding/` | `all` | onboarding | Approved data elements in `data-elements.md`; Meta/Microsoft Ads stay in `pending-verification.md` (`review_status: draft`) until human UI confirmation |
 | `ignite-help-desk/` | `ignite-visibility` | support | Phase 2 — customer + operational drafts from Help Desk Scope of Services |
+| `socius/` | `socius` | support | Phase 3 — Socius CS drafts |
+| `legacy-market-hardware/` | `legacy-market-hardware` | support | Phase 3 — Market Hardware drafts |
+| `legacy-jimmy-marketing/` | `legacy-jimmy-marketing` | support | Phase 3 — Jimmy Marketing drafts |
+| `legacy-qiigo/` | `legacy-qiigo` | support | Phase 3 — Qiigo drafts (limited source coverage) |
 | `acme/` | `all` | demo | Fictional — excluded in production |
+
+Open questions: [`docs/knowledge-gaps/REGISTER.md`](../docs/knowledge-gaps/REGISTER.md).

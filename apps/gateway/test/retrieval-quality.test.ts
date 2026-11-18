@@ -42,7 +42,9 @@ const round = (n: number) => Math.round(n * 1000) / 1000;
 let cases: RetrievalCase[] = [];
 
 before(async () => {
-  await loadKnowledge({ dir: KNOWLEDGE_DIR, includeDemo: false, includeDraft: false, includeProposed: false });
+  // Draft Help Desk / Socius CS articles are part of the Phase 2–3 benchmark.
+  // Brand filters keep them from contaminating FSR/BPR rankings.
+  await loadKnowledge({ dir: KNOWLEDGE_DIR, includeDemo: false, includeDraft: true, includeProposed: false });
   cases = (JSON.parse(await readFile(CASES_PATH, 'utf8')) as { cases: RetrievalCase[] }).cases;
 });
 
