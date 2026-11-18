@@ -39,6 +39,9 @@
     { "brand": "legacy-jimmy-marketing", "query": "Jimmy Marketing dentists podiatrists chiropractors", "expect": "legacy-jimmy-marketing-customer-customer-profiles" },
     { "brand": "legacy-jimmy-marketing", "query": "Jimmy Marketing website WordPress Mariposa Webflow edits", "expect": "legacy-jimmy-marketing-customer-support-and-site-edits" },
     { "brand": "legacy-qiigo", "query": "Qiigo paid budget increases and card declined", "expect": "legacy-qiigo-customer-support-overview" },
-    { "brand": "legacy-qiigo", "query": "Qiigo offboarding remove from platforms", "expect": "legacy-qiigo-customer-offboarding-overview" }
+    { "brand": "legacy-qiigo", "query": "Qiigo offboarding remove from platforms", "expect": "legacy-qiigo-customer-offboarding-overview" },
+    { "brand": null, "domain": "support", "query": "Unified Rallio request portal Salesforce Case intake", "expect": "rallio-intake-customer-proposed-portal-overview" },
+    { "brand": null, "domain": "support", "query": "Area of Support Website Support Billing Cancellation request types", "expect": "rallio-intake-customer-proposed-areas-and-request-types" },
+    { "brand": null, "domain": "support", "query": "Rallio intake form Subject Area of Support Urgent Request file upload", "expect": "rallio-intake-customer-proposed-intake-fields" }
   ]
 }

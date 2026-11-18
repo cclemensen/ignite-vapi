@@ -43,6 +43,9 @@ Keep customer and operational content in separate files — metadata applies per
 | `legacy-market-hardware/` | `legacy-market-hardware` | support | Phase 3 — Market Hardware drafts |
 | `legacy-jimmy-marketing/` | `legacy-jimmy-marketing` | support | Phase 3 — Jimmy Marketing drafts |
 | `legacy-qiigo/` | `legacy-qiigo` | support | Phase 3 — Qiigo drafts (limited source coverage) |
+| `rallio-intake/` | `all` | support | Phase 4 — Unified Rallio Intake (`state: proposed`, draft); excluded in production |
 | `acme/` | `all` | demo | Fictional — excluded in production |
+
+Business review packs: [`docs/knowledge-reviews/`](../docs/knowledge-reviews/).
 
 Open questions: [`docs/knowledge-gaps/REGISTER.md`](../docs/knowledge-gaps/REGISTER.md).

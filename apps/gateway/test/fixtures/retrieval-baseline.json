@@ -1,10 +1,10 @@
 {
   "topK": 5,
-  "cases": 39,
-  "hitAt1": 0.897,
+  "cases": 42,
+  "hitAt1": 0.905,
   "hitAt3": 1,
   "hitAt5": 1,
-  "mrr": 0.94,
+  "mrr": 0.944,
   "ranks": {
     "five-star-rated | How do I submit a lead dispute?": 1,
     "five-star-rated | What is qualitative billing?": 2,
@@ -44,6 +44,9 @@
     "legacy-jimmy-marketing | Jimmy Marketing dentists podiatrists chiropractors": 1,
     "legacy-jimmy-marketing | Jimmy Marketing website WordPress Mariposa Webflow edits": 1,
     "legacy-qiigo | Qiigo paid budget increases and card declined": 1,
-    "legacy-qiigo | Qiigo offboarding remove from platforms": 1
+    "legacy-qiigo | Qiigo offboarding remove from platforms": 1,
+    "unknown | Unified Rallio request portal Salesforce Case intake": 1,
+    "unknown | Area of Support Website Support Billing Cancellation request types": 1,
+    "unknown | Rallio intake form Subject Area of Support Urgent Request file upload": 1
   }
 }

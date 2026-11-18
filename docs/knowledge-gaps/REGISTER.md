@@ -31,9 +31,20 @@ Living register of information needed to complete or approve knowledge content. 
 | GAP-FSR-01 | Five Star Rated | Guarantee claims article | Upstream help center returns HTTP 500 — article missing from corpus | FSR content owner | Open | Sync skips until fixed |
 | GAP-BPR-01 | Best Pick Reports | company-service-areas emails | Source page publishes literal “email protected” with no recoverable address | BPR content owner | Open | Sync substitutes neutral wording |
 | GAP-33MR-01 | 33 Mile Radius | Entire corpus | No Confluence/export sources ingested yet | 33MR / Support Leadership | Open | Placeholder brand id only |
-| GAP-INT-01 | Cross-brand | Unified Rallio Intake | Proposed Salesforce routing taxonomy — not current capability | Support Leadership | Blocked | Keep `state: proposed`; excluded in prod |
+| GAP-INT-01 | Cross-brand | Unified Rallio Intake (capability) | Unified portal is proposed — not live; keep `state: proposed` excluded from prod | Support Leadership | Blocked | Corpus in `knowledge/rallio-intake/` |
+| GAP-URI-01 | Unified Rallio Intake | Areas of Support | Finalize the Area of Support list (source says “could include”) | Support Leadership / Product | Open | |
+| GAP-URI-02 | Unified Rallio Intake | Request types | Finalize Type of Request under each Area | Support Leadership / Product | Open | |
+| GAP-URI-03 | Unified Rallio Intake | Queue map | Map each Area + Request Type to a Salesforce queue (examples only today) | Salesforce Admin / Support Leadership | Open | |
+| GAP-URI-04 | Unified Rallio Intake | Required fields | Which intake fields are required per request type; which conditional questions appear | Product / Support Leadership | Open | |
+| GAP-URI-05 | Unified Rallio Intake | Client-facing statuses | Which Salesforce statuses clients can see | Product / Salesforce Admin | Open | |
+| GAP-URI-06 | Unified Rallio Intake | Comment sync | Which Salesforce comments/updates sync to Rallio | Product / Salesforce Admin | Open | |
+| GAP-URI-07 | Unified Rallio Intake | Email-to-Case | Whether Email-to-Case remains available alongside the portal | Support Leadership / Salesforce Admin | Open | |
+| GAP-URI-08 | Unified Rallio Intake | Multi-team reassignment | Routing/reassignment rules when more than one team is involved | Support Leadership | Open | |
+| GAP-URI-09 | Unified Rallio Intake | Urgent flag → priority | How “Is this an Urgent Request?” maps to Salesforce Priority vs Help Desk urgency rules | Help Desk PM / Support Leadership | Open | Do not invent mapping |
 | GAP-INT-02 | Cross-brand | Operational assistant allowlist | Production values for `KNOWLEDGE_OPERATIONAL_ASSISTANT_IDS` / `KNOWLEDGE_ONBOARDING_ASSISTANT_IDS` | Engineering + Support | Open | Env vars exist; IDs TBD |
 | GAP-INT-03 | Cross-brand | Brand on host JWT | Real Rallio host apps sending verified `brands` claim | Product / Host apps | Open | Demo uses `state.brand` selector |
+| GAP-REV-01 | Ignite Help Desk | Monica review pack | Business approval of customer-facing Q&A in Monica review doc | Monica / Help Desk | Open | `docs/knowledge-reviews/monica-help-desk-review.md` |
+| GAP-REV-02 | Socius & legacy | Bridget review pack | Business approval of customer-facing Q&A in Bridget review doc | Bridget / Socius CS | Open | `docs/knowledge-reviews/bridget-socius-legacy-review.md` |
 
 ## How to use
 

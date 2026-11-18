@@ -91,9 +91,11 @@ describe('production corpus', () => {
   });
 
   test('proposed Unified Rallio Intake material is not indexed', () => {
+    assert.ok((report.stats.excluded.proposed ?? 0) > 0);
     for (const brands of [[], [FSR], [BPR]]) {
       const chunks = searchKnowledge('Unified Rallio Intake Salesforce routing', { brands }).chunks;
-      assert.ok(!chunks.some((c) => /Unified Rallio Intake/i.test(c.body)), 'proposed-state content reached the index');
+      assert.ok(!chunks.some((c) => c.id.includes('rallio-intake')), 'proposed-state content reached the index');
+      assert.ok(!chunks.some((c) => /Proposed future functionality/i.test(c.body)), 'proposed-state body reached the index');
     }
   });
 
