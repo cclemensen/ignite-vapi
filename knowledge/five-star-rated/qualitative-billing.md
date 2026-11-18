@@ -1,9 +1,10 @@
 ---
 source_url: "https://help.fivestarrated.com/business/qualitative-billing/"
 lastmod: "2025-09-05T16:19:56+00:00"
-synced_at: "2026-11-17T21:06:05.979Z"
+synced_at: "2026-11-17T23:45:43.700Z"
 title: "Qualitative Billing"
 category: "Billing & Collections"
+brand: "Five Star Rated"
 ---
 
 # Qualitative Billing

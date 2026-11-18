@@ -1,9 +1,10 @@
 ---
 source_url: "https://help.fivestarrated.com/business/five-star-rated-reviews/"
 lastmod: "2024-12-06T17:05:22+00:00"
-synced_at: "2026-11-17T21:06:00.887Z"
+synced_at: "2026-11-17T23:45:38.402Z"
 title: "Five Star Rated Reviews for Online Profiles"
 category: "Marketing"
+brand: "Five Star Rated"
 ---
 
 # Five Star Rated Reviews for Online Profiles
@@ -30,4 +31,4 @@ Many review sites also include specific language in their privacy policy that pr
 
 ### Questions?
 
-Have customer data or reviews to submit? Let us know! Please reach out to our Customer Experience team via email at [\[email protected\]](/cdn-cgi/l/email-protection#71020401011e030531171807140205100303100514155f121e1c) or via phone at 877-902-7575
+Have customer data or reviews to submit? Let us know! Please reach out to our Customer Experience team via email at [support@fivestarrated.com](mailto:support@fivestarrated.com) or via phone at 877-902-7575

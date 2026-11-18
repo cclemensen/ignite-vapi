@@ -14,6 +14,7 @@
     "dev:gateway": "pnpm --filter @ignite/agent-gateway dev",
     "dev:demo": "pnpm --filter onboarding-demo dev",
     "smoke": "node scripts/smoke.mjs",
+    "test": "pnpm --filter @ignite/agent-contract build && pnpm --filter @ignite/agent-gateway test && node --test scripts/test/*.test.mjs",
     "sync:fsr-help": "node scripts/sync-fsr-help.mjs",
     "sync:bpr-help": "node scripts/sync-bpr-help.mjs",
     "sync:knowledge": "node scripts/sync-fsr-help.mjs && node scripts/sync-bpr-help.mjs",

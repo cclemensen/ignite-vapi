@@ -89,8 +89,45 @@ export function normalizeForChunker(markdown, title, category) {
   return `## ${category}\n\n${body}`.trim();
 }
 
+/** Cloudflare email obfuscation: first byte is the XOR key for the rest. */
+export function decodeCfEmail(hex) {
+  const key = parseInt(hex.slice(0, 2), 16);
+  let out = '';
+  for (let i = 2; i + 1 < hex.length; i += 2) {
+    out += String.fromCharCode(parseInt(hex.slice(i, i + 2), 16) ^ key);
+  }
+  return out;
+}
+
+const CF_PROTECTED_HREF = /(?:https?:\/\/[^"'\s]*)?\/cdn-cgi\/l\/email-protection/;
+
+/**
+ * Restore addresses Cloudflare hides from scrapers (`[email protected]`), so the
+ * agent can quote real support emails. Links with no recoverable address become plain text.
+ */
+export function decodeCloudflareEmails(html) {
+  return html
+    .replace(/<(\w+)\b[^>]*\bdata-cfemail="([0-9a-fA-F]+)"[^>]*>[\s\S]*?<\/\1>/g, (_, tag, hex) => {
+      const email = decodeCfEmail(hex);
+      return tag.toLowerCase() === 'a' ? `<a href="mailto:${email}">${email}</a>` : email;
+    })
+    .replace(
+      new RegExp(`href="${CF_PROTECTED_HREF.source}#([0-9a-fA-F]+)"`, 'g'),
+      (_, hex) => `href="mailto:${decodeCfEmail(hex)}"`,
+    )
+    .replace(
+      new RegExp(`<a\\b[^>]*href="${CF_PROTECTED_HREF.source}"[^>]*>([\\s\\S]*?)<\\/a>`, 'g'),
+      (_, inner) => {
+        const text = inner.replace(/<[^>]+>/g, '').trim();
+        return /^[^\s@]+@[^\s@]+$/.test(text) ? `<a href="mailto:${text}">${text}</a>` : inner;
+      },
+    )
+    // Some source pages publish the placeholder text itself, with no address to recover.
+    .replace(/\[?email(?:&#160;|&nbsp;|\s)+protected\]?/gi, 'the support email address');
+}
+
 export function htmlToMarkdown(turndown, bodyHtml) {
-  return turndown.turndown(bodyHtml).replace(/\n{3,}/g, '\n\n').trim();
+  return turndown.turndown(decodeCloudflareEmails(bodyHtml)).replace(/\n{3,}/g, '\n\n').trim();
 }
 
 /**

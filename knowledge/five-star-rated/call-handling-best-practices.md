@@ -1,9 +1,10 @@
 ---
 source_url: "https://help.fivestarrated.com/business/call-handling-best-practices/"
 lastmod: "2026-11-03T21:14:36+00:00"
-synced_at: "2026-11-17T21:06:11.056Z"
+synced_at: "2026-11-17T23:45:49.161Z"
 title: "Call Handling Best Practices"
 category: "Billing & Collections"
+brand: "Five Star Rated"
 ---
 
 # Call Handling Best Practices

@@ -1,9 +1,10 @@
 ---
 source_url: "https://help.fivestarrated.com/business/answering-service/"
 lastmod: "2026-05-20T20:35:50+00:00"
-synced_at: "2026-11-17T21:06:08.811Z"
+synced_at: "2026-11-17T23:45:46.790Z"
 title: "Answering Service"
 category: "Getting Started"
+brand: "Five Star Rated"
 ---
 
 # Answering Service
@@ -40,7 +41,7 @@ You can also request that our team picks up calls on a modified schedule, such a
 
 ### Signing Up
 
-If you’re interested in signing up for Answering Service, please reach out to your Account Manager or contact [\[email protected\]](/cdn-cgi/l/email-protection#55262025253a272115333c23302621342727342130317b363a38). You will receive an intake form to gather your preferences and any specific questions you’d like us to ask your callers. 
+If you’re interested in signing up for Answering Service, please reach out to your Account Manager or contact [support@fivestarrated.com](mailto:support@fivestarrated.com). You will receive an intake form to gather your preferences and any specific questions you’d like us to ask your callers. 
 
 Our standard form will collect a caller’s name, phone number, email address, and project details, but you can also add your own custom questions, such as whether the project request is for a repair or installation. 
 
@@ -52,4 +53,4 @@ When signing up for Answering Service, you’ll be billed a one-time set-up fee 
 
 ### Additional Questions
 
-For questions or to get started, contact [\[email protected\]](/cdn-cgi/l/email-protection#6e1d1b1e1e011c1a2e0807180b1d1a0f1c1c0f1a0b0a400d0103) or call (877) 902-7575.
+For questions or to get started, contact [support@fivestarrated.com](mailto:support@fivestarrated.com) or call (877) 902-7575.

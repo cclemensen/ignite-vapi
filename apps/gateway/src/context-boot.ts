@@ -6,6 +6,7 @@ import {
   type PageContext,
 } from '@ignite/agent-contract';
 import { getClientProfile, summarizeServices } from './adapters/clientData.js';
+import { brandDisplayName, hostBrandValues, resolveKnowledgeBrands } from './knowledge.js';
 
 /** Normalize host-supplied context with verified identity — shared by chat and voice boot. */
 export function normalizePageContext(
@@ -34,7 +35,10 @@ export function buildVariableValues(
   // agency's records, never from the browser. Performance numbers stay behind the
   // get_client_performance tool rather than being templated into the prompt.
   const profile = getClientProfile(identity.accountId);
+  // Brand selects which help content applies; it does not establish account access.
+  const { brands } = resolveKnowledgeBrands({ verified: identity.brands, host: hostBrandValues(context.state) });
   const customer = {
+    customerBrand: brands.map(brandDisplayName).join(', '),
     customerName: identity.name ?? '',
     customerFirstName: identity.name?.split(/\s+/)[0] ?? '',
     customerEmail: identity.email ?? '',

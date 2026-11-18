@@ -37,6 +37,17 @@ services:
         sync: false             # your real GA4/GTM/Search Console access address (optional)
       - key: DEMO_MOCK_SUPPORT_ENABLED
         value: "false"            # agent-only demo UI on Render (no team inbox tab)
+      # Knowledge gates — the Gateway refuses to boot in production if any is "true".
+      - key: KNOWLEDGE_INCLUDE_DEMO
+        value: "false"            # fictional Acme corpus
+      - key: KNOWLEDGE_INCLUDE_DRAFT
+        value: "false"            # review_status: draft
+      - key: KNOWLEDGE_INCLUDE_PROPOSED
+        value: "false"            # state: proposed (e.g. Unified Rallio Intake)
+      - key: KNOWLEDGE_OPERATIONAL_ASSISTANT_IDS
+        sync: false               # Vapi assistant ids allowed to retrieve operational knowledge
+      - key: KNOWLEDGE_ONBOARDING_ASSISTANT_IDS
+        sync: false               # Onboarding Specialist assistant id(s)
       - key: VAPI_SQUAD_ID
         value: "23053e4e-ce51-43b9-b17a-55b5c8acc1ee"
       - key: VAPI_ASSISTANT_ID

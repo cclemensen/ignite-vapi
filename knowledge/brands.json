@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "brands": [
+    {
+      "id": "five-star-rated",
+      "name": "Five Star Rated",
+      "aliases": ["five star rated", "fivestarrated", "fsr", "five-star-rated"],
+      "queryAliases": ["five star rated", "fivestarrated", "fsr"]
+    },
+    {
+      "id": "best-pick-reports",
+      "name": "Best Pick Reports",
+      "aliases": ["best pick reports", "bestpickreports", "best pick", "bpr", "best-pick-reports"],
+      "queryAliases": ["best pick reports", "bestpickreports", "best pick", "bpr"]
+    },
+    {
+      "id": "33-mile-radius",
+      "name": "33 Mile Radius",
+      "aliases": ["33 mile radius", "33mileradius", "33mr", "33-mile-radius"],
+      "queryAliases": ["33 mile radius", "33mileradius", "33mr"]
+    },
+    {
+      "id": "ignite-visibility",
+      "name": "Ignite Visibility",
+      "aliases": ["ignite visibility", "ignitevisibility", "ignite-visibility", "help desk", "ignite help desk"],
+      "queryAliases": ["ignite visibility", "ignitevisibility"]
+    },
+    {
+      "id": "socius",
+      "name": "Socius",
+      "aliases": ["socius", "socius marketing"],
+      "queryAliases": ["socius"]
+    },
+    {
+      "id": "legacy-market-hardware",
+      "name": "Market Hardware",
+      "aliases": ["market hardware", "markethardware", "mh", "legacy-market-hardware"],
+      "queryAliases": ["market hardware", "markethardware"]
+    },
+    {
+      "id": "legacy-jimmy-marketing",
+      "name": "Jimmy Marketing",
+      "aliases": ["jimmy marketing", "jimmymarketing", "jm", "legacy-jimmy-marketing"],
+      "queryAliases": ["jimmy marketing", "jimmymarketing"]
+    },
+    {
+      "id": "legacy-qiigo",
+      "name": "Qiigo",
+      "aliases": ["qiigo", "legacy-qiigo"],
+      "queryAliases": ["qiigo"]
+    }
+  ]
+}

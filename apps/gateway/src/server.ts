@@ -2,7 +2,7 @@ import cors from '@fastify/cors';
 import Fastify, { type FastifyError, type FastifyInstance } from 'fastify';
 import { env } from './env.js';
 import { UnauthorizedError } from './identity.js';
-import { knowledgeEntryCount, loadKnowledge } from './knowledge.js';
+import { knowledgeEntryCount, knowledgeStats, loadKnowledge } from './knowledge.js';
 import { loadRegistry, type RegisteredProduct } from './registry.js';
 import { registerChatRoute } from './routes/chat.js';
 import { registerDemoRoutes } from './routes/demo.js';
@@ -33,8 +33,9 @@ export async function buildServer(): Promise<FastifyInstance> {
   for (const [name, entry] of app.registry) {
     app.log.info({ product: name, chatTarget: entry.squadId ? { squadId: entry.squadId } : { assistantId: entry.assistantId } }, 'vapi chat target');
   }
-  await loadKnowledge();
-  app.log.info({ knowledgeEntries: knowledgeEntryCount(), knowledgeDir: env.KNOWLEDGE_DIR }, 'knowledge corpus loaded');
+  const knowledgeReport = await loadKnowledge();
+  for (const warning of knowledgeReport.warnings) app.log.warn(`knowledge: ${warning}`);
+  app.log.info({ knowledge: knowledgeReport.stats, knowledgeDir: env.KNOWLEDGE_DIR }, 'knowledge corpus loaded');
 
   await app.register(cors, {
     origin: env.ALLOWED_ORIGINS,
@@ -57,6 +58,7 @@ export async function buildServer(): Promise<FastifyInstance> {
     products: [...app.registry.keys()],
     sessions: sessionCount(),
     knowledgeEntries: knowledgeEntryCount(),
+    knowledge: knowledgeStats(),
     vapi: env.VAPI_MOCK ? 'mock' : 'live',
     voice: Boolean(env.VAPI_PRIVATE_KEY && (env.VAPI_PUBLIC_KEY || env.VAPI_ORG_ID)),
     intercom: Boolean(env.INTERCOM_ACCESS_TOKEN),

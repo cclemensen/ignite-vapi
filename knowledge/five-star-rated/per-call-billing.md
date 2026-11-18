@@ -1,9 +1,10 @@
 ---
 source_url: "https://help.fivestarrated.com/business/per-call-billing/"
 lastmod: "2026-11-06T13:24:14+00:00"
-synced_at: "2026-11-17T21:06:11.741Z"
+synced_at: "2026-11-17T23:45:49.933Z"
 title: "Per-Call / Duration Billing"
 category: "Billing & Collections"
+brand: "Five Star Rated"
 ---
 
 # Per-Call / Duration Billing

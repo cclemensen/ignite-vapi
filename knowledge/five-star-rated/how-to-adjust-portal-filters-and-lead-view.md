@@ -1,9 +1,10 @@
 ---
 source_url: "https://help.fivestarrated.com/business/how-to-adjust-portal-filters-and-lead-view/"
 lastmod: "2026-10-22T20:57:43+00:00"
-synced_at: "2026-11-17T21:06:10.281Z"
+synced_at: "2026-11-17T23:45:48.389Z"
 title: "How to Adjust Portal Filters and Lead View"
 category: "Getting Started"
+brand: "Five Star Rated"
 ---
 
 # How to Adjust Portal Filters and Lead View

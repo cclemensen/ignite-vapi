@@ -1,7 +1,7 @@
 ---
 source_url: "https://www.bestpickreports.com/help/business/the-resurvey-process"
 lastmod: "2026-11-17"
-synced_at: "2026-11-17T23:28:48.336Z"
+synced_at: "2026-11-17T23:46:54.902Z"
 title: "The Resurvey Process"
 category: "Best Pick Reports — Business"
 brand: "Best Pick Reports"
@@ -20,7 +20,7 @@ There are two methods available:
 
 **Method 1: Email Submission**
 
-Contact the homeowner with a follow-up email to confirm satisfaction and request resubmission of satisfaction scores. Once received, forward the homeowner's email (with their permission) to your Account Manager or to [\[email protected\]](/cdn-cgi/l/email-protection#16656366667964625674736562667f757d647366796462653875797b).
+Contact the homeowner with a follow-up email to confirm satisfaction and request resubmission of satisfaction scores. Once received, forward the homeowner's email (with their permission) to your Account Manager or to [support@bestpickreports.com](mailto:support@bestpickreports.com).
 
 **Method 2: Direct Contact**
 
@@ -36,4 +36,4 @@ Best Pick Reports will make one additional attempt per resurvey request. When su
 Upon completion, the new feedback replaces the original feedback in the system.
 
 ### Additional Support
-For further questions, contact Best Pick Reports via email at [\[email protected\]](/cdn-cgi/l/email-protection#46353336362934320624233532362f252d342336293432356825292b) or by phone at (678) 274-6482.
+For further questions, contact Best Pick Reports via email at [support@bestpickreports.com](mailto:support@bestpickreports.com) or by phone at (678) 274-6482.

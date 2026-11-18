@@ -1,9 +1,10 @@
 ---
 source_url: "https://help.fivestarrated.com/business/your-five-star-rated-agreement/"
 lastmod: "2022-12-22T15:52:22+00:00"
-synced_at: "2026-11-17T21:05:56.076Z"
+synced_at: "2026-11-17T23:45:33.764Z"
 title: "Your Five Star Rated Agreement"
 category: "Getting Started"
+brand: "Five Star Rated"
 ---
 
 # Your Five Star Rated Agreement

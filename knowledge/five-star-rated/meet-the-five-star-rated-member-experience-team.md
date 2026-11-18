@@ -1,9 +1,10 @@
 ---
 source_url: "https://help.fivestarrated.com/business/meet-the-five-star-rated-member-experience-team/"
 lastmod: "2026-04-30T13:05:32+00:00"
-synced_at: "2026-11-17T21:06:08.107Z"
+synced_at: "2026-11-17T23:45:45.993Z"
 title: "Meet the Five Star Rated Customer Experience Team"
 category: "Meet the Team"
+brand: "Five Star Rated"
 ---
 
 # Meet the Five Star Rated Customer Experience Team
@@ -19,34 +20,34 @@ Director of Customer Experience
 
 Brandy Coble  
 Enterprise Account Manager  
-[\[email protected\]](/cdn-cgi/l/email-protection)  
+[bcoble@bestpickreports.com](mailto:bcoble@bestpickreports.com)  
 678-256-3430
 
 Adam Greene  
 Senior Account Manager  
-[\[email protected\]](/cdn-cgi/l/email-protection)  
+[agreene@bestpickreports.com](mailto:agreene@bestpickreports.com)  
 678-809-1460
 
 Amanda McClellan  
 Account Manager  
-[\[email protected\]](/cdn-cgi/l/email-protection)  
+[amcclellan@bestpickreports.com](mailto:amcclellan@bestpickreports.com)  
 678-904-2161
 
 Brandon Ross  
 Account Manager  
-[\[email protected\]](/cdn-cgi/l/email-protection)  
+[bross@everconnect.com](mailto:bross@everconnect.com)  
 720-669-4282
 
 Kaley Whitenton  
 Account Manager  
-[\[email protected\]](/cdn-cgi/l/email-protection)  
+[kwhitenton@everconnect.com](mailto:kwhitenton@everconnect.com)  
 330-249-3310
 
 ### Customer Support
 
 Bria Claiborne  
 Support Representative  
-[\[email protected\]](/cdn-cgi/l/email-protection)  
+[support@fivestarrated.com](mailto:support@fivestarrated.com)  
 877-902-7575
 
 ### Research and Data

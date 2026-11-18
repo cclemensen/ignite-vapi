@@ -1,9 +1,10 @@
 ---
 source_url: "https://help.fivestarrated.com/business/understanding-rising-costs-paper-and-postage/"
 lastmod: "2024-07-16T16:03:07+00:00"
-synced_at: "2026-11-17T21:05:57.482Z"
+synced_at: "2026-11-17T23:45:35.392Z"
 title: "Understanding Rising Costs: Paper and Postage"
 category: "Billing & Collections"
+brand: "Five Star Rated"
 ---
 
 # Understanding Rising Costs: Paper and Postage

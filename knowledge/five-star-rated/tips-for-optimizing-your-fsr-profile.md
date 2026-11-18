@@ -1,9 +1,10 @@
 ---
 source_url: "https://help.fivestarrated.com/business/tips-for-optimizing-your-fsr-profile/"
 lastmod: "2025-04-03T18:45:26+00:00"
-synced_at: "2026-11-17T21:06:03.000Z"
+synced_at: "2026-11-17T23:45:40.730Z"
 title: "Tips for Optimizing Your Five Star Rated Profile"
 category: "Marketing"
+brand: "Five Star Rated"
 ---
 
 # Tips for Optimizing Your Five Star Rated Profile
@@ -36,4 +37,4 @@ Consider these tips as you work with the Five Star Rated production team to fina
 
 ### Keep your profile updated 
 
-If any of the information in your profile changes at any point during the year, please let us know as promptly as possible. Communicate changes to us via the Activity Manager section of [your EverConnect portal account](https://app.everconnect.com/login) or contact your member success manager or the member experience team at any time during the year. If you request changes to your profile after the books have been assembled, the updates will be reflected online and in the next printing of the books. Email [\[email protected\]](/cdn-cgi/l/email-protection#9cefe9ececf3eee8dcfaf5eaf9efe8fdeeeefde8f9f8b2fff3f1) or call (877) 902-7575 to request profile updates.
+If any of the information in your profile changes at any point during the year, please let us know as promptly as possible. Communicate changes to us via the Activity Manager section of [your EverConnect portal account](https://app.everconnect.com/login) or contact your member success manager or the member experience team at any time during the year. If you request changes to your profile after the books have been assembled, the updates will be reflected online and in the next printing of the books. Email [support@fivestarrated.com](mailto:support@fivestarrated.com) or call (877) 902-7575 to request profile updates.

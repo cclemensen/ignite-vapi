@@ -1,9 +1,10 @@
 ---
 source_url: "https://help.fivestarrated.com/business/online-payments/"
 lastmod: "2026-11-10T20:52:08+00:00"
-synced_at: "2026-11-17T21:06:16.095Z"
+synced_at: "2026-11-17T23:45:54.080Z"
 title: "Online Payments"
 category: "Billing & Collections"
+brand: "Five Star Rated"
 ---
 
 # Online Payments

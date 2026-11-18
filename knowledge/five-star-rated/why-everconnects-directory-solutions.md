@@ -1,9 +1,10 @@
 ---
 source_url: "https://help.fivestarrated.com/business/why-everconnects-directory-solutions/"
 lastmod: "2024-10-17T18:29:10+00:00"
-synced_at: "2026-11-17T21:05:58.590Z"
+synced_at: "2026-11-17T23:45:36.193Z"
 title: "Why EverConnect Directory Listings?"
 category: "Getting Started"
+brand: "Five Star Rated"
 ---
 
 # Why EverConnect Directory Listings?
@@ -22,4 +23,4 @@ Here’s how:
 -   Homeowners look for the Five Star Rated certification as an indicator of quality.
 -   Homeowners who call through our directories are educated and ready to commit.
 
-Adding directory solutions to your lead generation strategy is a win-win. Reach out to our Member Success team at (877) 902-7575 or [\[email protected\]](/cdn-cgi/l/email-protection) to learn more.
+Adding directory solutions to your lead generation strategy is a win-win. Reach out to our Member Success team at (877) 902-7575 or [support@fivestarrated.com](mailto:support@fivestarrated.com) to learn more.

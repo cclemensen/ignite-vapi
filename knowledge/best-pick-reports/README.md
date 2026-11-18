@@ -24,7 +24,9 @@ node scripts/sync-bpr-help.mjs --dry-run
 3. Extracts Nuxt `main article.prose` → Markdown with `##` / `###` for the Gateway chunker
 4. Archives removed sitemap URLs under `_archived/`
 
-Each file includes `brand: "Best Pick Reports"` in frontmatter. The agent should prefer chunks whose `source_url` matches the customer's directory brand (BPR vs FSR) when both corpora return similar topics.
+5. Restores Cloudflare-obfuscated emails (`[email protected]`) to real `mailto:` links
+
+Retrieval metadata (`brands: [best-pick-reports]`, `domain: support`, …) comes from `_corpus.json`; see `knowledge/SCHEMA.md`. Searches only return these articles when the customer's brand is Best Pick Reports.
 
 ## If extraction breaks
 

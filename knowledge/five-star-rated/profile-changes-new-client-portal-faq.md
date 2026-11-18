@@ -1,9 +1,10 @@
 ---
 source_url: "https://help.fivestarrated.com/business/profile-changes-new-client-portal-faq/"
 lastmod: "2024-10-29T20:09:24+00:00"
-synced_at: "2026-11-17T21:06:00.068Z"
+synced_at: "2026-11-17T23:45:37.787Z"
 title: "Profile Changes and New Client Portal: Frequently Asked Questions"
 category: "Marketing"
+brand: "Five Star Rated"
 ---
 
 # Profile Changes and New Client Portal: Frequently Asked Questions

@@ -1,7 +1,7 @@
 ---
 source_url: "https://www.bestpickreports.com/help/business/form-leads"
 lastmod: "2026-11-17"
-synced_at: "2026-11-17T23:28:35.706Z"
+synced_at: "2026-11-17T23:46:45.494Z"
 title: "Form Leads"
 category: "Best Pick Reports — Business"
 brand: "Best Pick Reports"

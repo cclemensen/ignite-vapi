@@ -1,7 +1,7 @@
 ---
 source_url: "https://www.bestpickreports.com/help/business/understanding-best-pick-online-profiles"
 lastmod: "2026-11-17"
-synced_at: "2026-11-17T23:28:50.452Z"
+synced_at: "2026-11-17T23:46:56.482Z"
 title: "Understanding Best Pick Online Profiles"
 category: "Best Pick Reports — Business"
 brand: "Best Pick Reports"
@@ -66,4 +66,4 @@ Are you brand-new to Best Pick Reports? Welcome! Please access your [EverConnect
 -   Your print profile(s) and online profile(s) can be updated independently of each other, with online updates being available at any time during the year.
 
 ### Have Questions?
-We’re here to help! Reach out to your Account Manager or contact our Help Desk via email at [\[email protected\]](/cdn-cgi/l/email-protection#c9a1aca5b9adacbaa289abacbabdb9a0aaa2bbacb9a6bbbdbae7aaa6a4) or phone at 877-906-7575.
+We’re here to help! Reach out to your Account Manager or contact our Help Desk via email at [helpdesk@bestpickreports.com](mailto:helpdesk@bestpickreports.com) or phone at 877-906-7575.

@@ -1,9 +1,10 @@
 ---
 source_url: "https://help.fivestarrated.com/business/collections/"
 lastmod: "2024-12-06T19:12:36+00:00"
-synced_at: "2026-11-17T21:06:02.313Z"
+synced_at: "2026-11-17T23:45:39.978Z"
 title: "Collections"
 category: "Billing & Collections"
+brand: "Five Star Rated"
 ---
 
 # Collections
@@ -20,4 +21,4 @@ To avoid potential miscommunication, it’s important to keep your invoice conta
 
 ### Additional Questions
 
-Please let us know if you have any additional questions. Send us an email at [\[email protected\]](/cdn-cgi/l/email-protection#81f2f4f1f1eef3f5c1e7e8f7e4f2f5e0f3f3e0f5e4e5afe2eeec "Email support@fivestarrated.com") or call us directly at (877) 902-7575.
+Please let us know if you have any additional questions. Send us an email at [support@fivestarrated.com](mailto:support@fivestarrated.com "Email support@fivestarrated.com") or call us directly at (877) 902-7575.

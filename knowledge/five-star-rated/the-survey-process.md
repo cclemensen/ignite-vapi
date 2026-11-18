@@ -1,9 +1,10 @@
 ---
 source_url: "https://help.fivestarrated.com/business/the-survey-process/"
 lastmod: "2026-11-10T20:27:07+00:00"
-synced_at: "2026-11-17T21:06:14.727Z"
+synced_at: "2026-11-17T23:45:52.798Z"
 title: "The Survey Process"
 category: "Getting Started"
+brand: "Five Star Rated"
 ---
 
 # The Survey Process
@@ -26,4 +27,4 @@ Learn more about [our phone survey process](https://help.fivestarrated.com/busi
 
 ### Additional Questions
 
-Please let us know if you have any additional questions. Send us an email at [\[email protected\]](/cdn-cgi/l/email-protection#becdcbceced1cccafed8d7c8dbcdcadfccccdfcadbda90ddd1d3) or call us directly at (877) 902-7575.
+Please let us know if you have any additional questions. Send us an email at [support@fivestarrated.com](mailto:support@fivestarrated.com) or call us directly at (877) 902-7575.

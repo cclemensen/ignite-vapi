@@ -1,9 +1,10 @@
 ---
 source_url: "https://help.fivestarrated.com/business/everconnect-campaigns/"
 lastmod: "2026-11-10T20:15:57+00:00"
-synced_at: "2026-11-17T21:06:12.429Z"
+synced_at: "2026-11-17T23:45:50.430Z"
 title: "EverConnect Campaigns"
 category: "Getting Started"
+brand: "Five Star Rated"
 ---
 
 # EverConnect Campaigns

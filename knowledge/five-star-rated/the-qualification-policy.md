@@ -1,9 +1,10 @@
 ---
 source_url: "https://help.fivestarrated.com/business/the-qualification-policy/"
 lastmod: "2026-11-10T20:21:19+00:00"
-synced_at: "2026-11-17T21:06:13.988Z"
+synced_at: "2026-11-17T23:45:52.030Z"
 title: "The Qualification Policy"
 category: "Getting Started"
+brand: "Five Star Rated"
 ---
 
 # The Qualification Policy

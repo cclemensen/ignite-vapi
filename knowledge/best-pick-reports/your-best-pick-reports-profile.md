@@ -1,7 +1,7 @@
 ---
 source_url: "https://www.bestpickreports.com/help/business/your-best-pick-reports-profile"
 lastmod: "2026-11-17"
-synced_at: "2026-11-17T23:28:54.098Z"
+synced_at: "2026-11-17T23:46:59.091Z"
 title: "Your Best Pick Reports Profile"
 category: "Best Pick Reports — Business"
 brand: "Best Pick Reports"
@@ -69,4 +69,4 @@ Are you brand-new to Best Pick Reports? Welcome! Please access your [EverConnect
 Featured reviews on web profiles are chosen using an algorithm that finds the strongest positive reviews from recent surveys.
 
 ### Have Questions?
-We’re here to help! Reach out to your Account Manager or contact our Help Desk via email at [\[email protected\]](/cdn-cgi/l/email-protection#b4dcd1d8c4d0d1c7dff4d6d1c7c0c4ddd7dfc6d1c4dbc6c0c79ad7dbd9) or phone at 877-906-7575.
+We’re here to help! Reach out to your Account Manager or contact our Help Desk via email at [helpdesk@bestpickreports.com](mailto:helpdesk@bestpickreports.com) or phone at 877-906-7575.

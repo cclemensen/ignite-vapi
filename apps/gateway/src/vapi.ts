@@ -1,6 +1,6 @@
 import { env } from './env.js';
 import { fetchRallioAccount } from './adapters/rallio.js';
-import { searchKnowledge } from './knowledge.js';
+import { resolveKnowledgeBrands, searchKnowledge } from './knowledge.js';
 
 export type VapiChatRole = 'system' | 'user' | 'assistant';
 
@@ -264,7 +264,8 @@ function formatHarvestReply(vars: Record<string, string>): string {
 
 /** Turn a knowledge chunk into a concise mock reply the widget can stream. */
 function formatKnowledgeReply(query: string): string {
-  const { chunks } = searchKnowledge(query, 2);
+  const { brands, source } = resolveKnowledgeBrands({ query });
+  const { chunks } = searchKnowledge(query, { topK: 2, brands, brandSource: source });
   if (chunks.length === 0) {
     return "I couldn't find a matching entry in the onboarding knowledge base for that. I can connect you with a teammate if you'd like.";
   }

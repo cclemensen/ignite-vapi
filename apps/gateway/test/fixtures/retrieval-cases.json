@@ -1,0 +1,33 @@
+{
+  "description": "Retrieval quality cases. `expect` is a chunk-id prefix (file slug, or a full chunk id). `brand` null means unknown. Golden questions from knowledge/GOLDEN_QUESTIONS.md are marked golden.",
+  "cases": [
+    { "brand": "five-star-rated", "query": "How do I submit a lead dispute?", "expect": "five-star-rated-how-to-submit-a-lead-dispute", "golden": true },
+    { "brand": "five-star-rated", "query": "What is qualitative billing?", "expect": "five-star-rated-qualitative-billing", "golden": true },
+    { "brand": "five-star-rated", "query": "What is the qualification policy?", "expect": "five-star-rated-the-qualification-policy", "golden": true },
+    { "brand": "five-star-rated", "query": "How do I set up automatic payments?", "expect": "five-star-rated-setting-up-automatic-payments" },
+    { "brand": "five-star-rated", "query": "How do I update the credit card on file?", "expect": "five-star-rated-updating-payment-information" },
+    { "brand": "five-star-rated", "query": "How does the answering service work?", "expect": "five-star-rated-answering-service" },
+    { "brand": "five-star-rated", "query": "How are phone surveys conducted?", "expect": "five-star-rated-phone-surveying" },
+    { "brand": "five-star-rated", "query": "What are the profile rules and regulations?", "expect": "five-star-rated-profile-rules-regulations" },
+    { "brand": "five-star-rated", "query": "How do I contact support?", "expect": "five-star-rated-get-support" },
+    { "brand": "five-star-rated", "query": "Why are paper and postage costs going up?", "expect": "five-star-rated-understanding-rising-costs-paper-and-postage" },
+    { "brand": "five-star-rated", "query": "What happens when an invoice goes to collections?", "expect": "five-star-rated-collections" },
+    { "brand": "five-star-rated", "query": "How do I filter leads in the portal?", "expect": "five-star-rated-how-to-adjust-portal-filters-and-lead-view" },
+    { "brand": "best-pick-reports", "query": "How do I submit a lead dispute?", "expect": "best-pick-reports-how-to-submit-a-lead-dispute", "golden": true },
+    { "brand": "best-pick-reports", "query": "How do I change my company service areas?", "expect": "best-pick-reports-company-service-areas", "golden": true },
+    { "brand": "best-pick-reports", "query": "What is the qualification policy?", "expect": "best-pick-reports-the-qualification-policy", "golden": true },
+    { "brand": "best-pick-reports", "query": "How are company scores calculated?", "expect": "best-pick-reports-how-company-scores-are-calculated" },
+    { "brand": "best-pick-reports", "query": "Can a survey review be removed?", "expect": "best-pick-reports-survey-review-removal" },
+    { "brand": "best-pick-reports", "query": "What is the resurvey process?", "expect": "best-pick-reports-the-resurvey-process" },
+    { "brand": "best-pick-reports", "query": "How do form leads work?", "expect": "best-pick-reports-form-leads" },
+    { "brand": "best-pick-reports", "query": "How does email surveying work?", "expect": "best-pick-reports-email-surveying" },
+    { "brand": "best-pick-reports", "query": "How do I read my invoice?", "expect": "best-pick-reports-invoicing" },
+    { "brand": "best-pick-reports", "query": "Can I contribute to the Best Pick Reports blog?", "expect": "best-pick-reports-best-pick-reports-blog" },
+    { "brand": "five-star-rated", "query": "How do I submit a Five Star Rated lead dispute?", "expect": "five-star-rated-how-to-submit-a-lead-dispute" },
+    { "brand": "best-pick-reports", "query": "What is the Best Pick Reports qualitative billing model?", "expect": "best-pick-reports-qualitative-billing" },
+    { "brand": null, "domain": "onboarding", "query": "Where do I find my Google Ads customer ID?", "expect": "onboarding-data-elements-google-ads-customer-id-cid" },
+    { "brand": null, "domain": "onboarding", "query": "How do I give you GA4 access?", "expect": "onboarding-data-elements-ga4-access" },
+    { "brand": null, "domain": "onboarding", "query": "Which email addresses should get lead notifications?", "expect": "onboarding-data-elements-lead-notification-email-addresses" },
+    { "brand": null, "domain": "onboarding", "query": "Why do you need our hours of operation?", "expect": "onboarding-data-elements-hours-of-operation" }
+  ]
+}

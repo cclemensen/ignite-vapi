@@ -1,7 +1,7 @@
 ---
 source_url: "https://www.bestpickreports.com/help/business/the-survey-process"
 lastmod: "2026-11-17"
-synced_at: "2026-11-17T23:28:49.158Z"
+synced_at: "2026-11-17T23:46:55.477Z"
 title: "The Survey Process"
 category: "Best Pick Reports — Business"
 brand: "Best Pick Reports"
@@ -23,4 +23,4 @@ Customer surveys help you recognize your company's strengths and weaknesses whil
 When your company doesn't meet the Google review qualification thresholds, Best Pick Reports will survey your customers. On your behalf, we reach out to your customers via email (preferred) and/or phone. The Help Center provides detailed information about both the email and phone surveying methods available.
 
 ### Getting Support
-For additional questions, contact Best Pick Reports via email at [\[email protected\]](/cdn-cgi/l/email-protection#bac9cfcacad5c8cefad8dfc9cecad3d9d1c8dfcad5c8cec994d9d5d7) or by phone at (877) 906-7575.
+For additional questions, contact Best Pick Reports via email at [support@bestpickreports.com](mailto:support@bestpickreports.com) or by phone at (877) 906-7575.

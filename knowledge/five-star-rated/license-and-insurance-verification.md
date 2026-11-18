@@ -1,9 +1,10 @@
 ---
 source_url: "https://help.fivestarrated.com/business/license-and-insurance-verification/"
 lastmod: "2026-06-17T18:43:40+00:00"
-synced_at: "2026-11-17T21:06:09.502Z"
+synced_at: "2026-11-17T23:45:47.609Z"
 title: "License and Insurance Verification"
 category: "Getting Started"
+brand: "Five Star Rated"
 ---
 
 # License and Insurance Verification

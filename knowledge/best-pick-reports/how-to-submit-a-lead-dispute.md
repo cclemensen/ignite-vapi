@@ -1,7 +1,7 @@
 ---
 source_url: "https://www.bestpickreports.com/help/business/how-to-submit-a-lead-dispute"
 lastmod: "2026-11-17"
-synced_at: "2026-11-17T23:28:38.615Z"
+synced_at: "2026-11-17T23:46:47.547Z"
 title: "How To Submit a Lead Dispute"
 category: "EverConnect Portal"
 brand: "Best Pick Reports"

@@ -1,9 +1,10 @@
 ---
 source_url: "https://help.fivestarrated.com/business/five-star-rated/"
 lastmod: "2026-11-10T20:18:47+00:00"
-synced_at: "2026-11-17T21:06:13.188Z"
+synced_at: "2026-11-17T23:45:51.219Z"
 title: "Five Star Rated"
 category: "Getting Started"
+brand: "Five Star Rated"
 ---
 
 # Five Star Rated
@@ -43,4 +44,4 @@ Once your company qualifies for the Five Star Rated program, we invite you to pr
 
 All Five Star Rated companies work with our in-house Customer Experience team and Editorial department to create a company profile that will appear in print and on our website.
 
-If your company’s contact information, service area, or field of work changes, please notify our [Customer Experience team via email](/cdn-cgi/l/email-protection#6d1e181d1d021f192d0b041b081e190c1f1f0c190809430e0200) as soon as possible so that your company’s profile can be updated across our platforms. You can also contact Customer Experience via phone at 877-902-7575.
+If your company’s contact information, service area, or field of work changes, please notify our [Customer Experience team via email](mailto:support@fivestarrated.com) as soon as possible so that your company’s profile can be updated across our platforms. You can also contact Customer Experience via phone at 877-902-7575.

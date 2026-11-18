@@ -1,9 +1,10 @@
 ---
 source_url: "https://help.fivestarrated.com/business/how-to-submit-a-lead-dispute/"
 lastmod: "2025-12-17T21:56:49+00:00"
-synced_at: "2026-11-17T21:06:07.389Z"
+synced_at: "2026-11-17T23:45:45.229Z"
 title: "How To Submit a Lead Dispute"
 category: "Billing & Collections"
+brand: "Five Star Rated"
 ---
 
 # How To Submit a Lead Dispute

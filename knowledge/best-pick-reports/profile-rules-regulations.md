@@ -1,7 +1,7 @@
 ---
 source_url: "https://www.bestpickreports.com/help/business/profile-rules-regulations"
 lastmod: "2026-11-17"
-synced_at: "2026-11-17T23:28:44.881Z"
+synced_at: "2026-11-17T23:46:52.288Z"
 title: "Profile Rules & Regulations"
 category: "Best Pick Reports — Business"
 brand: "Best Pick Reports"
@@ -40,4 +40,4 @@ Renewing members should promptly notify Best Pick Reports of profile changes, es
 New companies or those entering new categories receive profiles based on existing information, Activity Manager submissions, or website content. After review, companies can make two revision rounds. Submissions should be thorough and clear initially.
 
 ### Questions
-Questions can be directed to the support team at [\[email protected\]](/cdn-cgi/l/email-protection#10636560607f626450727563646079737b6275607f6264633e737f7d) or (877) 903-7575.
+Questions can be directed to the support team at [support@bestpickreports.com](mailto:support@bestpickreports.com) or (877) 903-7575.

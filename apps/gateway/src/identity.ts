@@ -31,6 +31,11 @@ const firstString = (payload: JWTPayload, keys: string[]): string | undefined =>
   return undefined;
 };
 
+const stringList = (value: unknown): string[] => {
+  const items = Array.isArray(value) ? value : typeof value === 'string' ? value.split(',') : [];
+  return items.filter((v): v is string => typeof v === 'string').map((v) => v.trim()).filter(Boolean);
+};
+
 /**
  * The trust boundary: identity always comes from the host app's verified session
  * token. Nothing downstream — prompt, model, or tool argument — can widen it.
@@ -65,6 +70,8 @@ export async function verifyHostToken(authorizationHeader: string | undefined): 
   if (role) identity.role = role;
   if (email) identity.email = email;
   if (name) identity.name = name;
+  const brands = stringList(payload['brands'] ?? payload['brand']);
+  if (brands.length > 0) identity.brands = brands;
 
   return identity;
 }

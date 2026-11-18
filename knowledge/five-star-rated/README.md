@@ -23,8 +23,9 @@ node scripts/sync-fsr-help.mjs --dry-run
 2. Fetches only URLs whose `lastmod` is newer than [`.sync-manifest.json`](./.sync-manifest.json) (or missing local files)
 3. Extracts WordPress `article .entry-content` → Markdown with `##` / `###` headings for the Gateway chunker
 4. Archives removed sitemap URLs under `_archived/`
+5. Restores Cloudflare-obfuscated emails (`[email protected]`) to real `mailto:` links
 
-After you commit and deploy, the Gateway loads these files at boot (`search_knowledge`).
+After you commit and deploy, the Gateway loads these files at boot (`search_knowledge`). Retrieval metadata (`brands: [five-star-rated]`, `domain: support`, …) comes from `_corpus.json`; see `knowledge/SCHEMA.md`. Searches only return these articles when the customer's brand is Five Star Rated.
 
 ## Known gaps
 

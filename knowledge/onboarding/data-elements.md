@@ -7,7 +7,7 @@
 - Prefer walking the user to where the value lives over doing it for them (the agent is answer-only).
 - For access items, **granting access to a named email is preferred over sharing passwords** — never ask a user for a password.
 - Platform menus change. The click-paths below reflect the current UIs as of **August 2026**. If what the user sees doesn't match, say so plainly and offer to connect them with the onboarding team rather than guessing.
-- Where an official page exists, an entry has a **Reference** line: a direct **Access** URL (where the item lives / to log in) and, where available, an official **How-to** link. Verification status (Aug 2026): the **Google Ads, GA4, GTM, Search Console, and Local Services** steps and how-to links were checked against live Google support docs. The **Meta** and **Microsoft Ads** steps are written from product knowledge with stable portal links — their help centers are client-rendered and can't be machine-verified, so have a human confirm those two against the live UI before this goes client-facing. Client-provided items (name, goals, contacts, locations, lead routing) have no external reference — the client simply supplies them.
+- Where an official page exists, an entry has a **Reference** line: a direct **Access** URL (where the item lives / to log in) and, where available, an official **How-to** link. Verification status (Aug 2026): the **Google Ads, GA4, GTM, Search Console, and Local Services** steps and how-to links were checked against live Google support docs. **Meta** and **Microsoft Ads** instructions live in `pending-verification.md` (`review_status: draft`) until a human confirms them against the live UI. Client-provided items (name, goals, contacts, locations, lead routing) have no external reference — the client simply supplies them.
 
 **Legend.** Each entry ends with: *Provided by* (Agency or Client) · *Source* · *Stored in* (Salesforce or Monday).
 
@@ -92,19 +92,7 @@
 - **Reference:** Access — https://ads.google.com · How-to (official) — https://support.google.com/google-ads/answer/1704344
 - *Provided by Client · Source: Client Input · Stored in Salesforce*
 
-### Meta Business Manager + Ad Account IDs
-- **What:** Two IDs — your **Meta Business Manager (Portfolio) ID** and your **Ad Account ID** for Facebook/Instagram ads. Both are numbers.
-- **Why:** To connect to your business, run and optimize Meta ads, and share assets like Pages and pixels.
-- **Where:** Go to **business.facebook.com → Business settings** (the gear; in Meta Business Suite this is your **business portfolio** settings). The **Business (portfolio) ID** is under **Business info**. The **Ad Account ID** is under **Accounts → Ad accounts**, shown beside the account name. Easiest path: in Ad Accounts, click **Assign Partner**, choose "give a partner access," and enter the Business ID we provide — then you don't have to hunt down every number.
-- **Reference:** Access — https://business.facebook.com/settings · Help — https://www.facebook.com/business/help
-- *Provided by Client · Source: Client Input · Stored in Salesforce*
 
-### Microsoft Ads Account Number(s)
-- **What:** The account number(s) for your Microsoft Advertising (Bing) account.
-- **Why:** To access and manage your search ads across the Microsoft/Bing network.
-- **Where:** Sign in at **ads.microsoft.com**. The **Account number** appears under **Settings → Account settings**, and next to the account name in the account picker. Alternatively, invite the email we provide as a user under **Settings → Account access**.
-- **Reference:** Access — https://ads.microsoft.com · Help — https://help.ads.microsoft.com
-- *Provided by Client · Source: Client Input · Stored in Salesforce*
 
 ### Local Services Ads (LSA) ID — if applicable
 - **What:** The account/customer ID for your Google **Local Services Ads** (the "Google Screened / Guaranteed" lead ads at the very top of search). Only relevant if you run LSAs.

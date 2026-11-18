@@ -17,12 +17,22 @@ const SUGGESTIONS = [
   { label: 'Open a ticket', message: 'I need to open a support ticket for an issue on my account.' },
 ] as const;
 
-function supportDemoContext(user: { id: string; role: string }): PageContext {
+/** Stands in for the brand a real host app would know from the signed-in account. */
+const DEMO_BRANDS = [
+  { id: 'five-star-rated', label: 'Five Star Rated' },
+  { id: 'best-pick-reports', label: 'Best Pick Reports' },
+  { id: '', label: 'Unknown (agent asks)' },
+] as const;
+
+type DemoBrand = (typeof DEMO_BRANDS)[number]['id'];
+
+function supportDemoContext(user: { id: string; role: string }, brand: DemoBrand): PageContext {
   return {
     product: 'onboarding',
     module: 'support-demo',
     page: { route: '/support', title: 'Rallio customer support' },
     user: { id: user.id, role: user.role, locale: 'en-US' },
+    ...(brand ? { state: { brand } } : {}),
     pageContent: [
       '# Rallio customer support',
       '',
@@ -82,7 +92,8 @@ export function AgentOnlyDemo({ user }: AgentOnlyDemoProps) {
 }
 
 function AgentOnlyDemoReady({ user, voiceEnabled }: { user: { id: string; role: string }; voiceEnabled: boolean }) {
-  const context = useMemo(() => supportDemoContext(user), [user]);
+  const [brand, setBrand] = useState<DemoBrand>('five-star-rated');
+  const context = useMemo(() => supportDemoContext(user, brand), [user, brand]);
 
   const agent = useCreateAgent({
     gatewayUrl,
@@ -119,6 +130,16 @@ function AgentOnlyDemoReady({ user, voiceEnabled }: { user: { id: string; role: 
 
         <main className="rallio-layout">
           <section className="rallio-intro" aria-label="Sample prompts">
+            <label className="rallio-brand-picker">
+              <span>Customer brand</span>
+              <select value={brand} onChange={(e) => setBrand(e.target.value as DemoBrand)}>
+                {DEMO_BRANDS.map(({ id, label }) => (
+                  <option key={id || 'unknown'} value={id}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
             <p className="rallio-intro-hint">Sample prompts — click to send into chat.</p>
             <div className="agent-demo-chips" role="group" aria-label="Try an example">
               {SUGGESTIONS.map(({ label, message }) => (

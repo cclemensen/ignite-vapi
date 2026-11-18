@@ -1,7 +1,7 @@
 ---
 source_url: "https://www.bestpickreports.com/help/business/how-to-adjust-portal-filters-and-lead-view"
 lastmod: "2026-11-17"
-synced_at: "2026-11-17T23:28:37.838Z"
+synced_at: "2026-11-17T23:46:47.050Z"
 title: "How to Adjust Portal Filters and Lead View"
 category: "EverConnect Portal"
 brand: "Best Pick Reports"

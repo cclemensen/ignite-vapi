@@ -1,9 +1,10 @@
 ---
 source_url: "https://help.fivestarrated.com/business/phone-surveying/"
 lastmod: "2026-11-10T20:28:08+00:00"
-synced_at: "2026-11-17T21:06:15.409Z"
+synced_at: "2026-11-17T23:45:53.311Z"
 title: "Phone Surveying"
 category: "Getting Started"
+brand: "Five Star Rated"
 ---
 
 # Phone Surveying
@@ -26,4 +27,4 @@ Our call center team will call each customer on your list and ask them about the
 
 ### Questions? 
 
-Let us know! Send us an email at [\[email protected\]](/cdn-cgi/l/email-protection#f98a8c8989968b8db99f908f9c8a8d988b8b988d9c9dd79a9694) or call us directly at (877) 902-7575.
+Let us know! Send us an email at [support@fivestarrated.com](mailto:support@fivestarrated.com) or call us directly at (877) 902-7575.

@@ -1,9 +1,10 @@
 ---
 source_url: "https://help.fivestarrated.com/business/your-five-star-rated-profile/"
 lastmod: "2025-04-15T19:49:24+00:00"
-synced_at: "2026-11-17T21:06:05.293Z"
+synced_at: "2026-11-17T23:45:42.885Z"
 title: "Your Five Star Rated Profile"
 category: "Marketing"
+brand: "Five Star Rated"
 ---
 
 # Your Five Star Rated Profile
@@ -78,4 +79,4 @@ All current Five Star Rated companies have a company listing on fivestarrated.co
 
 ### Updating Profile Information
 
-As your company grows and changes, remember to keep your Five Star Rated profile up to date. If you need to update the information in your online profile, please do so in the Activity Manager section of [your EverConnect portal account](https://app.everconnect.com/login). Also feel free to contact our Customer Experience team via email at [\[email protected\]](/cdn-cgi/l/email-protection#a4d7d1d4d4cbd6d0e4c2cdd2c1d7d0c5d6d6c5d0c1c08ac7cbc9), or call us directly at (877) 902-7575.
+As your company grows and changes, remember to keep your Five Star Rated profile up to date. If you need to update the information in your online profile, please do so in the Activity Manager section of [your EverConnect portal account](https://app.everconnect.com/login). Also feel free to contact our Customer Experience team via email at [support@fivestarrated.com](mailto:support@fivestarrated.com), or call us directly at (877) 902-7575.

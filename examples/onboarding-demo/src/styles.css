@@ -136,6 +136,25 @@ body {
     top: 12px;
   }
 }
+.rallio-brand-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.85);
+}
+.rallio-brand-picker select {
+  font: inherit;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+.rallio-brand-picker option {
+  color: #111;
+}
+
 .rallio-intro-hint {
   margin: 0 0 4px;
   font-size: 13px;

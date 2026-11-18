@@ -1,9 +1,10 @@
 ---
 source_url: "https://help.fivestarrated.com/business/profile-rules-regulations/"
 lastmod: "2025-04-03T19:03:17+00:00"
-synced_at: "2026-11-17T21:06:03.722Z"
+synced_at: "2026-11-17T23:45:41.227Z"
 title: "Profile Rules & Regulations"
 category: "Marketing"
+brand: "Five Star Rated"
 ---
 
 # Profile Rules & Regulations
@@ -70,4 +71,4 @@ Please submit any revisions as promptly as possible. You can make up to two roun
 
 ### Additional Questions
 
-Please let us know if you have any additional questions. Send us an email at [\[email protected\]](/cdn-cgi/l/email-protection#7e0d0b0e0e110c0a3e1817081b0d0a1f0c0c1f0a1b1a501d1113 "Email support@fivestarrated.com") or call us directly at (877) 902-7575.
+Please let us know if you have any additional questions. Send us an email at [support@fivestarrated.com](mailto:support@fivestarrated.com "Email support@fivestarrated.com") or call us directly at (877) 902-7575.

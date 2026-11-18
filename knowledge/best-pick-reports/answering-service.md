@@ -1,7 +1,7 @@
 ---
 source_url: "https://www.bestpickreports.com/help/business/answering-service"
 lastmod: "2026-11-17"
-synced_at: "2026-11-17T23:28:28.189Z"
+synced_at: "2026-11-17T23:46:40.206Z"
 title: "Answering Service"
 category: "Best Pick Reports — Business"
 brand: "Best Pick Reports"
@@ -39,7 +39,7 @@ Calls received outside of our call center hours can be routed back to your own v
 You can also request that our team picks up calls on a modified schedule, such as between 5:00 pm - 9:30 pm after your business is closed for the day.
 
 ### Signing Up
-If you’re interested in signing up for Answering Service, please reach out to your Account Manager or contact [\[email protected\]](/cdn-cgi/l/email-protection#76050306061904023614130502061f151d041306190402055815191b). You will receive an intake form to gather your preferences and any specific questions you'd like us to ask your callers.
+If you’re interested in signing up for Answering Service, please reach out to your Account Manager or contact [support@bestpickreports.com](mailto:support@bestpickreports.com). You will receive an intake form to gather your preferences and any specific questions you'd like us to ask your callers.
 
 Our standard form will collect a caller’s name, phone number, email address, and project details, but you can also add your own custom questions, such as whether the project request is for a repair or installation.
 
@@ -88,4 +88,4 @@ $200
 $950
 
 ### Additional Questions
-For questions or to get started, contact [\[email protected\]](/cdn-cgi/l/email-protection#e794929797889593a785829493978e848c95829788959394c984888a) or call (877) 906-7575.
+For questions or to get started, contact [support@bestpickreports.com](mailto:support@bestpickreports.com) or call (877) 906-7575.

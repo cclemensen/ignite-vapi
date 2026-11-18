@@ -1,7 +1,8 @@
 import { SESSION_VARIABLE_KEY, escalateToHumanArgsSchema, getClientPerformanceArgsSchema, getContextArgsSchema, searchKnowledgeArgsSchema } from '@ignite/agent-contract';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { canRetrieveOperational, isOnboardingAssistant } from '../env.js';
 import { verifyToolSecret } from '../identity.js';
-import { searchKnowledge } from '../knowledge.js';
+import { hostBrandValues, resolveKnowledgeBrands, searchKnowledge } from '../knowledge.js';
 import { getPerformance } from '../adapters/clientData.js';
 import { findSessionByCallId, findSessionByChatId, getSessionById, type Session } from '../sessions.js';
 import { runEscalateToHuman, runGetContext, runQueryRallioAccount } from '../tools.js';
@@ -14,11 +15,25 @@ interface VapiToolEnvelope {
   message?: {
     type?: string;
     toolCallList?: Array<{ id?: string; name?: string; arguments?: unknown; function?: { name?: string; arguments?: unknown } }>;
-    chat?: { id?: string; sessionId?: string; previousChatId?: string; assistantOverrides?: { variableValues?: Record<string, unknown> } };
-    call?: { id?: string; assistantOverrides?: { variableValues?: Record<string, unknown> } };
+    assistant?: { id?: string; name?: string };
+    chat?: { id?: string; sessionId?: string; previousChatId?: string; assistantId?: string; assistantOverrides?: { variableValues?: Record<string, unknown> } };
+    call?: { id?: string; assistantId?: string; assistantOverrides?: { variableValues?: Record<string, unknown> } };
   };
   sessionId?: string;
   arguments?: Record<string, unknown>;
+}
+
+/** Calling assistant id from the Vapi envelope — used for knowledge access control. */
+function callingAssistantId(body: VapiToolEnvelope): string | undefined {
+  const candidates = [
+    body.message?.assistant?.id,
+    body.message?.call?.assistantId,
+    body.message?.chat?.assistantId,
+  ];
+  for (const value of candidates) {
+    if (typeof value === 'string' && value.trim()) return value.trim();
+  }
+  return undefined;
 }
 
 /**
@@ -170,6 +185,9 @@ export async function registerToolRoutes(app: FastifyInstance): Promise<void> {
     verifyToolSecret(presentedToolSecret(request));
 
     const body = request.body as VapiToolEnvelope;
+    // Optional: knowledge search works without a session, but then only the
+    // tool argument or query text can supply a brand.
+    const session = resolveSession(body);
     const results = parseToolCalls(body).map((call) => {
       const args = searchKnowledgeArgsSchema.safeParse(call.args);
       const query = args.success ? args.data.query : typeof call.args.query === 'string' ? call.args.query : '';
@@ -177,8 +195,56 @@ export async function registerToolRoutes(app: FastifyInstance): Promise<void> {
         return { toolCallId: call.toolCallId, error: 'Missing required argument: query' };
       }
 
-      const data = searchKnowledge(query, args.success ? args.data.topK : undefined);
-      request.log.info({ query, matches: data.chunks.length }, 'search_knowledge');
+      const assistantId = callingAssistantId(body);
+      const { brands, source } = resolveKnowledgeBrands({
+        verified: session?.identity.brands,
+        host: hostBrandValues(session?.lastContext?.state),
+        argument: args.success ? args.data.brand : undefined,
+        query,
+      });
+
+      // Domain: support by default. Onboarding Specialist assistants default to
+      // onboarding; any caller may still pass domain explicitly.
+      const requestedDomain = args.success ? args.data.domain : undefined;
+      const domain = requestedDomain ?? (isOnboardingAssistant(assistantId) ? 'onboarding' : 'support');
+
+      // Operational knowledge requires an allowlisted assistant — the tool
+      // argument alone never grants access.
+      const requestedType = args.success ? args.data.knowledge_type : undefined;
+      const operationalDenied = requestedType === 'operational' && !canRetrieveOperational(assistantId);
+      if (operationalDenied) {
+        request.log.warn({ assistantId, query }, 'search_knowledge operational access denied');
+        return {
+          toolCallId: call.toolCallId,
+          result: JSON.stringify({
+            chunks: [],
+            brandContext: { brands, source },
+            operationalAccessDenied: true,
+          }),
+        };
+      }
+
+      const data = searchKnowledge(query, {
+        brands,
+        brandSource: source,
+        domain,
+        ...(args.success && args.data.topK ? { topK: args.data.topK } : {}),
+        ...(requestedType ? { knowledgeType: requestedType } : {}),
+      });
+      request.log.info(
+        {
+          sessionId: session?.id,
+          assistantId,
+          query,
+          domain,
+          knowledgeType: requestedType ?? 'customer',
+          matches: data.chunks.length,
+          brands,
+          brandSource: source,
+          brandClarificationRequired: data.brandClarificationRequired ?? false,
+        },
+        'search_knowledge',
+      );
       return { toolCallId: call.toolCallId, result: JSON.stringify(data) };
     });
 

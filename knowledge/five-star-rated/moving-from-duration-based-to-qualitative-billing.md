@@ -1,9 +1,10 @@
 ---
 source_url: "https://help.fivestarrated.com/business/moving-from-duration-based-to-qualitative-billing/"
 lastmod: "2025-09-05T16:20:44+00:00"
-synced_at: "2026-11-17T21:06:06.701Z"
+synced_at: "2026-11-17T23:45:44.460Z"
 title: "Moving from Duration-Based to Qualitative Billing"
 category: "Billing & Collections"
+brand: "Five Star Rated"
 ---
 
 # Moving from Duration-Based to Qualitative Billing
