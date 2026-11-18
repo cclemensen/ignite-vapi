@@ -17,7 +17,8 @@
     "test": "pnpm --filter @ignite/agent-contract build && pnpm --filter @ignite/agent-gateway test && node --test scripts/test/*.test.mjs",
     "sync:fsr-help": "node scripts/sync-fsr-help.mjs",
     "sync:bpr-help": "node scripts/sync-bpr-help.mjs",
-    "sync:knowledge": "node scripts/sync-fsr-help.mjs && node scripts/sync-bpr-help.mjs",
+    "sync:rallio-help": "node scripts/sync-rallio-help.mjs",
+    "sync:knowledge": "node scripts/sync-fsr-help.mjs && node scripts/sync-bpr-help.mjs && node scripts/sync-rallio-help.mjs",
     "clean": "pnpm -r exec rm -rf dist .tsbuildinfo node_modules/.cache"
   },
   "devDependencies": {

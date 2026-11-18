@@ -34,15 +34,22 @@ jobs:
       - name: Sync Best Pick Reports business articles
         run: pnpm sync:bpr-help
 
+      - name: Sync Rallio Help Center articles
+        env:
+          # Articles read only — do not pass INTERCOM_ACCESS_TOKEN (POC handoff) here.
+          INTERCOM_ARTICLES_TOKEN: ${{ secrets.INTERCOM_ARTICLES_TOKEN }}
+        run: pnpm sync:rallio-help
+
       - name: Create PR if corpus changed
         uses: peter-evans/create-pull-request@v7
         with:
-          commit-message: 'chore(knowledge): sync FSR and BPR business help'
-          title: 'chore(knowledge): sync FSR and BPR business help'
+          commit-message: 'chore(knowledge): sync FSR, BPR, and Rallio help'
+          title: 'chore(knowledge): sync FSR, BPR, and Rallio help'
           body: |
             Automated sync from:
             - [Five Star Rated business help](https://help.fivestarrated.com/business/)
             - [Best Pick Reports business help](https://www.bestpickreports.com/help)
+            - [Rallio Help Center](https://intercom.help/ralliohelpcenter/en/)
 
             Merge to update the Render Gateway corpus on deploy.
           branch: chore/help-sync

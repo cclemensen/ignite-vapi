@@ -226,10 +226,19 @@ function tokenize(text: string): string[] {
  * Keyword ranker for the markdown corpus. Matching is whole-token only (no
  * substring hits like "model" inside "remodeling"). Swap this function for an
  * embedding-based ranker later without touching callers.
+ *
+ * When `preferBrandSpecific` is set (known customer brand), brand-tagged chunks
+ * outrank universal `[all]` ties so platform help does not crowd out directory KB.
  */
-function rankChunks(query: string, items: IndexedChunk[], topK: number): IndexedChunk[] {
+function rankChunks(
+  query: string,
+  items: IndexedChunk[],
+  topK: number,
+  options: { preferBrandSpecific?: boolean } = {},
+): IndexedChunk[] {
   const terms = tokenize(query);
   if (terms.length === 0) return [];
+  const preferBrandSpecific = Boolean(options.preferBrandSpecific);
 
   return items
     .map((item) => {
@@ -246,10 +255,20 @@ function rankChunks(query: string, items: IndexedChunk[], topK: number): Indexed
         if (categoryTokens.has(term)) score += 2;
         if (bodyTokens.has(term)) score += 1;
       }
+      // Only boost chunks that already matched — do not invent hits for unrelated brand docs.
+      if (score > 0 && preferBrandSpecific && !isUniversal(item)) score += 2;
       return { item, score };
     })
     .filter(({ score }) => score > 0)
-    .sort((a, b) => b.score - a.score || a.item.chunk.title.localeCompare(b.item.chunk.title))
+    .sort((a, b) => {
+      if (b.score !== a.score) return b.score - a.score;
+      if (preferBrandSpecific) {
+        const aAll = Number(isUniversal(a.item));
+        const bAll = Number(isUniversal(b.item));
+        if (aAll !== bAll) return aAll - bAll;
+      }
+      return a.item.chunk.title.localeCompare(b.item.chunk.title);
+    })
     .slice(0, topK)
     .map(({ item }) => item);
 }
@@ -594,7 +613,12 @@ export function searchKnowledge(query: string, options: KnowledgeSearchOptions =
 
   if (brands.length > 0) {
     const pool = eligible.filter((item) => isUniversal(item) || item.meta.brands.some((b) => brands.includes(b)));
-    return { chunks: rankChunks(withoutBrandMentions(query, brands), pool, topK).map(({ chunk }) => chunk), brandContext };
+    return {
+      chunks: rankChunks(withoutBrandMentions(query, brands), pool, topK, { preferBrandSpecific: true }).map(
+        ({ chunk }) => chunk,
+      ),
+      brandContext,
+    };
   }
 
   // Same ranking as a brand-blind search, minus the brand-specific hits. Weaker

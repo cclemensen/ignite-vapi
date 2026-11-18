@@ -20,9 +20,19 @@ After deploying a corpus change, also ask these in the Render demo (chat or voic
 | How do I change my company service areas? | `company-service-areas` article procedures |
 | What is the qualification policy? | BPR qualification / verification requirements |
 
+## Rallio platform (`knowledge/rallio-help/`, brands: all)
+
+These answer for any customer brand (and when brand is unknown), because platform help is universal.
+
+| Question | Expect in chunks |
+|----------|------------------|
+| How do I create and schedule a social post in Rallio? | `creating-a-post` / `how-to-create-and-schedule-a-post` |
+| How do I connect social accounts in the Rallio app? | Mobile App `how-to-connect-your-social-accounts` |
+| How do I manage my inbox in Rallio? | `managing-your-inbox` |
+
 ## Unknown brand
 
-Set the selector to **Unknown** and ask "How do I submit a lead dispute?". The assistant should ask whether the customer works with Five Star Rated or Best Pick Reports rather than answering from either.
+In the Developer panel, apply **Unknown customer** and ask "How do I submit a lead dispute?". The assistant should ask whether the customer works with Five Star Rated or Best Pick Reports rather than answering from either. Platform how-tos (above) may still answer without a brand.
 
 ## Vapi squad prompt (manual dashboard)
 

@@ -92,7 +92,12 @@ const envSchema = z.object({
    */
   VAPI_SQUAD_ID: z.string().optional(),
 
-  /** Intercom relay: human handoff lands in the Intercom inbox; replies flow back into the chat. */
+  /**
+   * Intercom relay (POC): human handoff lands in the Intercom inbox; replies flow
+   * back into the chat. Use the Rallio [TEST] workspace token here.
+   * Do NOT put the production Articles/sync token in this variable — that belongs
+   * only in INTERCOM_ARTICLES_TOKEN for `pnpm sync:rallio-help` (not loaded by Gateway).
+   */
   INTERCOM_ACCESS_TOKEN: z.string().optional(),
   /** App client secret — verifies the X-Hub-Signature on Intercom webhooks. */
   INTERCOM_CLIENT_SECRET: z.string().optional(),

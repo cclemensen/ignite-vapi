@@ -43,6 +43,7 @@ Keep customer and operational content in separate files — metadata applies per
 | `legacy-market-hardware/` | `legacy-market-hardware` | support | Phase 3 — Market Hardware drafts |
 | `legacy-jimmy-marketing/` | `legacy-jimmy-marketing` | support | Phase 3 — Jimmy Marketing drafts |
 | `legacy-qiigo/` | `legacy-qiigo` | support | Phase 3 — Qiigo drafts (limited source coverage) |
+| `rallio-help/` | `all` | support | Synced from [Rallio Help Center](https://intercom.help/ralliohelpcenter/en/) (Intercom Articles API or public JSON fallback) |
 | `rallio-intake/` | `all` | support | Phase 4 — Unified Rallio Intake (`state: proposed`, draft); excluded in production |
 | `acme/` | `all` | demo | Fictional — excluded in production |
 

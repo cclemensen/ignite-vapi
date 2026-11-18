@@ -73,10 +73,11 @@ describe('production corpus', () => {
     assert.equal(report.stats.excluded.invalid, 0);
   });
 
-  test('FSR, BPR, and onboarding are all indexed', () => {
+  test('FSR, BPR, onboarding, and Rallio platform help are indexed', () => {
     assert.ok((report.stats.byBrand[FSR] ?? 0) > 100);
     assert.ok((report.stats.byBrand[BPR] ?? 0) > 100);
     assert.ok((report.stats.byDomain['onboarding'] ?? 0) > 20);
+    assert.ok((report.stats.byBrand['all'] ?? 0) > 50, 'expected rallio-help [all] chunks');
   });
 
   test('Acme demo content is excluded from the production index', () => {
@@ -133,6 +134,51 @@ describe('golden questions (backward compatibility)', () => {
     const result = searchKnowledge(query, { brands, brandSource: source });
     assertBrandIsolated(result.chunks, BPR);
     assert.ok(result.chunks.some((c) => c.id.startsWith('best-pick-reports-how-to-submit-a-lead-dispute-')));
+  });
+});
+
+/** Universal Rallio platform help — brands: [all]. */
+const RALLIO_GOLDEN: Array<{ query: string; expectIdPrefix: RegExp; expectText: RegExp[] }> = [
+  {
+    query: 'How do I create and schedule a social post in Rallio?',
+    expectIdPrefix: /^rallio-help-.*(creating-a-post|create-and-schedule-a-post)/,
+    expectText: [/post|schedul/i],
+  },
+  {
+    query: 'How do I connect social accounts in the Rallio app?',
+    expectIdPrefix: /^rallio-help-6985835-how-to-connect-your-social-accounts/,
+    expectText: [/social/i],
+  },
+  {
+    query: 'How do I manage my inbox in Rallio?',
+    expectIdPrefix: /^rallio-help-.*(managing-your-inbox)/,
+    expectText: [/inbox/i],
+  },
+];
+
+describe('rallio platform help (brands: all)', () => {
+  before(async () => {
+    await loadKnowledge({ dir: KNOWLEDGE_DIR, includeDemo: false, includeDraft: false, includeProposed: false });
+  });
+
+  for (const { query, expectIdPrefix, expectText } of RALLIO_GOLDEN) {
+    test(query, () => {
+      const result = searchKnowledge(query, { topK: 5 });
+      assert.ok(result.chunks.length > 0);
+      for (const chunk of result.chunks) {
+        assert.ok(chunk.brands?.includes('all') || chunk.brands?.includes(FSR) || chunk.brands?.includes(BPR));
+      }
+      const hit = result.chunks.find((c) => expectIdPrefix.test(c.id));
+      assert.ok(hit, `expected ${expectIdPrefix} in top 5, got ${result.chunks.map((c) => c.id).join(', ')}`);
+      const text = result.chunks.map((c) => c.body).join('\n');
+      for (const pattern of expectText) assert.match(text, pattern);
+    });
+  }
+
+  test('platform how-tos answer without a brand', () => {
+    const result = searchKnowledge('How do I create and schedule a social post in Rallio?');
+    assert.ok(result.chunks.some((c) => c.id.startsWith('rallio-help-')));
+    for (const chunk of result.chunks) assert.deepEqual(chunk.brands, ['all']);
   });
 });
 

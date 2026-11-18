@@ -42,7 +42,11 @@ Living register of information needed to complete or approve knowledge content. 
 | GAP-URI-08 | Unified Rallio Intake | Multi-team reassignment | Routing/reassignment rules when more than one team is involved | Support Leadership | Open | |
 | GAP-URI-09 | Unified Rallio Intake | Urgent flag → priority | How “Is this an Urgent Request?” maps to Salesforce Priority vs Help Desk urgency rules | Help Desk PM / Support Leadership | Open | Do not invent mapping |
 | GAP-INT-02 | Cross-brand | Operational assistant allowlist | Production values for `KNOWLEDGE_OPERATIONAL_ASSISTANT_IDS` / `KNOWLEDGE_ONBOARDING_ASSISTANT_IDS` | Engineering + Support | Open | Env vars exist; IDs TBD |
-| GAP-INT-03 | Cross-brand | Brand on host JWT | Real Rallio host apps sending verified `brands` claim | Product / Host apps | Open | Demo uses `state.brand` selector |
+| GAP-INT-03 | Cross-brand | Brand on host JWT | Real Rallio host apps sending verified `brands` claim | Product / Host apps | Open | Demo uses Developer panel simulated profiles |
+| GAP-RH-01 | Rallio Help (`all`) | Articles API workspace | Keep prod Articles token in `INTERCOM_ARTICLES_TOKEN` only; TEST handoff stays in `INTERCOM_ACCESS_TOKEN` | Engineering | Open | Sync never reads handoff token; public JSON fallback if Articles token unset |
+| GAP-RH-02 | Rallio Help | Restricted-audience articles | Whether logged-in-only Intercom articles should be ingested | Product / Support | Open | v1 syncs public/`everyone` only |
+| GAP-RH-03 | Rallio Help | Role-based retrieval | Hub User vs Location Admin filtering by `user.role` | Product | Open | Collections stored as `category` only |
+| GAP-RH-04 | Rallio Help | Support Contact article | Public article `9044670-support-contact` returns empty body JSON — skipped by sync | Rallio content owner | Open | |
 | GAP-REV-01 | Ignite Help Desk | Monica review pack | Business approval of customer-facing Q&A in Monica review doc | Monica / Help Desk | Open | `docs/knowledge-reviews/monica-help-desk-review.md` |
 | GAP-REV-02 | Socius & legacy | Bridget review pack | Business approval of customer-facing Q&A in Bridget review doc | Bridget / Socius CS | Open | `docs/knowledge-reviews/bridget-socius-legacy-review.md` |
 
