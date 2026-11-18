@@ -1,6 +1,6 @@
 import { useAgent, useAgentState } from '@ignite/agent-sdk/react';
 import { useCallback, useEffect, useRef } from 'react';
-import { getHostSession } from './hostSession.js';
+import { currentHostToken } from './hostSession.js';
 
 declare const __GATEWAY_URL__: string;
 
@@ -89,7 +89,8 @@ export function DemoSupportPoller() {
 
     const poll = async () => {
       try {
-        const { token } = await getHostSession();
+        // Use the active simulated/host token — do not remint the default Acme session.
+        const token = currentHostToken();
         if (!token || cancelled) return;
 
         const res = await fetch(`${__GATEWAY_URL__}/v1/sessions/${encodeURIComponent(state.sessionId!)}/support-messages`, {

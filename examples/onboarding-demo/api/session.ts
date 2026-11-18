@@ -1,5 +1,6 @@
 import { SignJWT } from 'jose';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { buildDemoSessionClaims } from '../sessionClaims.js';
 
 /**
  * Production stand-in for the Vite dev-server `/dev/session` route.
@@ -12,10 +13,23 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     return;
   }
 
-  const userId = typeof req.query.userId === 'string' ? req.query.userId : 'user_demo_1';
-  const role = typeof req.query.role === 'string' ? req.query.role : 'owner';
+  const q = req.query;
+  const str = (key: string): string | undefined => {
+    const value = q[key];
+    return typeof value === 'string' ? value : undefined;
+  };
 
-  const token = await new SignJWT({ role, account_id: 'acct_demo_42', email: 'jordan.hale@acme.example.com', name: 'Jordan Hale' })
+  const { userId, role, claims } = buildDemoSessionClaims({
+    userId: str('userId'),
+    role: str('role'),
+    name: str('name'),
+    email: str('email'),
+    account_id: str('account_id'),
+    brands: str('brands'),
+    company: str('company'),
+  });
+
+  const token = await new SignJWT(claims)
     .setProtectedHeader({ alg: 'HS256' })
     .setSubject(userId)
     .setIssuedAt()

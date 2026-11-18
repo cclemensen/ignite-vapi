@@ -25,6 +25,18 @@ export function normalizePageContext(
   };
 }
 
+function simulatedStateString(state: Record<string, unknown> | undefined, key: string): string | undefined {
+  const value = state?.[key];
+  return typeof value === 'string' && value.trim() ? value.trim() : undefined;
+}
+
+function simulatedServicesSummary(state: Record<string, unknown> | undefined): string | undefined {
+  const raw = state?.services;
+  if (!Array.isArray(raw) || raw.length === 0) return undefined;
+  const labels = raw.filter((item): item is string => typeof item === 'string' && item.trim().length > 0);
+  return labels.length > 0 ? labels.join(', ') : undefined;
+}
+
 export function buildVariableValues(
   context: PageContext,
   sessionId: string,
@@ -37,15 +49,25 @@ export function buildVariableValues(
   const profile = getClientProfile(identity.accountId);
   // Brand selects which help content applies; it does not establish account access.
   const { brands } = resolveKnowledgeBrands({ verified: identity.brands, host: hostBrandValues(context.state) });
+
+  // Demo Developer panel marks simulatedProfile in PageContext.state. That overlays
+  // display fields for the assistant without writing fixtures or authorizing CRM.
+  const simulated = context.state?.simulatedProfile === true;
+  const simulatedCompany = simulated ? simulatedStateString(context.state, 'company') : undefined;
+  const simulatedServices = simulated ? simulatedServicesSummary(context.state) : undefined;
+  const simulatedLocation = simulated ? simulatedStateString(context.state, 'location') : undefined;
+
   const customer = {
     customerBrand: brands.map(brandDisplayName).join(', '),
     customerName: identity.name ?? '',
     customerFirstName: identity.name?.split(/\s+/)[0] ?? '',
     customerEmail: identity.email ?? '',
-    customerCompany: profile.company ?? '',
-    customerServices: summarizeServices(profile),
+    customerCompany: simulatedCompany ?? profile.company ?? '',
+    customerServices: simulatedServices ?? summarizeServices(profile),
+    customerLocation: simulatedLocation ?? '',
     customerNotPurchased: profile.notPurchased?.join(', ') ?? '',
     customerClientSince: profile.clientSince ?? '',
+    ...(simulated ? { customerSimulated: 'true' } : {}),
   };
 
   return {

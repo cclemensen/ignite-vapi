@@ -136,25 +136,6 @@ body {
     top: 12px;
   }
 }
-.rallio-brand-picker {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  color: rgba(255, 255, 255, 0.85);
-}
-.rallio-brand-picker select {
-  font: inherit;
-  padding: 4px 8px;
-  border-radius: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.85);
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
-}
-.rallio-brand-picker option {
-  color: #111;
-}
-
 .rallio-intro-hint {
   margin: 0 0 4px;
   font-size: 13px;
@@ -225,6 +206,10 @@ body {
   z-index: 1;
   margin-top: auto;
   padding: 16px 24px 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
   text-align: center;
 }
 .rallio-footer a {
@@ -233,6 +218,162 @@ body {
   text-decoration: none;
 }
 .rallio-footer a:hover { color: #fff; text-decoration: underline; }
+
+/* Developer panel — discreet, not part of the customer-facing composition. */
+.dev-panel-root {
+  width: min(100%, 42rem);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.dev-panel-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(0, 0, 0, 0.18);
+  color: rgba(255, 255, 255, 0.72);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.dev-panel-trigger:hover,
+.dev-panel-trigger[aria-expanded='true'] {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.55);
+  background: rgba(0, 0, 0, 0.28);
+}
+.dev-panel-trigger-icon {
+  font-size: 14px;
+  line-height: 1;
+  opacity: 0.85;
+}
+.dev-panel {
+  width: 100%;
+  text-align: left;
+  background: #f7f8fa;
+  color: #1d1d1f;
+  border: 1px solid rgba(1, 58, 111, 0.18);
+  border-radius: 14px;
+  padding: 16px;
+  box-shadow: 0 10px 28px rgba(1, 58, 111, 0.22);
+}
+.dev-panel-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: flex-start;
+  margin-bottom: 12px;
+}
+.dev-panel-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+.dev-panel-banner {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: #8a4b00;
+  background: #fff4e0;
+  border: 1px solid #f0d2a0;
+  border-radius: 6px;
+  padding: 4px 8px;
+  display: inline-block;
+}
+.dev-panel-close,
+.dev-panel-secondary,
+.dev-panel-primary {
+  font: inherit;
+  font-size: 13px;
+  border-radius: 8px;
+  cursor: pointer;
+  padding: 8px 12px;
+}
+.dev-panel-close,
+.dev-panel-secondary {
+  border: 1px solid #c9d2de;
+  background: #fff;
+  color: #334155;
+}
+.dev-panel-primary {
+  border: 1px solid #1d6fd0;
+  background: #2584f2;
+  color: #fff;
+}
+.dev-panel-primary:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+.dev-panel-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+@media (max-width: 640px) {
+  .dev-panel-grid { grid-template-columns: 1fr; }
+}
+.dev-panel-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: #475569;
+  margin-bottom: 10px;
+}
+.dev-panel-field-wide { grid-column: 1 / -1; }
+.dev-panel-field input,
+.dev-panel-field select {
+  font: inherit;
+  font-size: 13px;
+  color: #0f172a;
+  border: 1px solid #c9d2de;
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: #fff;
+}
+.dev-panel-fieldset {
+  border: 1px solid #dbe3ee;
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin: 0 0 12px;
+}
+.dev-panel-fieldset legend {
+  padding: 0 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #334155;
+}
+.dev-panel-checks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 10px;
+}
+@media (max-width: 640px) {
+  .dev-panel-checks { grid-template-columns: 1fr; }
+}
+.dev-panel-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #1d1d1f;
+}
+.dev-panel-hint {
+  margin: 0 0 12px;
+  font-size: 12px;
+  color: #64748b;
+  word-break: break-word;
+}
+.dev-panel-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
 
 /* In-flow widget (not fixed) — sits in right column / below intro on mobile. */
 .rallio-skin .agent-demo-widget-host {

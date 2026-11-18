@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { SignJWT } from 'jose';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
+import { buildDemoSessionClaims } from './sessionClaims.js';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -18,10 +19,17 @@ function devSessionPlugin(secret: string): Plugin {
       server.middlewares.use('/dev/session', (req, res) => {
         void (async () => {
           const url = new URL(req.url ?? '/', 'http://localhost');
-          const userId = url.searchParams.get('userId') ?? 'user_demo_1';
-          const role = url.searchParams.get('role') ?? 'owner';
+          const { userId, role, claims } = buildDemoSessionClaims({
+            userId: url.searchParams.get('userId') ?? undefined,
+            role: url.searchParams.get('role') ?? undefined,
+            name: url.searchParams.get('name') ?? undefined,
+            email: url.searchParams.get('email') ?? undefined,
+            account_id: url.searchParams.get('account_id') ?? undefined,
+            brands: url.searchParams.get('brands') ?? undefined,
+            company: url.searchParams.get('company') ?? undefined,
+          });
 
-          const token = await new SignJWT({ role, account_id: 'acct_demo_42', email: 'jordan.hale@acme.example.com', name: 'Jordan Hale' })
+          const token = await new SignJWT(claims)
             .setProtectedHeader({ alg: 'HS256' })
             .setSubject(userId)
             .setIssuedAt()
