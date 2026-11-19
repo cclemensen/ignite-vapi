@@ -133,7 +133,7 @@ export function htmlToMarkdown(turndown, bodyHtml) {
 /**
  * @param {Record<string, string>} [extraFrontmatter]
  */
-export function buildMarkdown({
+function buildMarkdown({
   turndown,
   title,
   category,
@@ -171,7 +171,7 @@ export async function loadManifest(manifestPath) {
   }
 }
 
-export async function fetchHtml(url, userAgent, attempts = 3) {
+async function fetchHtml(url, userAgent, attempts = 3) {
   let lastErr;
   for (let i = 0; i < attempts; i += 1) {
     if (i > 0) await sleep(800 * i);

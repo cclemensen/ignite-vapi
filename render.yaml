@@ -30,7 +30,7 @@ services:
       - key: VAPI_TOOL_SECRET
         sync: false             # must match what create-assistant.mjs uses
       - key: HOST_JWT_SECRET
-        sync: false             # match the value your frontend signs its session JWT with
+        sync: false             # signs/verifies demo host JWTs minted by GET /api/session
       - key: ALLOWED_ORIGINS
         sync: false             # your Render URL, e.g. https://agentkit.onrender.com
       - key: KB_ACCESS_EMAIL

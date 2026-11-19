@@ -1,0 +1,11 @@
+# Build context is the repo root (see apps/gateway/Dockerfile). Dependencies and
+# build output are produced inside the image, never copied from the host.
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+.git
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store

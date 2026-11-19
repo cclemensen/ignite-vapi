@@ -76,7 +76,7 @@ If you prefer the UI on Vercel and API on Render:
 
 1. Deploy Gateway on Render **without** needing to visit `/` (API only).
 2. Vercel project root: `examples/onboarding-demo`
-3. Set `VITE_GATEWAY_URL=https://agentkit.onrender.com` and `HOST_JWT_SECRET` (same as Render).
+3. Set `VITE_GATEWAY_URL=https://agentkit.onrender.com`. The demo mints sessions from the Gateway's `/api/session`, so Vercel needs no secrets.
 4. Set Render `ALLOWED_ORIGINS` to include the Vercel URL.
 
 See `examples/onboarding-demo/vercel.json` for build settings.

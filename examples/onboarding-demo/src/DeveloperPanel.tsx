@@ -1,21 +1,10 @@
 import {
-  KNOWN_BRAND_IDS,
+  BRAND_OPTIONS,
   SERVICE_OPTIONS,
   SIMULATED_PRESETS,
   cloneProfile,
-  type ServiceId,
   type SimulatedProfile,
 } from './simulatedProfiles.js';
-
-const BRAND_LABELS: Record<string, string> = {
-  'five-star-rated': 'Five Star Rated',
-  'best-pick-reports': 'Best Pick Reports',
-  'ignite-visibility': 'Ignite Visibility',
-  socius: 'Socius',
-  'legacy-market-hardware': 'Market Hardware',
-  'legacy-jimmy-marketing': 'Jimmy Marketing',
-  'legacy-qiigo': 'Qiigo',
-};
 
 interface DeveloperPanelProps {
   open: boolean;
@@ -147,7 +136,7 @@ export function DeveloperPanel({
           <fieldset className="dev-panel-fieldset">
             <legend>Brand(s)</legend>
             <div className="dev-panel-checks">
-              {KNOWN_BRAND_IDS.map((id) => (
+              {BRAND_OPTIONS.map(({ id, label }) => (
                 <label key={id} className="dev-panel-check">
                   <input
                     type="checkbox"
@@ -160,7 +149,7 @@ export function DeveloperPanel({
                       })
                     }
                   />
-                  <span>{BRAND_LABELS[id] ?? id}</span>
+                  <span>{label}</span>
                 </label>
               ))}
             </div>
@@ -178,7 +167,7 @@ export function DeveloperPanel({
                       onDraftChange({
                         ...draft,
                         presetId: 'custom',
-                        services: toggleListValue(draft.services, id) as ServiceId[],
+                        services: toggleListValue(draft.services, id),
                       })
                     }
                   />

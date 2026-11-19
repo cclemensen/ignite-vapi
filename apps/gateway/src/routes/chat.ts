@@ -3,22 +3,15 @@ import {
   contextFingerprint,
   renderContextDelta,
   type ChatChunk,
-  type PageContext,
 } from '@ignite/agent-contract';
 import type { FastifyInstance, FastifyReply } from 'fastify';
-import { UnauthorizedError, verifyHostToken } from '../identity.js';
 import { buildVariableValues, normalizePageContext } from '../context-boot.js';
-import { runGetContext, runEscalateToHuman, runQueryRallioAccount } from '../tools.js';
-import {
-  appendTranscript,
-  createSession,
-  getSession,
-  linkChatId,
-  touch,
-  type Session,
-} from '../sessions.js';
-import { buildMessage, streamChatTurn, type VapiChatMessage } from '../vapi.js';
+import { verifyHostToken } from '../identity.js';
 import { replyAsUser, toIntercomHtml } from '../intercom.js';
+import { appendTranscript, createSession, getSession, linkChatId, touch, type Session } from '../sessions.js';
+import { runEscalateToHuman, runGetContext, runQueryRallioAccount } from '../tools.js';
+import { buildMessage, streamChatTurn, type VapiChatMessage } from '../vapi.js';
+import { invalidRequest } from './errors.js';
 
 const HEARTBEAT_MS = 15_000;
 
@@ -27,12 +20,7 @@ export async function registerChatRoute(app: FastifyInstance): Promise<void> {
     const identity = await verifyHostToken(request.headers.authorization);
 
     const parsed = chatRequestSchema.safeParse(request.body);
-    if (!parsed.success) {
-      return reply.code(400).send({
-        error: 'invalid_request',
-        issues: parsed.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message })),
-      });
-    }
+    if (!parsed.success) return invalidRequest(reply, parsed.error);
 
     const { product: productName, sessionId, message } = parsed.data;
     const product = app.registry.get(productName);
@@ -208,5 +196,3 @@ async function runMockToolIntent(
     app.log.info({ sessionId: session.id, found: result.found }, 'query_rallio_account (mock transport)');
   }
 }
-
-export { UnauthorizedError };

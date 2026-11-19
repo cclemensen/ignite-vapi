@@ -3,18 +3,16 @@ import { AgentWidget, PageContextProvider, useCreateAgent } from '@ignite/agent-
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DemoSupportPoller } from './DemoSupportPoller.js';
 import { DeveloperPanel } from './DeveloperPanel.js';
+import { gatewayUrl } from './gatewayUrl.js';
 import { clearHostSession, getHostSession, mintParamsFromProfile } from './hostSession.js';
 import {
   DEFAULT_SIMULATED_PROFILE,
   SIMULATED_PRESETS,
   cloneProfile,
   normalizeProfile,
+  serviceLabels,
   type SimulatedProfile,
 } from './simulatedProfiles.js';
-
-declare const __GATEWAY_URL__: string;
-
-const gatewayUrl = __GATEWAY_URL__ || window.location.origin;
 
 const RALLIO_LOGO = 'https://www.rallio.com/wp-content/uploads/2025/07/logoR-3-IV-B-white.svg';
 
@@ -24,18 +22,6 @@ const SUGGESTIONS = [
   { label: 'Talk to a person', message: 'I need to speak with someone on the support team.' },
   { label: 'Open a ticket', message: 'I need to open a support ticket for an issue on my account.' },
 ] as const;
-
-function serviceLabels(profile: SimulatedProfile): string[] {
-  const labels: Record<string, string> = {
-    paid_media: 'Paid Media',
-    seo: 'SEO',
-    local_seo: 'Local SEO',
-    earned_media: 'Earned Media',
-    help_desk: 'Help Desk',
-    website: 'Website',
-  };
-  return profile.services.map((id) => labels[id] ?? id);
-}
 
 function supportDemoContext(
   user: { id: string; role: string },
@@ -73,12 +59,8 @@ function openDevFromQuery(): boolean {
   }
 }
 
-interface AgentOnlyDemoProps {
-  user: { id: string; role: string };
-}
-
 /** Production Render host: Rallio-styled support demo (matches rallio.com marketing). */
-export function AgentOnlyDemo({ user: _initialUser }: AgentOnlyDemoProps) {
+export function AgentOnlyDemo() {
   const [voiceEnabled, setVoiceEnabled] = useState<boolean | null>(null);
 
   useEffect(() => {
@@ -177,10 +159,11 @@ function AgentOnlyDemoReady({ voiceEnabled }: { voiceEnabled: boolean }) {
   const onResetDraft = () => setDraft(cloneProfile(applied));
 
   const onApply = async () => {
-    const next = normalizeProfile(draft);
+    const draftProfile = normalizeProfile(draft);
     setApplying(true);
     try {
-      await mintForProfile(next);
+      const session = await mintForProfile(draftProfile);
+      const next = { ...draftProfile, accountId: session.user.accountId ?? draftProfile.accountId };
       setDraft(cloneProfile(next));
       setApplied(cloneProfile(next));
       setAgentEpoch((value) => value + 1);

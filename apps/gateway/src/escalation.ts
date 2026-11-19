@@ -138,7 +138,7 @@ export async function escalationRouter(
       product: request.product,
       route: route.channel,
       reason: request.reason,
-      route_delivered: delivered,
+      delivered,
       userId: request.context.user.id,
       page: request.context.page.route,
     },

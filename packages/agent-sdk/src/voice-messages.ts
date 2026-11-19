@@ -106,8 +106,3 @@ export function parseVapiVoiceMessages(raw: unknown): ParsedVoiceLine[] {
     },
   ];
 }
-
-/** @deprecated Use parseVapiVoiceMessages */
-export function parseVapiVoiceMessage(raw: unknown): ParsedVoiceLine | null {
-  return parseVapiVoiceMessages(raw)[0] ?? null;
-}

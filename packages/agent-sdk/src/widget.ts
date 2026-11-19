@@ -198,4 +198,5 @@ function bubble(doc: Document, role: string, html: string): HTMLDivElement {
   return el;
 }
 
-const escapeAttribute = (value: string): string => value.replace(/"/g, '&quot;').replace(/</g, '&lt;');
+const escapeAttribute = (value: string): string =>
+  value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');

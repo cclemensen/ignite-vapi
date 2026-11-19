@@ -151,7 +151,7 @@ export function touch(session: Session): void {
   session.updatedAt = Date.now();
 }
 
-export function destroySession(sessionId: string): void {
+function destroySession(sessionId: string): void {
   const session = sessions.get(sessionId);
   if (!session) return;
   for (const [chatId, id] of chatIdIndex) {

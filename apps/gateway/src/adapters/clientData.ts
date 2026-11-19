@@ -178,7 +178,7 @@ export function getPerformance(accountId: string | undefined, service: ServiceKe
         costPerBookedAppointment: pctChange(c.costPerBookedAppointment, p.costPerBookedAppointment),
         roas: pctChange(c.roas, p.roas),
       },
-      weekly: current.map((row) => ({ ...row, bookRate: Math.round((row.booked / row.leads) * 100) / 100 })),
+      weekly: current.map((row) => ({ ...row, bookRate: row.leads ? Math.round((row.booked / row.leads) * 100) / 100 : null })),
       ...(n === 4 ? { channels: fixture.paidMedia.channelsByPeriod.current } : {}),
       targets: fixture.targets,
       insights: fixture.insights,

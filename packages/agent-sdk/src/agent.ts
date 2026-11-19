@@ -102,14 +102,13 @@ export function createAgent(options: CreateAgentOptions): Agent {
   };
 
   const upsertVoiceTranscript = (role: 'user' | 'assistant', text: string, partial: boolean) => {
-    const key = role;
-    let existingId = voiceTranscriptIds[key];
+    let existingId = voiceTranscriptIds[role];
     const existing = existingId ? state.messages.find((m) => m.id === existingId) : undefined;
 
     // New utterance after the previous one finalized — start a fresh bubble.
     if (partial && existing && !existing.streaming && existing.content.trim() !== text.trim()) {
       existingId = undefined;
-      voiceTranscriptIds[key] = undefined;
+      voiceTranscriptIds[role] = undefined;
     }
 
     if (existingId && existing) {
@@ -117,14 +116,14 @@ export function createAgent(options: CreateAgentOptions): Agent {
       existing.content = text;
       existing.streaming = partial;
       publish();
-      voiceTranscriptIds[key] = existing.id;
+      voiceTranscriptIds[role] = existing.id;
       return;
     }
 
     if (!text.trim()) return;
     const message = addMessage(role, text, partial);
     message.voice = true;
-    voiceTranscriptIds[key] = message.id;
+    voiceTranscriptIds[role] = message.id;
   };
 
   const VOICE_PROGRESS_LABELS: Record<string, string> = {
@@ -137,11 +136,6 @@ export function createAgent(options: CreateAgentOptions): Agent {
     'audio-processing-setup': 'Setting up microphone…',
   };
 
-  const isDisplayableVoiceText = (text: string) => {
-    const trimmed = text.trim();
-    return trimmed.length > 0 && trimmed !== '[object Object]';
-  };
-
   const markVoiceLive = () => {
     state.voiceActive = true;
     state.status = 'voice-active';
@@ -150,9 +144,8 @@ export function createAgent(options: CreateAgentOptions): Agent {
   };
 
   const handleVoiceMessage = (raw: unknown) => {
-    const lines = parseVapiVoiceMessages(raw);
-    for (const line of lines) {
-      if (!isDisplayableVoiceText(line.text)) continue;
+    // The parser already drops empty and non-text payloads.
+    for (const line of parseVapiVoiceMessages(raw)) {
       upsertVoiceTranscript(line.role, line.text, line.partial);
     }
   };

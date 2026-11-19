@@ -1,8 +1,7 @@
 import { useAgent, useAgentState } from '@ignite/agent-sdk/react';
 import { useCallback, useEffect, useRef } from 'react';
 import { currentHostToken } from './hostSession.js';
-
-declare const __GATEWAY_URL__: string;
+import { gatewayUrl } from './gatewayUrl.js';
 
 interface SupportMessage {
   text: string;
@@ -93,7 +92,7 @@ export function DemoSupportPoller() {
         const token = currentHostToken();
         if (!token || cancelled) return;
 
-        const res = await fetch(`${__GATEWAY_URL__}/v1/sessions/${encodeURIComponent(state.sessionId!)}/support-messages`, {
+        const res = await fetch(`${gatewayUrl}/v1/sessions/${encodeURIComponent(state.sessionId!)}/support-messages`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         if (!res.ok || cancelled) return;

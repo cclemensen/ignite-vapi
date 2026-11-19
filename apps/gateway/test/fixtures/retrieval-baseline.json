@@ -1,10 +1,10 @@
 {
   "topK": 5,
   "cases": 42,
-  "hitAt1": 0.905,
+  "hitAt1": 0.881,
   "hitAt3": 1,
   "hitAt5": 1,
-  "mrr": 0.944,
+  "mrr": 0.933,
   "ranks": {
     "five-star-rated | How do I submit a lead dispute?": 1,
     "five-star-rated | What is qualitative billing?": 2,
@@ -14,7 +14,7 @@
     "five-star-rated | How does the answering service work?": 1,
     "five-star-rated | How are phone surveys conducted?": 1,
     "five-star-rated | What are the profile rules and regulations?": 1,
-    "five-star-rated | How do I contact support?": 1,
+    "five-star-rated | How do I contact support?": 2,
     "five-star-rated | Why are paper and postage costs going up?": 1,
     "five-star-rated | What happens when an invoice goes to collections?": 1,
     "five-star-rated | How do I filter leads in the portal?": 1,

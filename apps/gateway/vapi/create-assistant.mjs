@@ -5,7 +5,8 @@
  * The permanent Vapi assistant is the source of the system prompt + tools; the
  * Gateway only feeds it `variableValues` per turn. This script builds that
  * assistant from the prompt file already in the repo (no copy-paste drift) and
- * wires the two server tools to your Gateway's PUBLIC url.
+ * wires the server tools to your Gateway's PUBLIC url. Run `pnpm build` first
+ * so the contract package (tool schemas) is compiled.
  *
  * Usage:
  *   # create a new assistant
@@ -13,7 +14,7 @@
  *   # update an existing one
  *   VAPI_ASSISTANT_ID=asst_123 node apps/gateway/vapi/create-assistant.mjs
  *
- * Required env (from apps/gateway/.env or the shell):
+ * Required env (read from the shell; this script does not load .env files):
  *   VAPI_PRIVATE_KEY        server-side Vapi key
  *   GATEWAY_PUBLIC_URL      where Vapi can reach your Gateway (deploy or tunnel;
  *                           e.g. https://abc123.ngrok.app — NOT localhost)
@@ -27,6 +28,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { toolDefinitions } from '@ignite/agent-contract';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const promptPath = join(here, '..', 'prompts', 'onboarding.md');
@@ -53,68 +55,18 @@ if (!VAPI_TOOL_SECRET) fail('VAPI_TOOL_SECRET is required (must match the Gatewa
 const systemPrompt = readFileSync(promptPath, 'utf8');
 const base = GATEWAY_PUBLIC_URL.replace(/\/$/, '');
 
-const tools = [
-  {
-    type: 'function',
-    function: {
-      name: 'get_context',
-      description:
-        'Fetch authoritative account data for the current user (plan, account status, onboarding step). Use before answering anything about the user’s plan, account, or onboarding progress. Takes no identifying arguments — identity is established by the Gateway.',
-      parameters: {
-        type: 'object',
-        properties: {
-          fields: { type: 'array', items: { type: 'string' }, description: 'Optional subset of fields to return.' },
-        },
-        required: [],
-      },
-    },
-    server: { url: `${base}/v1/tools/get_context`, secret: VAPI_TOOL_SECRET },
-  },
-  {
-    type: 'function',
-    function: {
-      name: 'escalate_to_human',
-      description:
-        'Hand the conversation to a human teammate. Call when the user asks for a person, when confidence is low, or on sensitive topics (billing disputes, contracts, cancellations, payment details).',
-      parameters: {
-        type: 'object',
-        properties: {
-          reason: { type: 'string', description: 'Why a human is needed, in one sentence.' },
-          summary: { type: 'string', description: 'Short summary of the conversation so far for the teammate.' },
-        },
-        required: ['reason'],
-      },
-    },
-    server: { url: `${base}/v1/tools/escalate_to_human`, secret: VAPI_TOOL_SECRET },
-  },
-  {
-    type: 'function',
-    function: {
-      name: 'search_knowledge',
-      description:
-        'Search the markdown knowledge corpus: onboarding data-element how-tos, Acme Home Services client strategy (profile, performance, meetings, recommendations), and Ignite strategic principles. Use specific queries; call more than once when a question spans performance, stakeholders, and recommendations. Returns the most relevant entries.',
-      parameters: {
-        type: 'object',
-        properties: {
-          query: { type: 'string', description: "The user's question or the topic to retrieve (e.g. August performance, last QBR decisions, CFO concerns, Phoenix vs Dallas)." },
-          topK: { type: 'number', description: 'Max entries to return (default 5).' },
-        },
-        required: ['query'],
-      },
-    },
-    server: { url: `${base}/v1/tools/search_knowledge`, secret: VAPI_TOOL_SECRET },
-  },
-  {
-    type: 'function',
-    function: {
-      name: 'query_rallio_account',
-      description:
-        "Look up a client's Rallio account/profile data (read-only — cannot change anything in Rallio). Use when the user asks about their Rallio setup, profile status, or connected accounts. Takes no identifying arguments — identity is established by the Gateway.",
-      parameters: { type: 'object', properties: {}, required: [] },
-    },
-    server: { url: `${base}/v1/tools/query_rallio_account`, secret: VAPI_TOOL_SECRET },
-  },
-];
+/** Schemas and descriptions come from the contract, so the assistant and the Gateway cannot drift. */
+const toolPaths = {
+  get_context: '/v1/tools/get_context',
+  escalate_to_human: '/v1/tools/escalate_to_human',
+  search_knowledge: '/v1/tools/search_knowledge',
+  query_rallio_account: '/v1/tools/query_rallio_account',
+};
+const tools = Object.entries(toolPaths).map(([name, path]) => ({
+  type: 'function',
+  function: toolDefinitions[name],
+  server: { url: `${base}${path}`, secret: VAPI_TOOL_SECRET },
+}));
 
 const payload = {
   name: 'AgentKit — Onboarding',

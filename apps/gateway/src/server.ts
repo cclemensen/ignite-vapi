@@ -49,8 +49,14 @@ export async function buildServer(): Promise<FastifyInstance> {
       request.log.warn({ err: error, url: request.url }, 'unauthorized');
       return reply.code(401).send({ error: 'unauthorized', message: error.message });
     }
+    const status = error.statusCode ?? 500;
+    if (status < 500) {
+      // Malformed JSON, wrong content type, oversized body — the caller's mistake, not ours.
+      request.log.warn({ err: error, url: request.url }, 'bad request');
+      return reply.code(status).send({ error: 'bad_request', message: error.message });
+    }
     request.log.error({ err: error, url: request.url }, 'request failed');
-    return reply.code(error.statusCode ?? 500).send({ error: 'internal_error' });
+    return reply.code(status).send({ error: 'internal_error' });
   });
 
   app.get('/healthz', async () => ({

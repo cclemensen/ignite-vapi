@@ -52,5 +52,5 @@ export const LIVE_CONTEXT = `router.afterEach((to) => agent.setPageContext(mapRo
 export const GATEWAY_ENV = `# apps/gateway/.env
 VAPI_PRIVATE_KEY=sk_live_...
 VAPI_ORG_ID=org_...
-VAPI_MOCK=off
+VAPI_MOCK=false
 # apps/gateway/registry/onboarding.json → set "assistantId" to your Vapi assistant id`;

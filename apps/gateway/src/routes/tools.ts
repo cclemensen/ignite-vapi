@@ -1,9 +1,15 @@
-import { SESSION_VARIABLE_KEY, escalateToHumanArgsSchema, getClientPerformanceArgsSchema, getContextArgsSchema, searchKnowledgeArgsSchema } from '@ignite/agent-contract';
+import {
+  SESSION_VARIABLE_KEY,
+  escalateToHumanArgsSchema,
+  getClientPerformanceArgsSchema,
+  getContextArgsSchema,
+  searchKnowledgeArgsSchema,
+} from '@ignite/agent-contract';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { getPerformance } from '../adapters/clientData.js';
 import { canRetrieveOperational, isOnboardingAssistant } from '../env.js';
 import { verifyToolSecret } from '../identity.js';
 import { hostBrandValues, resolveKnowledgeBrands, searchKnowledge } from '../knowledge.js';
-import { getPerformance } from '../adapters/clientData.js';
 import { findSessionByCallId, findSessionByChatId, getSessionById, type Session } from '../sessions.js';
 import { runEscalateToHuman, runGetContext, runQueryRallioAccount } from '../tools.js';
 
@@ -103,20 +109,22 @@ function resolveSession(body: VapiToolEnvelope): Session | undefined {
   return undefined;
 }
 
+/** Per-call error for tools that cannot run without a verified session. */
+const noSessionReply = (reply: FastifyReply, body: VapiToolEnvelope) =>
+  reply.code(404).send({
+    results: parseToolCalls(body).map((call) => ({
+      toolCallId: call.toolCallId,
+      error: 'No active AgentKit session for this chat.',
+    })),
+  });
+
 export async function registerToolRoutes(app: FastifyInstance): Promise<void> {
   app.post('/v1/tools/get_context', async (request, reply) => {
     verifyToolSecret(presentedToolSecret(request));
 
     const body = request.body as VapiToolEnvelope;
     const session = resolveSession(body);
-    if (!session) {
-      return reply.code(404).send({
-        results: parseToolCalls(body).map((call) => ({
-          toolCallId: call.toolCallId,
-          error: 'No active AgentKit session for this chat.',
-        })),
-      });
-    }
+    if (!session) return noSessionReply(reply, body);
 
     const results = parseToolCalls(body).map((call) => {
       const args = getContextArgsSchema.safeParse(call.args);
@@ -133,14 +141,7 @@ export async function registerToolRoutes(app: FastifyInstance): Promise<void> {
 
     const body = request.body as VapiToolEnvelope;
     const session = resolveSession(body);
-    if (!session) {
-      return reply.code(404).send({
-        results: parseToolCalls(body).map((call) => ({
-          toolCallId: call.toolCallId,
-          error: 'No active AgentKit session for this chat.',
-        })),
-      });
-    }
+    if (!session) return noSessionReply(reply, body);
 
     const results: Array<{ toolCallId: string; result: string }> = [];
     for (const call of parseToolCalls(body)) {
@@ -256,14 +257,7 @@ export async function registerToolRoutes(app: FastifyInstance): Promise<void> {
 
     const body = request.body as VapiToolEnvelope;
     const session = resolveSession(body);
-    if (!session) {
-      return reply.code(404).send({
-        results: parseToolCalls(body).map((call) => ({
-          toolCallId: call.toolCallId,
-          error: 'No active AgentKit session for this chat.',
-        })),
-      });
-    }
+    if (!session) return noSessionReply(reply, body);
 
     const results = await Promise.all(
       parseToolCalls(body).map(async (call) => {

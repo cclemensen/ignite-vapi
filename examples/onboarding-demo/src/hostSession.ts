@@ -1,13 +1,13 @@
+import { gatewayUrl } from './gatewayUrl.js';
 import type { SimulatedProfile } from './simulatedProfiles.js';
 
 export interface HostSession {
   token: string;
-  user: { id: string; role: string };
+  /** `accountId` is the Gateway-normalized (`sim_*`) id for simulated profiles. */
+  user: { id: string; role: string; accountId?: string };
 }
 
 export interface SessionMintParams {
-  userId?: string;
-  role?: string;
   name?: string;
   email?: string;
   accountId?: string;
@@ -21,12 +21,10 @@ let inFlight: Promise<HostSession> | null = null;
 let inFlightKey = '';
 
 function sessionUrl(params?: SessionMintParams): string {
-  const path = import.meta.env.PROD ? '/api/session' : '/dev/session';
+  const path = `${gatewayUrl}/api/session`;
   if (!params) return path;
 
   const query = new URLSearchParams();
-  if (params.userId) query.set('userId', params.userId);
-  if (params.role) query.set('role', params.role);
   if (params.name) query.set('name', params.name);
   if (params.email) query.set('email', params.email);
   if (params.accountId) query.set('account_id', params.accountId);
@@ -36,16 +34,12 @@ function sessionUrl(params?: SessionMintParams): string {
   return qs ? `${path}?${qs}` : path;
 }
 
-function cacheKey(params?: SessionMintParams): string {
-  return sessionUrl(params);
-}
-
 /**
  * Mimics a host app handing its existing session to the SDK. The token is issued
- * by the demo session endpoint, so nothing secret lives in this bundle.
+ * by the Gateway's demo session endpoint, so nothing secret lives in this bundle.
  */
 export async function getHostSession(params?: SessionMintParams): Promise<HostSession> {
-  const key = cacheKey(params);
+  const key = sessionUrl(params);
   if (cached && cachedKey === key) return cached;
   if (inFlight && inFlightKey === key) return inFlight;
 
@@ -81,8 +75,6 @@ export function currentHostToken(): string | null {
 
 export function mintParamsFromProfile(profile: SimulatedProfile): SessionMintParams {
   return {
-    userId: `user_${profile.accountId}`,
-    role: 'owner',
     name: profile.name,
     email: profile.email,
     accountId: profile.accountId,

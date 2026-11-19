@@ -18,12 +18,12 @@ import { appendTranscript, linkHandoff, renderTranscript, touch, type Session } 
 export function runGetContext(session: Session, fields?: string[]): GetContextResult {
   const ctx = session.lastContext;
 
-  // Pass through whatever non-empty, whitelisted page state the host provided.
+  // Pass through the non-empty page state the host provided (capped by the contract schema).
   const stateFields: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(ctx?.state ?? {})) {
     if (value !== undefined && value !== null) stateFields[key] = value;
   }
-  const planFromState = typeof ctx?.state?.plan === 'string' ? (ctx.state.plan as string) : undefined;
+  const planFromState = typeof ctx?.state?.plan === 'string' ? ctx.state.plan : undefined;
 
   const base: GetContextResult = {
     plan: planFromState ?? 'not provided in page context',

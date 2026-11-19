@@ -185,7 +185,7 @@ export const escalationRequestSchema = z.object({
 
 export interface EscalationResult {
   escalationId: string;
-  /** Where it was routed — 'queue' or 'ticket' once external routes are wired up. */
+  /** Where it was routed: 'intercom', 'queue', or 'ticket'. */
   route: string;
   /** Short line the agent can relay to the user verbatim. */
   message: string;
@@ -278,7 +278,7 @@ export const searchKnowledgeArgsSchema = z.object({
   brand: z.string().min(1).optional(),
   /** Defaults to `customer`; `operational` returns internal guidance only. */
   knowledge_type: knowledgeTypeSchema.optional(),
-  /** Restrict to one domain; defaults to every enabled domain. */
+  /** Defaults to `support`, or `onboarding` for allowlisted Onboarding Specialist assistants. */
   domain: knowledgeDomainSchema.optional(),
 });
 export type SearchKnowledgeArgs = z.infer<typeof searchKnowledgeArgsSchema>;

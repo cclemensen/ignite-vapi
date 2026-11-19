@@ -7,7 +7,7 @@ import { env } from './env.js';
  * post the AI transcript as an internal note, and relay later user messages.
  */
 
-export class IntercomError extends Error {
+class IntercomError extends Error {
   constructor(
     message: string,
     readonly status?: number,
@@ -43,7 +43,7 @@ async function call<T>(method: 'GET' | 'POST', path: string, body?: unknown): Pr
 let cachedAdminId: string | undefined;
 
 /** The admin that authors internal notes: configured, or the token's own admin. */
-export async function noteAuthorId(): Promise<string> {
+async function noteAuthorId(): Promise<string> {
   if (env.INTERCOM_ADMIN_ID) return env.INTERCOM_ADMIN_ID;
   if (cachedAdminId) return cachedAdminId;
   const me = await call<{ id?: string | number }>('GET', '/me');

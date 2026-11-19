@@ -1,20 +1,11 @@
 /**
  * Simulated Rallio login profiles for the demo Developer panel.
- * Account ids are always `sim_*` so they never match fixture CRM rows or
- * production customer records.
+ * The Gateway forces account ids to `sim_*` when it mints the session, so they
+ * never match fixture CRM rows or production customer records.
  */
+import brandRegistry from '../../../knowledge/brands.json';
 
-export const KNOWN_BRAND_IDS = [
-  'five-star-rated',
-  'best-pick-reports',
-  'ignite-visibility',
-  'socius',
-  'legacy-market-hardware',
-  'legacy-jimmy-marketing',
-  'legacy-qiigo',
-] as const;
-
-export type KnownBrandId = (typeof KNOWN_BRAND_IDS)[number];
+export const BRAND_OPTIONS = brandRegistry.brands.map(({ id, name }) => ({ id, label: name }));
 
 export const SERVICE_OPTIONS = [
   { id: 'paid_media', label: 'Paid Media' },
@@ -33,7 +24,7 @@ export interface SimulatedProfile {
   label: string;
   name: string;
   company: string;
-  /** Always `sim_*` — never a production or fixture account id. */
+  /** Normalized to `sim_*` by the Gateway — never a production or fixture account id. */
   accountId: string;
   email: string;
   brands: string[];
@@ -155,28 +146,18 @@ export function cloneProfile(profile: SimulatedProfile): SimulatedProfile {
   };
 }
 
-/** Force simulated account ids so panel values cannot target real CRM rows. */
-export function ensureSimAccountId(raw: string): string {
-  const trimmed = raw.trim() || 'sim_custom';
-  if (trimmed.startsWith('sim_')) return trimmed;
-  return `sim_${trimmed.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 48)}`;
-}
-
 export function normalizeProfile(draft: SimulatedProfile): SimulatedProfile {
-  const brands = draft.brands.filter((id) => (KNOWN_BRAND_IDS as readonly string[]).includes(id));
-  const services = draft.services.filter((id) =>
-    SERVICE_OPTIONS.some((option) => option.id === id),
-  ) as ServiceId[];
-  const accountId = ensureSimAccountId(draft.accountId);
   return {
-    ...draft,
+    ...cloneProfile(draft),
     name: draft.name.trim() || 'Simulated Customer',
     company: draft.company.trim(),
     email: draft.email.trim() || 'simulated@example.com',
     location: draft.location.trim(),
-    accountId,
-    brands,
-    services,
+    accountId: draft.accountId.trim() || 'sim_custom',
     presetId: draft.presetId || 'custom',
   };
+}
+
+export function serviceLabels(profile: SimulatedProfile): string[] {
+  return profile.services.map((id) => SERVICE_OPTIONS.find((option) => option.id === id)?.label ?? id);
 }

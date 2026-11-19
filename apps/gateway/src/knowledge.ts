@@ -98,7 +98,7 @@ function emptyStats(gates: KnowledgeStats['gates']): KnowledgeStats {
 const resolveKnowledgeDir = (dir = env.KNOWLEDGE_DIR): string => (isAbsolute(dir) ? dir : resolve(packageRoot, dir));
 
 /** Slugify a `###` heading into a stable chunk id. */
-export function slugifyTitle(title: string): string {
+function slugifyTitle(title: string): string {
   return title
     .toLowerCase()
     .replace(/[^\w\s-]/g, '')
@@ -106,6 +106,14 @@ export function slugifyTitle(title: string): string {
     .replace(/\s+/g, '-')
     .replace(/-+/g, '-');
 }
+
+/** Some synced help centers wrap whole headings in `**…**`; the model should see plain titles. */
+const headingText = (line: string, marker: '## ' | '### '): string =>
+  line
+    .slice(marker.length)
+    .trim()
+    .replace(/^(\*\*|__)(.+)\1$/, '$2')
+    .trim();
 
 /** Replace corpus placeholders so the agent never reads raw tokens aloud. */
 function resolvePlaceholders(body: string): string {
@@ -151,7 +159,7 @@ function parseFrontmatterValue(raw: string): unknown {
 }
 
 /** Parent article title from frontmatter `title`, else the first `# ` heading. */
-export function resolveArticleTitle(content: string): string | undefined {
+function resolveArticleTitle(content: string): string | undefined {
   const { data, body } = parseFrontmatter(content);
   const fromFrontmatter = typeof data['title'] === 'string' ? data['title'].trim() : '';
   if (fromFrontmatter) return fromFrontmatter;
@@ -164,7 +172,7 @@ export function resolveArticleTitle(content: string): string | undefined {
  * `category`; everything until the next `###`/`##` is `body`.
  * `idPrefix` (file slug) is prepended so headings in different files cannot collide.
  */
-export function parseMarkdownChunks(content: string, idPrefix = ''): KnowledgeChunk[] {
+function parseMarkdownChunks(content: string, idPrefix = ''): KnowledgeChunk[] {
   const chunks: KnowledgeChunk[] = [];
   let category = '';
   const { body: markdown } = parseFrontmatter(content);
@@ -174,20 +182,20 @@ export function parseMarkdownChunks(content: string, idPrefix = ''): KnowledgeCh
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? '';
 
-    if (line.startsWith('## ') && !line.startsWith('### ')) {
-      category = line.slice(3).trim();
+    if (line.startsWith('## ')) {
+      category = headingText(line, '## ');
       continue;
     }
 
     if (!line.startsWith('### ')) continue;
 
-    const title = line.slice(4).trim();
+    const title = headingText(line, '### ');
     const bodyLines: string[] = [];
     i += 1;
 
     while (i < lines.length) {
       const next = lines[i] ?? '';
-      if (next.startsWith('### ') || (next.startsWith('## ') && !next.startsWith('### '))) break;
+      if (next.startsWith('### ') || next.startsWith('## ')) break;
       bodyLines.push(next);
       i += 1;
     }
@@ -204,7 +212,7 @@ export function parseMarkdownChunks(content: string, idPrefix = ''): KnowledgeCh
 }
 
 /** Turn `acme/client-profile.md` into `acme-client-profile` for collision-safe chunk ids. */
-export function knowledgeFileSlug(relativePath: string): string {
+function knowledgeFileSlug(relativePath: string): string {
   return relativePath
     .replace(/\.md$/i, '')
     .split(/[/\\]+/)
@@ -312,7 +320,7 @@ const normalizeBrandList = (values: Array<string | undefined> | undefined): stri
 ];
 
 /** Brands named in free text, matched on whole words against `queryAliases`. */
-export function detectBrandsInText(text: string): string[] {
+function detectBrandsInText(text: string): string[] {
   const padded = ` ${normalizeAlias(text)} `;
   return brandRegistry.filter((b) => b.queryAliases.some((alias) => padded.includes(` ${alias} `))).map((b) => b.id);
 }
@@ -551,11 +559,6 @@ export async function loadKnowledge(options: KnowledgeLoadOptions = {}): Promise
   corpus = indexed;
   stats = nextStats;
   return { stats: nextStats, warnings };
-}
-
-/** Reload the corpus from disk (e.g. after an edit without a full restart). */
-export async function reloadKnowledge(options?: KnowledgeLoadOptions): Promise<KnowledgeLoadReport> {
-  return loadKnowledge(options);
 }
 
 /* -------------------------------------------------------------------------- */
