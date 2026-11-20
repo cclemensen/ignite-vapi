@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "brands": [
+    {
+      "id": "five-star-rated",
+      "name": "Five Star Rated",
+      "aliases": ["fsr"],
+      "queryAliases": ["five star rated", "fsr"]
+    },
+    {
+      "id": "best-pick-reports",
+      "name": "Best Pick Reports",
+      "aliases": ["bpr", "best pick"],
+      "queryAliases": ["best pick reports", "best pick", "bpr"]
+    },
+    {
+      "id": "legacy-market-hardware",
+      "name": "Market Hardware",
+      "aliases": ["mh"],
+      "queryAliases": ["market hardware"]
+    }
+  ]
+}

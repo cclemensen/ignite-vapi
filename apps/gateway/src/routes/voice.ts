@@ -5,6 +5,7 @@ import { env } from '../env.js';
 import { verifyHostToken } from '../identity.js';
 import { createSession, getSession, linkCallId, touch } from '../sessions.js';
 import { mintPublicVapiToken } from '../vapi-token.js';
+import { invalidRequest } from './errors.js';
 
 function voiceProxyBase(request: FastifyRequest): string {
   const protoHeader = request.headers['x-forwarded-proto'];
@@ -42,12 +43,7 @@ export async function registerVoiceRoute(app: FastifyInstance): Promise<void> {
     const identity = await verifyHostToken(request.headers.authorization);
 
     const parsed = voiceSessionRequestSchema.safeParse(request.body);
-    if (!parsed.success) {
-      return reply.code(400).send({
-        error: 'invalid_request',
-        issues: parsed.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message })),
-      });
-    }
+    if (!parsed.success) return invalidRequest(reply, parsed.error);
 
     const { product: productName, sessionId } = parsed.data;
     const product = app.registry.get(productName);
@@ -77,12 +73,14 @@ export async function registerVoiceRoute(app: FastifyInstance): Promise<void> {
         product: productName,
         page: context.page.route,
         pageContentChars: context.pageContent?.length ?? 0,
+        ...(product.squadId ? { squadId: product.squadId } : { assistantId: product.assistantId }),
       },
       'voice session',
     );
     const base = {
       sessionId: session.id,
       assistantId: product.assistantId,
+      ...(product.squadId ? { squadId: product.squadId } : {}),
       variableValues,
     };
 
@@ -123,13 +121,9 @@ export async function registerVoiceRoute(app: FastifyInstance): Promise<void> {
       request.log.warn({ status, payload: payload.slice(0, 500) }, 'voice proxy call/web failed');
     } else {
       try {
-        const parsed = JSON.parse(payload) as { id?: string; webCallUrl?: string; assistant?: { voice?: unknown } };
+        const parsed = JSON.parse(payload) as { id?: string; webCallUrl?: string; assistant?: { voice?: { provider?: string } } };
         request.log.info(
-          {
-            callId: parsed.id,
-            hasWebCallUrl: Boolean(parsed.webCallUrl),
-            voiceProvider: (parsed.assistant as { voice?: { provider?: string } } | undefined)?.voice?.provider,
-          },
+          { callId: parsed.id, hasWebCallUrl: Boolean(parsed.webCallUrl), voiceProvider: parsed.assistant?.voice?.provider },
           'voice proxy call/web ok',
         );
       } catch {
@@ -144,9 +138,7 @@ export async function registerVoiceRoute(app: FastifyInstance): Promise<void> {
     const identity = await verifyHostToken(request.headers.authorization);
 
     const parsed = voiceLinkCallSchema.safeParse(request.body);
-    if (!parsed.success) {
-      return reply.code(400).send({ error: 'invalid_request' });
-    }
+    if (!parsed.success) return invalidRequest(reply, parsed.error);
 
     const session = getSession(parsed.data.sessionId, identity, parsed.data.product);
     if (!session) {

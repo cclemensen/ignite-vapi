@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-
-declare const __GATEWAY_URL__: string;
+import { gatewayUrl } from './gatewayUrl.js';
 
 interface MockEscalation {
   sessionId: string;
@@ -26,7 +25,7 @@ export function TeamInbox() {
 
   const poll = useCallback(async () => {
     try {
-      const res = await fetch(`${__GATEWAY_URL__}/v1/demo/escalations`);
+      const res = await fetch(`${gatewayUrl}/v1/demo/escalations`);
       if (res.status === 404) {
         setUnavailable(true);
         setEscalations([]);
@@ -53,7 +52,7 @@ export function TeamInbox() {
 
     setSending(sessionId);
     try {
-      const res = await fetch(`${__GATEWAY_URL__}/v1/demo/escalations/${encodeURIComponent(sessionId)}/reply`, {
+      const res = await fetch(`${gatewayUrl}/v1/demo/escalations/${encodeURIComponent(sessionId)}/reply`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text }),

@@ -8,6 +8,21 @@ export interface TranscriptEntry {
   at: number;
 }
 
+export interface SupportMessage {
+  text: string;
+  at: number;
+  /** `closed` = the teammate closed the conversation; the chat returns to the assistant. */
+  kind?: 'message' | 'closed';
+  author?: string;
+}
+
+export interface Handoff {
+  provider: 'intercom';
+  conversationId: string;
+  contactId: string;
+  open: boolean;
+}
+
 export interface Session {
   id: string;
   product: string;
@@ -20,8 +35,10 @@ export interface Session {
   escalated: boolean;
   /** Set by the escalate tool so the next SSE frame can tell the widget. */
   pendingEscalationMessage?: string;
-  /** DEMO ONLY: teammate replies from the mock team inbox, drained by polling. */
-  pendingSupportMessages?: Array<{ text: string; at: number }>;
+  /** Teammate replies (mock inbox or Intercom), drained by the widget's polling. */
+  pendingSupportMessages?: SupportMessage[];
+  /** Live human handoff: while `open`, user messages go to Intercom instead of Vapi. */
+  handoff?: Handoff;
   createdAt: number;
   updatedAt: number;
 }
@@ -38,6 +55,8 @@ const sessions = new Map<string, Session>();
 const chatIdIndex = new Map<string, string>();
 /** Vapi call id → AgentKit session id, for voice tool resolution. */
 const callIdIndex = new Map<string, string>();
+/** Intercom conversation id → AgentKit session id, for routing teammate replies. */
+const handoffIndex = new Map<string, string>();
 
 const ttlMs = () => env.SESSION_TTL_MINUTES * 60 * 1000;
 
@@ -96,6 +115,23 @@ export function linkCallId(session: Session, callId: string): void {
   touch(session);
 }
 
+export function linkHandoff(session: Session, handoff: Handoff): void {
+  session.handoff = handoff;
+  handoffIndex.set(handoff.conversationId, session.id);
+  touch(session);
+}
+
+export function findSessionByHandoff(conversationId: string): Session | undefined {
+  const sessionId = handoffIndex.get(conversationId);
+  return sessionId ? sessions.get(sessionId) : undefined;
+}
+
+export function pushSupportMessage(session: Session, message: Omit<SupportMessage, 'at'>): void {
+  session.pendingSupportMessages ??= [];
+  session.pendingSupportMessages.push({ ...message, at: Date.now() });
+  touch(session);
+}
+
 export function appendTranscript(session: Session, entry: Omit<TranscriptEntry, 'at'>): void {
   session.transcript.push({ ...entry, at: Date.now() });
   if (session.transcript.length > MAX_TRANSCRIPT_ENTRIES) {
@@ -115,7 +151,7 @@ export function touch(session: Session): void {
   session.updatedAt = Date.now();
 }
 
-export function destroySession(sessionId: string): void {
+function destroySession(sessionId: string): void {
   const session = sessions.get(sessionId);
   if (!session) return;
   for (const [chatId, id] of chatIdIndex) {
@@ -124,6 +160,7 @@ export function destroySession(sessionId: string): void {
   for (const [callId, id] of callIdIndex) {
     if (id === sessionId) callIdIndex.delete(callId);
   }
+  if (session.handoff) handoffIndex.delete(session.handoff.conversationId);
   sessions.delete(sessionId);
 }
 

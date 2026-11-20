@@ -157,8 +157,8 @@ export function ExamplePage({ page, context, events, onNavigate }: ExamplePagePr
           <h2>SDK events</h2>
           {events.length === 0 ? <p className="empty">No events yet — open the chat and ask something.</p> : null}
           <ul className="events">
-            {events.map((line) => (
-              <li key={line}>{line}</li>
+            {events.map((line, index) => (
+              <li key={`${index}-${line}`}>{line}</li>
             ))}
           </ul>
         </section>

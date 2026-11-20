@@ -21,7 +21,7 @@ COPY knowledge knowledge
 RUN pnpm --filter @ignite/agent-contract build \
  && pnpm --filter @ignite/agent-sdk build \
  && pnpm --filter @ignite/agent-gateway build \
- && VITE_GATEWAY_URL= pnpm --filter onboarding-demo build
+ && VITE_GATEWAY_URL= VITE_AGENT_ONLY_DEMO=true pnpm --filter onboarding-demo build
 
 FROM base AS runtime
 ENV NODE_ENV=production PORT=8787 HOST=0.0.0.0

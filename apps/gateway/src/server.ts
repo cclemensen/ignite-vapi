@@ -2,12 +2,13 @@ import cors from '@fastify/cors';
 import Fastify, { type FastifyError, type FastifyInstance } from 'fastify';
 import { env } from './env.js';
 import { UnauthorizedError } from './identity.js';
-import { knowledgeEntryCount, loadKnowledge } from './knowledge.js';
+import { knowledgeEntryCount, knowledgeStats, loadKnowledge } from './knowledge.js';
 import { loadRegistry, type RegisteredProduct } from './registry.js';
 import { registerChatRoute } from './routes/chat.js';
 import { registerDemoRoutes } from './routes/demo.js';
 import { registerDemoSessionRoute } from './routes/demo-session.js';
 import { registerDemoStatic } from './routes/demo-static.js';
+import { registerIntercomWebhookRoute } from './routes/intercom-webhook.js';
 import { registerToolRoutes } from './routes/tools.js';
 import { registerVoiceRoute } from './routes/voice.js';
 import { registerWebhookRoute } from './routes/webhook.js';
@@ -29,8 +30,12 @@ export async function buildServer(): Promise<FastifyInstance> {
   });
 
   app.decorate('registry', await loadRegistry());
-  await loadKnowledge();
-  app.log.info({ knowledgeEntries: knowledgeEntryCount(), knowledgeDir: env.KNOWLEDGE_DIR }, 'knowledge corpus loaded');
+  for (const [name, entry] of app.registry) {
+    app.log.info({ product: name, chatTarget: entry.squadId ? { squadId: entry.squadId } : { assistantId: entry.assistantId } }, 'vapi chat target');
+  }
+  const knowledgeReport = await loadKnowledge();
+  for (const warning of knowledgeReport.warnings) app.log.warn(`knowledge: ${warning}`);
+  app.log.info({ knowledge: knowledgeReport.stats, knowledgeDir: env.KNOWLEDGE_DIR }, 'knowledge corpus loaded');
 
   await app.register(cors, {
     origin: env.ALLOWED_ORIGINS,
@@ -44,8 +49,14 @@ export async function buildServer(): Promise<FastifyInstance> {
       request.log.warn({ err: error, url: request.url }, 'unauthorized');
       return reply.code(401).send({ error: 'unauthorized', message: error.message });
     }
+    const status = error.statusCode ?? 500;
+    if (status < 500) {
+      // Malformed JSON, wrong content type, oversized body — the caller's mistake, not ours.
+      request.log.warn({ err: error, url: request.url }, 'bad request');
+      return reply.code(status).send({ error: 'bad_request', message: error.message });
+    }
     request.log.error({ err: error, url: request.url }, 'request failed');
-    return reply.code(error.statusCode ?? 500).send({ error: 'internal_error' });
+    return reply.code(status).send({ error: 'internal_error' });
   });
 
   app.get('/healthz', async () => ({
@@ -53,7 +64,11 @@ export async function buildServer(): Promise<FastifyInstance> {
     products: [...app.registry.keys()],
     sessions: sessionCount(),
     knowledgeEntries: knowledgeEntryCount(),
+    knowledge: knowledgeStats(),
     vapi: env.VAPI_MOCK ? 'mock' : 'live',
+    voice: Boolean(env.VAPI_PRIVATE_KEY && (env.VAPI_PUBLIC_KEY || env.VAPI_ORG_ID)),
+    intercom: Boolean(env.INTERCOM_ACCESS_TOKEN),
+    chatTargets: Object.fromEntries([...app.registry].map(([name, e]) => [name, e.squadId ? `squad:${e.squadId}` : `assistant:${e.assistantId}`])),
     uptime: Math.round(process.uptime()),
   }));
 
@@ -61,6 +76,7 @@ export async function buildServer(): Promise<FastifyInstance> {
   await registerVoiceRoute(app);
   await registerToolRoutes(app);
   await registerWebhookRoute(app);
+  await registerIntercomWebhookRoute(app);
   await registerDemoRoutes(app);
   await registerDemoSessionRoute(app);
   await registerDemoStatic(app);

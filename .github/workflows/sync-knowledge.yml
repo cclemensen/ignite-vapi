@@ -1,0 +1,54 @@
+name: Sync public help corpora
+
+on:
+  schedule:
+    # 12:00 UTC on the 1st of each month
+    - cron: '0 12 1 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Sync Five Star Rated business articles
+        run: pnpm sync:fsr-help
+
+      - name: Sync Best Pick Reports business articles
+        run: pnpm sync:bpr-help
+
+      - name: Sync Rallio Help Center articles
+        env:
+          # Articles read only — do not pass INTERCOM_ACCESS_TOKEN (POC handoff) here.
+          INTERCOM_ARTICLES_TOKEN: ${{ secrets.INTERCOM_ARTICLES_TOKEN }}
+        run: pnpm sync:rallio-help
+
+      - name: Create PR if corpus changed
+        uses: peter-evans/create-pull-request@v7
+        with:
+          commit-message: 'chore(knowledge): sync FSR, BPR, and Rallio help'
+          title: 'chore(knowledge): sync FSR, BPR, and Rallio help'
+          body: |
+            Automated sync from:
+            - [Five Star Rated business help](https://help.fivestarrated.com/business/)
+            - [Best Pick Reports business help](https://www.bestpickreports.com/help)
+            - [Rallio Help Center](https://intercom.help/ralliohelpcenter/en/)
+
+            Merge to update the Render Gateway corpus on deploy.
+          branch: chore/help-sync
+          delete-branch: true

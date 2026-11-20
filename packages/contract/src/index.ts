@@ -106,7 +106,8 @@ export const chatRequestSchema = z.object({
   context: pageContextSchema,
 }) satisfies z.ZodType<ChatRequest, z.ZodTypeDef, unknown>;
 
-export type ChatChunkType = 'token' | 'done' | 'escalated' | 'error';
+/** `relayed` = the message went to a human teammate (handoff active), so no assistant reply follows. */
+export type ChatChunkType = 'token' | 'done' | 'escalated' | 'relayed' | 'error';
 
 export interface ChatChunk {
   type: ChatChunkType;
@@ -115,7 +116,7 @@ export interface ChatChunk {
 }
 
 export const chatChunkSchema = z.object({
-  type: z.enum(['token', 'done', 'escalated', 'error']),
+  type: z.enum(['token', 'done', 'escalated', 'relayed', 'error']),
   sessionId: z.string(),
   data: z.string().optional(),
 });
@@ -139,7 +140,10 @@ export const voiceSessionRequestSchema = z.object({
 /** Public-scoped Vapi JWT + boot payload — private key never leaves the Gateway. */
 export interface VoiceSessionResponse {
   sessionId: string;
+  /** Used when no squad is configured; Vapi Web SDK starts this assistant. */
   assistantId: string;
+  /** When set, web voice uses the same Squad as chat (router + knowledge tools). */
+  squadId?: string;
   /** Public JWT or public API key when not using the Gateway voice proxy. */
   token?: string;
   variableValues: Record<string, unknown>;
@@ -181,7 +185,7 @@ export const escalationRequestSchema = z.object({
 
 export interface EscalationResult {
   escalationId: string;
-  /** Where it was routed — 'queue' or 'ticket' once external routes are wired up. */
+  /** Where it was routed: 'intercom', 'queue', or 'ticket'. */
   route: string;
   /** Short line the agent can relay to the user verbatim. */
   message: string;
@@ -240,9 +244,42 @@ export const escalateToHumanArgsSchema = z.object({
 });
 export type EscalateToHumanArgs = z.infer<typeof escalateToHumanArgsSchema>;
 
+/** `get_client_performance`: the account comes from the verified session, never from the model. */
+export const getClientPerformanceArgsSchema = z.object({
+  service: z.enum(['paid_media', 'seo', 'local_seo', 'earned_media']).default('paid_media'),
+  weeks: z.coerce.number().int().min(1).max(12).default(4),
+});
+export type GetClientPerformanceArgs = z.infer<typeof getClientPerformanceArgsSchema>;
+
+/** Reserved `brands` value for knowledge that applies to every brand. */
+export const KNOWLEDGE_ALL_BRANDS = 'all';
+
+/** `customer` is safe to relay to the customer; `operational` is internal staff guidance. */
+export const knowledgeTypeSchema = z.enum(['customer', 'operational']);
+export type KnowledgeType = z.infer<typeof knowledgeTypeSchema>;
+
+/** Retrieval domain: support help content, onboarding how-tos, or demo/fictional data. */
+export const knowledgeDomainSchema = z.enum(['support', 'onboarding', 'demo']);
+export type KnowledgeDomain = z.infer<typeof knowledgeDomainSchema>;
+
+export const knowledgeStateSchema = z.enum(['current', 'proposed']);
+export type KnowledgeState = z.infer<typeof knowledgeStateSchema>;
+
+export const knowledgeReviewStatusSchema = z.enum(['draft', 'approved']);
+export type KnowledgeReviewStatus = z.infer<typeof knowledgeReviewStatusSchema>;
+
 export const searchKnowledgeArgsSchema = z.object({
   query: z.string().min(1),
   topK: z.number().int().positive().max(5).optional(),
+  /**
+   * Brand the customer named, used to filter knowledge only. Never grants
+   * account access — verified host identity takes precedence when present.
+   */
+  brand: z.string().min(1).optional(),
+  /** Defaults to `customer`; `operational` returns internal guidance only. */
+  knowledge_type: knowledgeTypeSchema.optional(),
+  /** Defaults to `support`, or `onboarding` for allowlisted Onboarding Specialist assistants. */
+  domain: knowledgeDomainSchema.optional(),
 });
 export type SearchKnowledgeArgs = z.infer<typeof searchKnowledgeArgsSchema>;
 
@@ -251,14 +288,35 @@ export interface KnowledgeChunk {
   id: string;
   /** The `###` heading text. */
   title: string;
+  /** Parent article title (`#` heading or frontmatter `title`). */
+  articleTitle?: string;
   /** The parent `##` section. */
   category: string;
   /** What / Why / Where / Reference — placeholders already resolved. */
   body: string;
+  /** Canonical brand ids from `knowledge/brands.json`, or `['all']`. */
+  brands?: string[];
+  domain?: KnowledgeDomain;
+  knowledgeType?: KnowledgeType;
+  /** Public page the chunk was synced from, when there is one. */
+  sourceUrl?: string;
 }
+
+export type KnowledgeBrandSource = 'verified' | 'host' | 'argument' | 'query' | 'none';
 
 export interface SearchKnowledgeResult {
   chunks: KnowledgeChunk[];
+  /** Brands the results were filtered to; empty when the brand is unknown. */
+  brandContext?: { brands: string[]; source: KnowledgeBrandSource };
+  /**
+   * True when brand-specific entries matched but were withheld because the
+   * customer's brand is unknown. Ask which brand they work with, then search again.
+   */
+  brandClarificationRequired?: boolean;
+  /** Display names of the brands whose entries were withheld. */
+  candidateBrands?: string[];
+  /** Set when `knowledge_type: operational` was requested but the calling assistant is not authorized. */
+  operationalAccessDenied?: boolean;
 }
 
 /** No identifying arguments — identity comes from the verified host session. */
@@ -305,12 +363,15 @@ export const toolDefinitions = {
   [TOOL_SEARCH_KNOWLEDGE]: {
     name: TOOL_SEARCH_KNOWLEDGE,
     description:
-      'Search the markdown knowledge corpus: onboarding data-element how-tos, Acme Home Services client strategy (profile, performance, meetings, recommendations), and Ignite strategic principles. Use specific queries; call more than once when a question spans performance, stakeholders, and recommendations. Returns the most relevant entries.',
+      'Search the knowledge corpus: brand help centers (Five Star Rated, Best Pick Reports) and onboarding data-element how-tos. Results are filtered to the customer\'s brand. If brandClarificationRequired is true, ask which brand the customer works with and search again with `brand` set. Use specific queries; call more than once when a question spans topics.',
     parameters: {
       type: 'object',
       properties: {
-        query: { type: 'string', description: "The user's question or the topic to retrieve (e.g. August performance, last QBR decisions, CFO concerns, Phoenix vs Dallas)." },
+        query: { type: 'string', description: "The user's question or the topic to retrieve (e.g. submit a lead dispute, qualification policy)." },
         topK: { type: 'number', description: 'Max entries to return (default 5).' },
+        brand: { type: 'string', description: 'Brand the customer said they work with (e.g. Five Star Rated, Best Pick Reports). Filters knowledge only.' },
+        knowledge_type: { type: 'string', enum: ['customer', 'operational'], description: 'Defaults to customer. operational is internal staff guidance — never read it to the customer verbatim.' },
+        domain: { type: 'string', enum: ['support', 'onboarding'], description: 'Defaults to support. Pass onboarding for Onboarding Specialist how-tos. Omitting is fine for Onboarding Specialist assistants listed in KNOWLEDGE_ONBOARDING_ASSISTANT_IDS.' },
       },
       required: ['query'],
     },
@@ -435,7 +496,7 @@ export const productRegistryEntrySchema = z.object({
   tools: z.array(z.string()).default([]),
   escalation: z
     .object({
-      channel: z.enum(['ticket', 'queue']).default('queue'),
+      channel: z.enum(['ticket', 'queue', 'intercom']).default('queue'),
       target: z.string().optional(),
     })
     .default({ channel: 'queue' }),
@@ -453,6 +514,13 @@ export interface HostIdentity {
   accountId?: string;
   role?: string;
   email?: string;
+  /** Display name from the host session (e.g. "Jordan Hale"). */
+  name?: string;
+  /**
+   * Brands from the verified token's `brand`/`brands` claim. Used to filter
+   * knowledge only — never as evidence of account access or service eligibility.
+   */
+  brands?: string[];
 }
 
 // LATER (actions): client-side UI action tools add an `ActionRequest` shape

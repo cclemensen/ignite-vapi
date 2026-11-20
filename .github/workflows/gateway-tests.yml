@@ -1,0 +1,44 @@
+name: Gateway tests
+
+on:
+  push:
+    paths:
+      - 'apps/gateway/**'
+      - 'packages/contract/**'
+      - 'knowledge/**'
+      - 'scripts/lib/**'
+      - 'scripts/test/**'
+      - '.github/workflows/gateway-tests.yml'
+  pull_request:
+    paths:
+      - 'apps/gateway/**'
+      - 'packages/contract/**'
+      - 'knowledge/**'
+      - 'scripts/lib/**'
+      - 'scripts/test/**'
+      - '.github/workflows/gateway-tests.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck gateway
+        run: pnpm --filter @ignite/agent-contract build && pnpm --filter @ignite/agent-gateway typecheck
+
+      - name: Knowledge, retrieval, and sync tests
+        run: pnpm test

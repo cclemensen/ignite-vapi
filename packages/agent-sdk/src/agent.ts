@@ -102,14 +102,13 @@ export function createAgent(options: CreateAgentOptions): Agent {
   };
 
   const upsertVoiceTranscript = (role: 'user' | 'assistant', text: string, partial: boolean) => {
-    const key = role;
-    let existingId = voiceTranscriptIds[key];
+    let existingId = voiceTranscriptIds[role];
     const existing = existingId ? state.messages.find((m) => m.id === existingId) : undefined;
 
     // New utterance after the previous one finalized — start a fresh bubble.
     if (partial && existing && !existing.streaming && existing.content.trim() !== text.trim()) {
       existingId = undefined;
-      voiceTranscriptIds[key] = undefined;
+      voiceTranscriptIds[role] = undefined;
     }
 
     if (existingId && existing) {
@@ -117,14 +116,14 @@ export function createAgent(options: CreateAgentOptions): Agent {
       existing.content = text;
       existing.streaming = partial;
       publish();
-      voiceTranscriptIds[key] = existing.id;
+      voiceTranscriptIds[role] = existing.id;
       return;
     }
 
     if (!text.trim()) return;
     const message = addMessage(role, text, partial);
     message.voice = true;
-    voiceTranscriptIds[key] = message.id;
+    voiceTranscriptIds[role] = message.id;
   };
 
   const VOICE_PROGRESS_LABELS: Record<string, string> = {
@@ -137,11 +136,6 @@ export function createAgent(options: CreateAgentOptions): Agent {
     'audio-processing-setup': 'Setting up microphone…',
   };
 
-  const isDisplayableVoiceText = (text: string) => {
-    const trimmed = text.trim();
-    return trimmed.length > 0 && trimmed !== '[object Object]';
-  };
-
   const markVoiceLive = () => {
     state.voiceActive = true;
     state.status = 'voice-active';
@@ -150,9 +144,8 @@ export function createAgent(options: CreateAgentOptions): Agent {
   };
 
   const handleVoiceMessage = (raw: unknown) => {
-    const lines = parseVapiVoiceMessages(raw);
-    for (const line of lines) {
-      if (!isDisplayableVoiceText(line.text)) continue;
+    // The parser already drops empty and non-text payloads.
+    for (const line of parseVapiVoiceMessages(raw)) {
       upsertVoiceTranscript(line.role, line.text, line.partial);
     }
   };
@@ -200,7 +193,9 @@ export function createAgent(options: CreateAgentOptions): Agent {
       state.error = undefined;
       publish();
 
-      const assistant = addMessage('assistant', '', true);
+      // While a teammate has the conversation there is no assistant reply to stream.
+      const assistant = state.escalated ? undefined : addMessage('assistant', '', true);
+      let relayed = false;
       inFlight = new AbortController();
 
       try {
@@ -219,7 +214,7 @@ export function createAgent(options: CreateAgentOptions): Agent {
 
           switch (chunk.type) {
             case 'token':
-              if (chunk.data) {
+              if (chunk.data && assistant) {
                 assistant.content += chunk.data;
                 state.status = 'streaming';
                 publish();
@@ -233,6 +228,10 @@ export function createAgent(options: CreateAgentOptions): Agent {
               });
               publish();
               break;
+            case 'relayed':
+              relayed = true;
+              state.escalated = true;
+              break;
             case 'error':
               failWith(chunk.data ?? 'The assistant hit an error.');
               break;
@@ -241,18 +240,24 @@ export function createAgent(options: CreateAgentOptions): Agent {
           }
         }
 
-        assistant.streaming = false;
-        if (!assistant.content.trim()) {
-          state.messages = state.messages.filter((m) => m.id !== assistant.id);
-          if (!turnFailed) failWith('The assistant did not respond. Please try again.');
+        if (assistant) {
+          assistant.streaming = false;
+          if (!assistant.content.trim()) {
+            state.messages = state.messages.filter((m) => m.id !== assistant.id);
+            if (!turnFailed && !relayed) failWith('The assistant did not respond. Please try again.');
+          }
+        } else if (!relayed && !turnFailed) {
+          failWith('Your message did not reach the team. Please try again.');
         }
         if (!turnFailed) {
           state.status = state.escalated ? 'escalated' : 'idle';
         }
         publish();
       } catch (error) {
-        assistant.streaming = false;
-        state.messages = state.messages.filter((m) => m.id !== assistant.id || m.content.trim().length > 0);
+        if (assistant) {
+          assistant.streaming = false;
+          state.messages = state.messages.filter((m) => m.id !== assistant.id || m.content.trim().length > 0);
+        }
         const message =
           error instanceof GatewayError
             ? error.message
@@ -400,7 +405,11 @@ export function createAgent(options: CreateAgentOptions): Agent {
 
         voiceContextUnsub = agent.on('context', (ctx) => pushVoiceContextDelta(ctx));
 
-        await vapiClient.start(boot.assistantId, { variableValues: boot.variableValues });
+        if (boot.squadId) {
+          await vapiClient.start(undefined, { variableValues: boot.variableValues }, boot.squadId);
+        } else {
+          await vapiClient.start(boot.assistantId, { variableValues: boot.variableValues });
+        }
         if (state.status === 'voice-connecting') {
           markVoiceLive();
         }
@@ -435,6 +444,15 @@ export function createAgent(options: CreateAgentOptions): Agent {
       state.error = undefined;
       state.status = 'idle';
       publish();
+    },
+
+    resumeAssistant(notice?: string) {
+      if (!state.escalated && !notice?.trim()) return;
+      const wasEscalated = state.escalated;
+      state.escalated = false;
+      if (state.status === 'escalated') state.status = 'idle';
+      if (notice?.trim()) addMessage('assistant', notice.trim());
+      else if (wasEscalated) publish();
     },
 
     on<E extends AgentEventName>(event: E, handler: AgentEventHandler<E>) {

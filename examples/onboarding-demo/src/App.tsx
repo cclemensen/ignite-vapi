@@ -5,6 +5,7 @@ import { DemoSupportPoller } from './DemoSupportPoller.js';
 import { EmbedGuide } from './EmbedGuide.js';
 import { ExamplePage } from './ExamplePage.js';
 import { getHostSession } from './hostSession.js';
+import { gatewayUrl } from './gatewayUrl.js';
 import { Overview } from './Overview.js';
 import { TeamInbox } from './TeamInbox.js';
 import { V1Mvp } from './V1Mvp.js';
@@ -18,11 +19,6 @@ import {
   v1Context,
   v2Context,
 } from './pages.js';
-
-declare const __GATEWAY_URL__: string;
-
-/** Same-origin when the demo is served by the Gateway (Render all-in-one); split locally via VITE_GATEWAY_URL. */
-const gatewayUrl = __GATEWAY_URL__ || window.location.origin;
 
 interface AppProps {
   user: { id: string; role: string };
@@ -115,6 +111,7 @@ function contextForTab(tab: Tab, exampleRoute: string, user: { id: string; role:
   return toPageContext(pageForRoute(exampleRoute), user);
 }
 
+/** Walkthrough demo: product tabs plus an example host page wired to the agent. */
 export default function App({ user }: AppProps) {
   const [{ view, tab, exampleRoute }, setTab, navigateExample] = useDemoRouting();
   const [events, setEvents] = useState<string[]>([]);

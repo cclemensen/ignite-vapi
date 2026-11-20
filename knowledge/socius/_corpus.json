@@ -1,0 +1,8 @@
+{
+  "brands": ["socius"],
+  "domain": "support",
+  "knowledge_type": "customer",
+  "state": "current",
+  "review_status": "draft",
+  "source_doc": "docs/knowledge-sources/socius-customer-profiles-use-cases.md"
+}

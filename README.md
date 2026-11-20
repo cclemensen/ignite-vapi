@@ -1,27 +1,33 @@
-# AgentKit — page-aware chat agent on Vapi (crawl phase)
+# AgentKit — page-aware support agent on Vapi (POC)
 
 A reusable wrapper around Vapi so any company SaaS surface — Onboarding first, then Rallio, then
 EverConnect — can add a page-aware support agent by implementing **one contract** and mounting
 **one widget**.
 
-This repo is the **crawl**: chat only, proxied through our own Gateway, with a "talk to a person"
-safety valve. Voice, real human routing, and UI actions are later phases and are deliberately not
+This repo is a **proof of concept** of the end-to-end loop: page-aware chat and browser voice,
+brand-filtered knowledge retrieval, read-only Rallio account context, a Vapi Squad, and human
+handoff into Intercom (TEST workspace). UI actions and write paths are deliberately not
 implemented — only seamed. See `AgentKit-Design-Doc.md` for the full plan.
 
 ```
 Browser (host SaaS app)
-  └─ @ignite/agent-sdk ......... chat widget + PageContextProvider
-        │  POST /v1/chat  (host session JWT, PageContext, message)  ← SSE reply
+  └─ @ignite/agent-sdk ......... chat + voice widget, PageContextProvider
+        │  POST /v1/chat          (host JWT, PageContext, message)  ← SSE reply
+        │  POST /v1/voice/session (host JWT, PageContext)           ← voice boot
         ▼
-  Agent Gateway (self-hosted) .. verifies host JWT, holds the Vapi key,
-        │                        registry of products/assistants/prompts,
+  Agent Gateway (self-hosted) .. verifies host JWT, holds the Vapi keys,
+        │                        product registry, knowledge index,
         │                        server tools, escalation router
         ▼
-  Vapi Chat API ................ permanent assistant + per-turn variableValues
-        └─ server tools ──────►  Gateway: get_context, escalate_to_human
+  Vapi Chat API / Web calls .... assistant or Squad + per-turn variableValues
+        └─ server tools ──────►  Gateway: search_knowledge, get_context,
+                                 query_rallio_account, escalate_to_human
+  Intercom (TEST) ◄──────────── handoff opens a conversation; teammate replies relay back
 ```
 
-The browser never receives a Vapi key or token, and never talks to Vapi.
+The Vapi private key never reaches the browser. Chat never talks to Vapi from the browser; voice
+uses `@vapi-ai/web`, with call creation proxied through the Gateway so the browser authenticates
+with the host JWT rather than a Vapi key.
 
 ## Quick start (no Vapi key needed)
 
@@ -45,25 +51,27 @@ Open the demo, click **Ask for help**, and:
 `VAPI_MOCK=true` serves scripted replies that read the same `variableValues` a real assistant would,
 so the whole loop is exercisable without a Vapi account. Flip it off once you have an assistant ID.
 
-Run the end-to-end checks against a running Gateway:
+Checks:
 
 ```bash
-pnpm smoke
+pnpm typecheck                # all packages
+pnpm test                     # Gateway unit/integration tests, retrieval-quality baseline, sync scripts
+pnpm smoke                    # end-to-end against a running Gateway (VAPI_MOCK=true)
 ```
 
 ## Going live on Vapi
 
-1. Create an assistant in the Vapi dashboard and paste in `apps/gateway/prompts/onboarding.md`.
-2. Register two server tools pointing at your Gateway, both sending the `x-vapi-secret` header
-   with `VAPI_TOOL_SECRET`:
-   - `get_context` → `POST https://<gateway>/v1/tools/get_context`
-   - `escalate_to_human` → `POST https://<gateway>/v1/tools/escalate_to_human`
-   Tool argument schemas live in `toolDefinitions` in `packages/contract`.
+1. Create the assistant and its server tools with `apps/gateway/vapi/create-assistant.mjs` (see
+   `apps/gateway/vapi/README.md`). Tools call back to the Gateway with `VAPI_TOOL_SECRET`; argument
+   schemas live in `toolDefinitions` in `packages/contract`.
+2. Optionally set `VAPI_SQUAD_ID` to answer chat and voice with a Squad (Router + specialists).
+   Squad members, prompts, and the handoff matrix are configured in the Vapi dashboard.
 3. Point the assistant's server URL at `POST https://<gateway>/v1/vapi/webhook`.
-4. Put the assistant ID in `apps/gateway/registry/onboarding.json`, set `VAPI_PRIVATE_KEY`, and set
-   `VAPI_MOCK=false`.
+4. Put the assistant ID in `apps/gateway/registry/onboarding.json`, set `VAPI_PRIVATE_KEY` (plus
+   `VAPI_PUBLIC_KEY` for voice), and set `VAPI_MOCK=false`.
 
 Each environment (`dev` / `uat` / `prod`) gets its own key, assistant ID, and `ALLOWED_ORIGINS`.
+Hosted deploys use `render.yaml`; see `DEPLOY.md`.
 
 ## Adopting it in a new product
 
@@ -104,7 +112,8 @@ Framework-agnostic hosts use `createAgent(...)`, then `agent.setPageContext(ctx)
 |---|---|---|---|
 | **Snapshot** — who/where/what | Every turn | `assistantOverrides.variableValues`, templated into the prompt | shipped |
 | **Live delta** — what just changed | On route/state change | `system` message prepended to the turn's input | shipped |
-| **Authoritative / sensitive fetch** | On demand | `get_context` server tool, keyed on the verified session | shipped (mock data) |
+| **Authoritative / sensitive fetch** | On demand | `get_context`, `query_rallio_account` server tools, keyed on the verified session | shipped (page context + read-only Rallio) |
+| **Help content** | On demand | `search_knowledge` over the markdown corpus in `knowledge/` (see `knowledge/SCHEMA.md`) | shipped |
 | **Act on the UI** | On demand | client-side tools in the browser | LATER (actions) |
 
 Sensitive data is never templated into the prompt. It is reachable only through Gateway server
@@ -118,19 +127,29 @@ tools, gated by the caller's verified identity.
 | `apps/gateway` | Self-hostable Fastify service: chat proxy, server tools, webhooks, registry, escalation router. |
 | `apps/gateway/registry/*.json` | One file per product: assistant ID, prompt reference, tools, escalation channel. |
 | `apps/gateway/prompts/*.md` | Versioned system-prompt templates (source of truth for what's pasted into Vapi). |
-| `packages/agent-sdk` | Frontend SDK: core client + chat widget + React bindings. No Vapi SDK, no tokens. |
-| `examples/onboarding-demo` | Vite React host wiring two onboarding routes to the contract. |
+| `packages/agent-sdk` | Frontend SDK: core client, chat + voice widget, React bindings. Never holds a Vapi private key. |
+| `knowledge/` | Markdown knowledge corpus with per-folder metadata (`_corpus.json`); indexed by the Gateway at boot. |
+| `scripts/sync-*.mjs` | Help-center → markdown sync (run monthly by `.github/workflows/sync-knowledge.yml`). |
+| `examples/onboarding-demo` | Vite React host: onboarding walkthrough, agent-only demo, simulated profiles. |
 | `scripts/smoke.mjs` | End-to-end checks for the acceptance criteria. |
 
 ### Gateway endpoints
 
 | Endpoint | Purpose |
 |---|---|
-| `POST /v1/chat` | Verifies the host JWT, injects context, proxies to Vapi, streams `ChatChunk` SSE frames back. |
-| `POST /v1/tools/get_context` | Vapi server tool. Returns authoritative account data for the verified session (fixtures in the crawl). |
-| `POST /v1/tools/escalate_human` | Vapi server tool (also aliased at `/escalate_to_human`). Routes the hand-off and returns a line the agent relays. |
+| `POST /v1/chat` | Verifies the host JWT, injects context, proxies to Vapi, streams `ChatChunk` SSE frames back. During a live handoff, relays the message to Intercom instead. |
+| `POST /v1/voice/session` | Verifies the host JWT and returns the voice boot payload (Gateway proxy URL, or a public-scoped Vapi JWT). |
+| `POST /v1/voice/proxy/call/web` · `POST /v1/voice/link` | Vapi web-call proxy (host JWT in, Vapi public key out) and call-id → session linking for mid-call tools. |
+| `POST /v1/tools/search_knowledge` | Brand- and domain-filtered knowledge retrieval. Operational content requires an allowlisted assistant. |
+| `POST /v1/tools/get_context` | Page context and identity snapshot for the verified session. |
+| `POST /v1/tools/query_rallio_account` | Read-only Rallio lookup for the session's own account. |
+| `POST /v1/tools/escalate_to_human` | Routes the handoff (aliases: `/escalate_human`, `/handoff_to_human`) and returns a line the agent relays. |
+| `POST /v1/tools/get_client_performance` | Performance summary for the session's account (fixture data). |
+| `POST /v1/intercom/webhook` | Intercom → chat: signed teammate replies and conversation close. |
+| `GET /v1/sessions/:id/support-messages` | Widget polls for teammate replies (host JWT, own session only). |
 | `POST /v1/vapi/webhook` | Vapi events (transcripts, reports, tool-call notifications). Logged; handlers are stubs. |
-| `GET /healthz` | Liveness, registered products, session count, live-vs-mock. |
+| `GET /api/session` · `/v1/demo/*` | Demo-only: simulated host JWT mint and mock team inbox. |
+| `GET /healthz` | Liveness, registered products, session count, knowledge stats, live-vs-mock. |
 
 ## Security model
 
@@ -141,7 +160,11 @@ tools, gated by the caller's verified identity.
 - **Sessions are identity-scoped.** A session id is only resumable by the user who created it.
 - **`VAPI_PRIVATE_KEY` lives only in the Gateway.** It appears in no SDK or demo code path.
 - **Server tools** authenticate with `VAPI_TOOL_SECRET` (constant-time comparison) and resolve the
-  session from Gateway-written `variableValues`, never from model-supplied arguments.
+  session from Gateway-written `variableValues`, never from model-supplied arguments. Account-scoped
+  tools read `accountId` from the verified session only.
+- **Knowledge gates are enforced in the Gateway, not the prompt.** Brand is a content filter, never
+  authorization; draft, proposed, and demo content cannot load in production.
+- **Intercom webhooks** are verified with the app's HMAC signature (`INTERCOM_CLIENT_SECRET`).
 - **The agent answers only.** The prompt forbids claiming to act, and no write path exists yet.
 - `NODE_ENV=production` refuses to boot with dev shortcuts (mock mode, missing secrets); in
   development the same gaps are logged as warnings.
@@ -164,19 +187,26 @@ docker run -p 8787:8787 --env-file .env agentkit-gateway
 Set `ALLOWED_ORIGINS` to the host app's real origin, terminate TLS at the platform edge, and point
 `/healthz` at your load balancer's health check. The registry and prompt files ship inside the image.
 
-## Known limits in the crawl
+## Known limits of the POC
 
-- **Sessions are in-memory**, so a Gateway restart drops conversation history and multi-instance
-  deploys need sticky sessions. `apps/gateway/src/sessions.ts` is the only module to swap for Redis.
-- **`get_context` returns fixtures.** Real onboarding/Rallio data sources plug into
-  `apps/gateway/src/tools.ts` and nothing else changes.
-- **Prompt sync is manual.** `prompts/onboarding.md` is the source of truth but must be pasted into
-  the Vapi assistant; prompt versioning through the API comes with Phase 2.
-- **Escalation is log-only for now.** The demo uses an in-memory mock team inbox; ticket and live-agent queue routes slot into `escalationRouter` when ready.
+- **Sessions are in-memory**, so a Gateway restart drops conversation history and the Render
+  service runs a single instance. `apps/gateway/src/sessions.ts` is the only module to swap for a
+  shared store.
+- **The demo mints its own identities.** `GET /api/session` signs simulated host JWTs so the demo
+  works without a real IdP. Simulated account ids are forced to `sim_*`, but the route must not be
+  exposed once a real host app issues identity.
+- **Tool callbacks use a shared secret** without replay protection or per-tenant binding beyond the
+  session id.
+- **The Rallio adapter's endpoint and response shape are placeholders** (`adapters/rallio.ts`) until
+  the real API is confirmed. `get_context` is a passthrough over page context; client performance
+  is fixture data.
+- **Agent configuration lives in the Vapi dashboard.** `prompts/onboarding.md` is versioned here,
+  but Squad members and handoff rules are not yet managed as code.
+- **Intercom runs against the Rallio [TEST] workspace.** Ticket and live-agent queue routes slot
+  into `escalationRouter`; without Intercom configured, escalations are logged.
 - Continuous sessions across `app1`/`app2` (Rallio ↔ EverConnect) are not addressed yet.
 
 ## What is intentionally absent
 
-No voice channel, no `@vapi-ai/web`, no browser-side Vapi tokens, no client-side UI-action tools, no
-live-agent queue. Where those attach, the code says so: search for `LATER (voice)` and
-`LATER (actions)`.
+No client-side UI-action tools and no write paths into any system of record. Where actions attach,
+the code says so: search for `LATER (actions)`.

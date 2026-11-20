@@ -30,13 +30,36 @@ services:
       - key: VAPI_TOOL_SECRET
         sync: false             # must match what create-assistant.mjs uses
       - key: HOST_JWT_SECRET
-        sync: false             # match the value your frontend signs its session JWT with
+        sync: false             # signs/verifies demo host JWTs minted by GET /api/session
       - key: ALLOWED_ORIGINS
         sync: false             # your Render URL, e.g. https://agentkit.onrender.com
       - key: KB_ACCESS_EMAIL
         sync: false             # your real GA4/GTM/Search Console access address (optional)
       - key: DEMO_MOCK_SUPPORT_ENABLED
-        value: "true"             # demo team inbox tab; set false in real prod
+        value: "false"            # agent-only demo UI on Render (no team inbox tab)
+      # Knowledge gates — the Gateway refuses to boot in production if any is "true".
+      - key: KNOWLEDGE_INCLUDE_DEMO
+        value: "false"            # fictional Acme corpus
+      - key: KNOWLEDGE_INCLUDE_DRAFT
+        value: "false"            # review_status: draft
+      - key: KNOWLEDGE_INCLUDE_PROPOSED
+        value: "false"            # state: proposed (e.g. Unified Rallio Intake)
+      - key: KNOWLEDGE_OPERATIONAL_ASSISTANT_IDS
+        sync: false               # Vapi assistant ids allowed to retrieve operational knowledge
+      - key: KNOWLEDGE_ONBOARDING_ASSISTANT_IDS
+        sync: false               # Onboarding Specialist assistant id(s)
+      - key: VAPI_SQUAD_ID
+        value: "23053e4e-ce51-43b9-b17a-55b5c8acc1ee"
+      - key: VAPI_ASSISTANT_ID
+        value: "cdf30ad7-8272-4b5e-8b5d-a43e97961835"
+      - key: VAPI_WEBHOOK_SECRET
+        sync: false             # Vapi → POST /v1/vapi/webhook (x-vapi-secret)
+      - key: INTERCOM_ACCESS_TOKEN
+        sync: false
+      - key: INTERCOM_CLIENT_SECRET
+        sync: false
+      - key: INTERCOM_ADMIN_ID
+        sync: false
       - key: RALLIO_API_KEY
         sync: false             # optional — live Rallio tool
       - key: RALLIO_API_BASE_URL

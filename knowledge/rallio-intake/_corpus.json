@@ -1,0 +1,8 @@
+{
+  "brands": ["all"],
+  "domain": "support",
+  "knowledge_type": "customer",
+  "state": "proposed",
+  "review_status": "draft",
+  "source_doc": "docs/knowledge-sources/unified-rallio-intake-salesforce-routing.md"
+}

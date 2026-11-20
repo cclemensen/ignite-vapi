@@ -3,21 +3,15 @@ import {
   contextFingerprint,
   renderContextDelta,
   type ChatChunk,
-  type PageContext,
 } from '@ignite/agent-contract';
 import type { FastifyInstance, FastifyReply } from 'fastify';
-import { UnauthorizedError, verifyHostToken } from '../identity.js';
 import { buildVariableValues, normalizePageContext } from '../context-boot.js';
-import { runGetContext, runEscalateToHuman, runQueryRallioAccount } from '../tools.js';
-import {
-  appendTranscript,
-  createSession,
-  getSession,
-  linkChatId,
-  touch,
-  type Session,
-} from '../sessions.js';
+import { verifyHostToken } from '../identity.js';
+import { replyAsUser, toIntercomHtml } from '../intercom.js';
+import { appendTranscript, createSession, getSession, linkChatId, touch, type Session } from '../sessions.js';
+import { runEscalateToHuman, runGetContext, runQueryRallioAccount } from '../tools.js';
 import { buildMessage, streamChatTurn, type VapiChatMessage } from '../vapi.js';
+import { invalidRequest } from './errors.js';
 
 const HEARTBEAT_MS = 15_000;
 
@@ -26,12 +20,7 @@ export async function registerChatRoute(app: FastifyInstance): Promise<void> {
     const identity = await verifyHostToken(request.headers.authorization);
 
     const parsed = chatRequestSchema.safeParse(request.body);
-    if (!parsed.success) {
-      return reply.code(400).send({
-        error: 'invalid_request',
-        issues: parsed.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message })),
-      });
-    }
+    if (!parsed.success) return invalidRequest(reply, parsed.error);
 
     const { product: productName, sessionId, message } = parsed.data;
     const product = app.registry.get(productName);
@@ -43,6 +32,28 @@ export async function registerChatRoute(app: FastifyInstance): Promise<void> {
     const context = normalizePageContext(parsed.data.context, productName, identity);
 
     const session = (sessionId && getSession(sessionId, identity, productName)) || createSession(productName, identity);
+
+    // Live human handoff: the teammate owns the conversation, so the message goes
+    // to Intercom and the assistant stays quiet until the teammate closes it.
+    if (session.handoff?.open) {
+      appendTranscript(session, { role: 'user', content: message });
+      session.lastContext = context;
+      openSseStream(reply);
+      const write = (chunk: ChatChunk) => {
+        if (!reply.raw.writableEnded) reply.raw.write(`data: ${JSON.stringify(chunk)}\n\n`);
+      };
+      try {
+        await replyAsUser(session.handoff.conversationId, session.handoff.contactId, toIntercomHtml(message));
+        write({ type: 'relayed', sessionId: session.id });
+        write({ type: 'done', sessionId: session.id });
+      } catch (error) {
+        request.log.error({ err: error, sessionId: session.id }, 'relay to intercom failed');
+        write({ type: 'error', sessionId: session.id, data: "Your message didn't reach the team. Please try again." });
+      } finally {
+        if (!reply.raw.writableEnded) reply.raw.end();
+      }
+      return reply;
+    }
 
     const fingerprint = contextFingerprint(context);
     const isFirstTurn = !session.lastFingerprint;
@@ -84,6 +95,7 @@ export async function registerChatRoute(app: FastifyInstance): Promise<void> {
     try {
       for await (const event of streamChatTurn({
         assistantId: product.assistantId,
+        ...(product.squadId ? { squadId: product.squadId } : {}),
         input,
         variableValues,
         ...(session.previousChatId ? { previousChatId: session.previousChatId } : {}),
@@ -184,5 +196,3 @@ async function runMockToolIntent(
     app.log.info({ sessionId: session.id, found: result.found }, 'query_rallio_account (mock transport)');
   }
 }
-
-export { UnauthorizedError };

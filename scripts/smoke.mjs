@@ -104,7 +104,7 @@ const turn2 = await chat({
   context: contextFor('/onboarding/contract', 'Sign your contract', 'contract', { plan: 'Growth', contractStatus: 'pending_signature' }),
 });
 check('turn 2 continues the same session', turn2.sessionId === turn1.sessionId);
-check('live delta was injected after the route change', turn2.text.includes('just moved'), turn2.text);
+check('live delta was injected after the route change', /just (moved|landed)/.test(turn2.text), turn2.text);
 check('assistant sees the new page', turn2.text.includes('Sign your contract') || turn2.text.includes('Agreement'), turn2.text);
 
 const turn3 = await chat({
@@ -141,7 +141,10 @@ const knowledgeResponse = await fetch(`${GATEWAY}/v1/tools/search_knowledge`, {
       type: 'tool-calls',
       toolCallList: [{
         id: 'call_kb',
-        function: { name: 'search_knowledge', arguments: { query: 'how do I find my Google Ads Customer ID' } },
+        function: {
+          name: 'search_knowledge',
+          arguments: { query: 'how do I find my Google Ads Customer ID', domain: 'onboarding' },
+        },
       }],
     },
   }),

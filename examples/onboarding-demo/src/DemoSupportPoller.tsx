@@ -1,12 +1,13 @@
 import { useAgent, useAgentState } from '@ignite/agent-sdk/react';
 import { useCallback, useEffect, useRef } from 'react';
-import { getHostSession } from './hostSession.js';
-
-declare const __GATEWAY_URL__: string;
+import { currentHostToken } from './hostSession.js';
+import { gatewayUrl } from './gatewayUrl.js';
 
 interface SupportMessage {
   text: string;
   at: number;
+  kind?: 'message' | 'closed';
+  author?: string;
 }
 
 function escapeHtml(text: string): string {
@@ -17,17 +18,22 @@ function escapeHtml(text: string): string {
     .replace(/"/g, '&quot;');
 }
 
-function createSupportBubble(text: string): HTMLDivElement {
+function createSupportBubble(msg: SupportMessage): HTMLDivElement {
   const el = document.createElement('div');
   el.className = 'demo-support-bubble';
+  const label = msg.kind === 'closed' ? 'Conversation closed' : msg.author ? `${msg.author} · Rallio team` : 'Support team';
   el.innerHTML = `
     <div class="demo-support-meta">
       <span class="demo-support-icon" aria-hidden="true">👤</span>
-      <span class="demo-support-label">Support team</span>
+      <span class="demo-support-label">${escapeHtml(label)}</span>
     </div>
-    <p>${escapeHtml(text)}</p>
+    <p>${escapeHtml(msg.text)}</p>
   `;
   return el;
+}
+
+function removeSupportBubbles(): void {
+  document.querySelectorAll('.demo-support-bubble').forEach((node) => node.remove());
 }
 
 /**
@@ -38,43 +44,84 @@ export function DemoSupportPoller() {
   const agent = useAgent();
   const state = useAgentState(agent);
   const messagesRef = useRef<SupportMessage[]>([]);
+  const handoffOpenRef = useRef(false);
+  /** After Intercom closes the conversation, stop injecting green bubbles so new turns stay at the bottom. */
+  const handoffEndedRef = useRef(false);
 
-  const syncBubbles = useCallback(() => {
+  const isHandoffActive = useCallback(() => {
+    const escalated = agent.getState().escalated;
+    return (escalated || handoffOpenRef.current) && !handoffEndedRef.current;
+  }, [agent]);
+
+  const syncBubbles = useCallback((scrollToBottom: boolean) => {
+    if (!isHandoffActive()) {
+      removeSupportBubbles();
+      return;
+    }
+
     const list = document.querySelector('.agentkit-messages');
     if (!list) return;
 
     list.querySelectorAll('.demo-support-bubble').forEach((node) => node.remove());
     for (const msg of messagesRef.current) {
-      list.append(createSupportBubble(msg.text));
+      if (msg.kind === 'closed') continue;
+      list.append(createSupportBubble(msg));
     }
-    list.scrollTop = list.scrollHeight;
-  }, []);
+    if (scrollToBottom) list.scrollTop = list.scrollHeight;
+  }, [isHandoffActive]);
+
+  const endHandoff = useCallback(
+    (closedNotice?: string) => {
+      handoffEndedRef.current = true;
+      handoffOpenRef.current = false;
+      messagesRef.current = [];
+      removeSupportBubbles();
+      agent.resumeAssistant(closedNotice);
+    },
+    [agent],
+  );
 
   useEffect(() => {
-    if (!state.escalated || !state.sessionId) return undefined;
+    if (!state.sessionId) return undefined;
 
     let cancelled = false;
 
     const poll = async () => {
       try {
-        const { token } = await getHostSession();
+        // Use the active simulated/host token — do not remint the default Acme session.
+        const token = currentHostToken();
         if (!token || cancelled) return;
 
-        const res = await fetch(`${__GATEWAY_URL__}/v1/sessions/${encodeURIComponent(state.sessionId!)}/support-messages`, {
+        const res = await fetch(`${gatewayUrl}/v1/sessions/${encodeURIComponent(state.sessionId!)}/support-messages`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         if (!res.ok || cancelled) return;
 
-        const body = (await res.json()) as { messages?: SupportMessage[] };
-        const incoming = body.messages ?? [];
-        if (incoming.length === 0) return;
+        const body = (await res.json()) as { messages?: SupportMessage[]; handoffOpen?: boolean };
+        if (body.handoffOpen) handoffOpenRef.current = true;
+        if (!body.handoffOpen && handoffOpenRef.current && !handoffEndedRef.current) {
+          endHandoff();
+          return;
+        }
 
+        const incoming = body.messages ?? [];
+        if (incoming.length === 0 && !body.handoffOpen && !handoffOpenRef.current && !state.escalated) return;
+
+        const closed = incoming.find((m) => m.kind === 'closed');
         const seen = new Set(messagesRef.current.map((m) => m.at));
+        let added = false;
         for (const msg of incoming) {
           if (seen.has(msg.at)) continue;
           messagesRef.current.push(msg);
+          added = true;
         }
-        syncBubbles();
+
+        if (closed) {
+          endHandoff(closed.text);
+          return;
+        }
+
+        if (added && isHandoffActive()) syncBubbles(true);
       } catch {
         /* polling is best-effort */
       }
@@ -87,18 +134,25 @@ export function DemoSupportPoller() {
       cancelled = true;
       clearInterval(interval);
     };
-  }, [state.escalated, state.sessionId, syncBubbles]);
+  }, [agent, state.escalated, state.sessionId, endHandoff, syncBubbles]);
 
   useEffect(() => {
-    if (!state.escalated) messagesRef.current = [];
-  }, [state.escalated]);
+    handoffOpenRef.current = false;
+    handoffEndedRef.current = false;
+  }, [state.sessionId]);
+
+  useEffect(() => {
+    messagesRef.current = [];
+    removeSupportBubbles();
+  }, [state.sessionId]);
 
   useEffect(() => {
     const off = agent.on('state', () => {
-      if (messagesRef.current.length > 0) requestAnimationFrame(syncBubbles);
+      if (!isHandoffActive() || messagesRef.current.length === 0) return;
+      requestAnimationFrame(() => syncBubbles(false));
     });
     return off;
-  }, [agent, syncBubbles]);
+  }, [agent, isHandoffActive, syncBubbles]);
 
   return null;
 }

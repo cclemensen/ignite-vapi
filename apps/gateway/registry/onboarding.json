@@ -4,5 +4,5 @@
   "displayName": "Onboarding Assistant",
   "systemPromptRef": "prompts/onboarding.md",
   "tools": ["get_context", "escalate_to_human", "search_knowledge", "query_rallio_account"],
-  "escalation": { "channel": "queue" }
+  "escalation": { "channel": "intercom" }
 }

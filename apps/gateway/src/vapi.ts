@@ -1,6 +1,6 @@
 import { env } from './env.js';
 import { fetchRallioAccount } from './adapters/rallio.js';
-import { searchKnowledge } from './knowledge.js';
+import { resolveKnowledgeBrands, searchKnowledge } from './knowledge.js';
 
 export type VapiChatRole = 'system' | 'user' | 'assistant';
 
@@ -13,6 +13,8 @@ export interface VapiChatMessage {
 
 export interface VapiChatTurn {
   assistantId: string;
+  /** When set, the turn is answered by this Squad instead of `assistantId`. */
+  squadId?: string;
   /** Ordered messages for this turn: optional context delta, then the user turn. */
   input: VapiChatMessage[];
   /** Snapshot channel — templated into the system prompt by Vapi. */
@@ -32,7 +34,7 @@ export function buildMessage(role: VapiChatRole, message: string): VapiChatMessa
   return { role, message, time: Date.now(), secondsFromStart: 0 };
 }
 
-export class VapiError extends Error {
+class VapiError extends Error {
   constructor(
     message: string,
     readonly status?: number,
@@ -62,7 +64,7 @@ export async function* streamChatTurn(turn: VapiChatTurn): AsyncGenerator<VapiSt
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
-      assistantId: turn.assistantId,
+      ...(turn.squadId ? { squadId: turn.squadId } : { assistantId: turn.assistantId }),
       // Vapi's Chat API expects OpenAI-style input items ({ role, content }).
       // Our internal VapiChatMessage carries extra transcript fields, so map to the wire shape.
       input: turn.input.map((m) => ({ role: m.role, content: m.message })),
@@ -102,7 +104,9 @@ export async function* streamChatTurn(turn: VapiChatTurn): AsyncGenerator<VapiSt
       chatIdSeen = true;
       yield { type: 'chat-id', chatId: event.id };
     }
-    if (typeof event.delta === 'string' && event.delta.length > 0) {
+    // Only assistant text reaches the user — tool-call argument deltas (paths like
+    // `chat.output[0].tool_calls[0].function.arguments`) are streamed too and must not.
+    if (typeof event.delta === 'string' && event.delta.length > 0 && !isToolCallPath(event.path)) {
       yield { type: 'delta', text: event.delta };
     }
     if (event.error) {
@@ -112,6 +116,8 @@ export async function* streamChatTurn(turn: VapiChatTurn): AsyncGenerator<VapiSt
 
   yield { type: 'done' };
 }
+
+const isToolCallPath = (path: string | undefined): boolean => Boolean(path && /tool_?calls?|arguments|function/i.test(path));
 
 interface VapiStreamFrame {
   id?: string;
@@ -169,8 +175,11 @@ async function* parseSse(body: ReadableStream<Uint8Array>): AsyncGenerator<strin
 
 const HUMAN_REQUEST = /\b(human|person|agent|representative|someone|talk to (a|someone)|escalate|manager)\b/i;
 const ACCOUNT_REQUEST = /\b(plan|billing|invoice|subscription|account status|upgrade)\b/i;
+/** Names an onboarding data element outright — a knowledge question on any page. */
+const DATA_ELEMENT_TOPIC =
+  /\b(customer id|cid|google ads|ga4|analytics access|meta business|facebook|instagram|microsoft ads|competitors?|lead notification|brand guidelines|local services|ad account|ad id)\b/i;
 const KNOWLEDGE_REQUEST =
-  /\b(how do i (find|get|give|grant|access|locate)|why do you need|why do we need|where (is|do i|can i|to)|how (do i|can i)|can'?t figure out|customer id|\bcid\b|google ads|ga4|analytics access|meta business|facebook|instagram|microsoft ads|competitors?|lead notification|brand guidelines|local services|ad account|ad id)\b/i;
+  /\b(how do i (find|get|give|grant|access|locate)|why do you need|why do we need|where (is|do i|can i|to)|how (do i|can i)|can'?t figure out)\b/i;
 const RALLIO_REQUEST = /\b(rallio|rallio account|rallio profile|rallio setup|connected to rallio)\b/i;
 const HARVEST_REQUEST =
   /\b(harvest(ing)?(\s+agent)?|platformadapter|platform adapter|unified client record|v2 harvest|client_id_map|harvesting orchestrator)\b/i;
@@ -256,9 +265,10 @@ function formatHarvestReply(vars: Record<string, string>): string {
   return "The harvest layer is how this assistant gets client context beyond the current page — near-term live tools like query_rallio_account, and long-term a scheduled worker that refreshes a unified client record. It's data plumbing behind the same chat, not a separate 24/7 bot.";
 }
 
-/** Turn a knowledge chunk into a concise mock reply the widget can stream. */
+/** Turn a knowledge chunk into a concise mock reply. The mock stands in for the Onboarding Specialist. */
 function formatKnowledgeReply(query: string): string {
-  const { chunks } = searchKnowledge(query, 2);
+  const { brands, source } = resolveKnowledgeBrands({ query });
+  const { chunks } = searchKnowledge(query, { topK: 2, brands, brandSource: source, domain: 'onboarding' });
   if (chunks.length === 0) {
     return "I couldn't find a matching entry in the onboarding knowledge base for that. I can connect you with a teammate if you'd like.";
   }
@@ -388,25 +398,19 @@ async function* mockChatTurn(turn: VapiChatTurn): AsyncGenerator<VapiStreamEvent
   const where = vars['page.title'] ?? vars['page.route'] ?? 'this page';
   const step = vars['flow.step'];
   const product = vars['product'] ?? 'the product';
-  const module = vars['module'];
+  const isKnowledgeQuestion = DATA_ELEMENT_TOPIC.test(userMessage) || KNOWLEDGE_REQUEST.test(userMessage);
 
   if (HARVEST_REQUEST.test(userMessage)) {
     yield { type: 'tool-intent', name: 'get_context', args: {} };
-    const reply = formatHarvestReply(vars);
-    for (const text of chunk(reply)) {
-      yield { type: 'delta', text };
-      await new Promise((resolve) => setTimeout(resolve, 12));
-    }
-    yield { type: 'done' };
+    yield* streamReply(formatHarvestReply(vars));
     return;
   }
 
   if (HUMAN_REQUEST.test(userMessage)) {
     yield { type: 'tool-intent', name: 'escalate_to_human', args: { reason: userMessage, summary: `User asked for a person while on ${where}.` } };
-    for (const text of chunk("Let me get a teammate involved. I've flagged this conversation for a human — they'll pick it up with your full history and the page you're on.")) {
-      yield { type: 'delta', text };
-    }
-    yield { type: 'done' };
+    yield* streamReply(
+      "Let me get a teammate involved. I've flagged this conversation for a human — they'll pick it up with your full history and the page you're on.",
+    );
     return;
   }
 
@@ -414,59 +418,46 @@ async function* mockChatTurn(turn: VapiChatTurn): AsyncGenerator<VapiStreamEvent
     yield { type: 'tool-intent', name: 'get_context', args: {} };
   }
 
-  const flowStep = vars['flow.step'] ?? step;
-  if (module === 'example' && flowStep && EXAMPLE_STEP_HELP[flowStep]) {
-    yield { type: 'tool-intent', name: 'get_context', args: {} };
-    const reply = formatExampleStepReply(flowStep, vars, Boolean(delta), userMessage);
-    for (const text of chunk(reply)) {
-      yield { type: 'delta', text };
-      await new Promise((resolve) => setTimeout(resolve, 12));
-    }
-    yield { type: 'done' };
+  // A named data element wins over step help; generic "how do I…" on a known step does not.
+  if (DATA_ELEMENT_TOPIC.test(userMessage)) {
+    yield { type: 'tool-intent', name: 'search_knowledge', args: { query: userMessage } };
+    yield* streamReply(formatKnowledgeReply(userMessage));
     return;
   }
 
-  if (KNOWLEDGE_REQUEST.test(userMessage)) {
+  if (vars['module'] === 'example' && step && EXAMPLE_STEP_HELP[step]) {
+    yield { type: 'tool-intent', name: 'get_context', args: {} };
+    yield* streamReply(formatExampleStepReply(step, vars, Boolean(delta), userMessage));
+    return;
+  }
+
+  if (isKnowledgeQuestion) {
     yield { type: 'tool-intent', name: 'search_knowledge', args: { query: userMessage } };
-    const reply = formatKnowledgeReply(userMessage);
-    for (const text of chunk(reply)) {
-      yield { type: 'delta', text };
-      await new Promise((resolve) => setTimeout(resolve, 12));
-    }
-    yield { type: 'done' };
+    yield* streamReply(formatKnowledgeReply(userMessage));
     return;
   }
 
   if (RALLIO_REQUEST.test(userMessage)) {
     yield { type: 'tool-intent', name: 'query_rallio_account', args: {} };
-    const reply = await formatRallioReply(vars['accountId']);
-    for (const text of chunk(reply)) {
-      yield { type: 'delta', text };
-      await new Promise((resolve) => setTimeout(resolve, 12));
-    }
-    yield { type: 'done' };
+    yield* streamReply(await formatRallioReply(vars['accountId']));
     return;
   }
 
-  const lines = [
-    `[mock assistant] You're on **${where}** in ${product}${step ? `, at the "${step}" step` : ''}.`,
-    delta ? ' I can see you just moved here.' : '',
-    ` Here's what I can help with on this step, based on your question "${userMessage.slice(0, 120)}".`,
-    ' Ask me for a person any time and I will hand you off.',
-  ];
+  yield* streamReply(
+    [
+      `[mock assistant] You're on **${where}** in ${product}${step ? `, at the "${step}" step` : ''}.`,
+      delta ? ' I can see you just moved here.' : '',
+      ` Here's what I can help with on this step, based on your question "${userMessage.slice(0, 120)}".`,
+      ' Ask me for a person any time and I will hand you off.',
+    ].join(''),
+  );
+}
 
-  for (const text of chunk(lines.filter(Boolean).join(''))) {
-    yield { type: 'delta', text };
+/** Word-by-word deltas with a short delay, so the widget's streaming path is exercised. */
+async function* streamReply(text: string): AsyncGenerator<VapiStreamEvent> {
+  for (const word of text.match(/\S+\s*/g) ?? [text]) {
+    yield { type: 'delta', text: word };
     await new Promise((resolve) => setTimeout(resolve, 12));
   }
-
   yield { type: 'done' };
 }
-
-function chunk(text: string): string[] {
-  return text.match(/\S+\s*/g) ?? [text];
-}
-
-// LATER (voice): the voice channel does not proxy through here. The Gateway will
-// mint a short-lived public-scoped Vapi JWT (allowedOrigins + allowedAssistantIds,
-// allowTransientAssistant: false) and the browser will talk WebRTC to Vapi directly.

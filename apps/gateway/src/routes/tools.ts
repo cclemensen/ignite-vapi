@@ -1,7 +1,15 @@
-import { SESSION_VARIABLE_KEY, escalateToHumanArgsSchema, getContextArgsSchema, searchKnowledgeArgsSchema } from '@ignite/agent-contract';
+import {
+  SESSION_VARIABLE_KEY,
+  escalateToHumanArgsSchema,
+  getClientPerformanceArgsSchema,
+  getContextArgsSchema,
+  searchKnowledgeArgsSchema,
+} from '@ignite/agent-contract';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { getPerformance } from '../adapters/clientData.js';
+import { canRetrieveOperational, isOnboardingAssistant } from '../env.js';
 import { verifyToolSecret } from '../identity.js';
-import { searchKnowledge } from '../knowledge.js';
+import { hostBrandValues, resolveKnowledgeBrands, searchKnowledge } from '../knowledge.js';
 import { findSessionByCallId, findSessionByChatId, getSessionById, type Session } from '../sessions.js';
 import { runEscalateToHuman, runGetContext, runQueryRallioAccount } from '../tools.js';
 
@@ -13,12 +21,34 @@ interface VapiToolEnvelope {
   message?: {
     type?: string;
     toolCallList?: Array<{ id?: string; name?: string; arguments?: unknown; function?: { name?: string; arguments?: unknown } }>;
-    chat?: { id?: string; sessionId?: string; previousChatId?: string; assistantOverrides?: { variableValues?: Record<string, unknown> } };
-    call?: { id?: string; assistantOverrides?: { variableValues?: Record<string, unknown> } };
+    assistant?: { id?: string; name?: string };
+    chat?: { id?: string; sessionId?: string; previousChatId?: string; assistantId?: string; assistantOverrides?: { variableValues?: Record<string, unknown> } };
+    call?: { id?: string; assistantId?: string; assistantOverrides?: { variableValues?: Record<string, unknown> } };
   };
   sessionId?: string;
   arguments?: Record<string, unknown>;
 }
+
+/** Calling assistant id from the Vapi envelope — used for knowledge access control. */
+function callingAssistantId(body: VapiToolEnvelope): string | undefined {
+  const candidates = [
+    body.message?.assistant?.id,
+    body.message?.call?.assistantId,
+    body.message?.chat?.assistantId,
+  ];
+  for (const value of candidates) {
+    if (typeof value === 'string' && value.trim()) return value.trim();
+  }
+  return undefined;
+}
+
+/**
+ * Vapi fills `x-vapi-secret` from the assistant's server credential, which can
+ * override a custom header of the same name — so a dedicated `x-relay-secret`
+ * header (set on the tool) wins when present.
+ */
+const presentedToolSecret = (request: FastifyRequest): string | undefined =>
+  (request.headers['x-relay-secret'] as string | undefined) ?? (request.headers['x-vapi-secret'] as string | undefined);
 
 interface ParsedToolCall {
   toolCallId: string;
@@ -79,20 +109,22 @@ function resolveSession(body: VapiToolEnvelope): Session | undefined {
   return undefined;
 }
 
+/** Per-call error for tools that cannot run without a verified session. */
+const noSessionReply = (reply: FastifyReply, body: VapiToolEnvelope) =>
+  reply.code(404).send({
+    results: parseToolCalls(body).map((call) => ({
+      toolCallId: call.toolCallId,
+      error: 'No active AgentKit session for this chat.',
+    })),
+  });
+
 export async function registerToolRoutes(app: FastifyInstance): Promise<void> {
   app.post('/v1/tools/get_context', async (request, reply) => {
-    verifyToolSecret(request.headers['x-vapi-secret'] as string | undefined);
+    verifyToolSecret(presentedToolSecret(request));
 
     const body = request.body as VapiToolEnvelope;
     const session = resolveSession(body);
-    if (!session) {
-      return reply.code(404).send({
-        results: parseToolCalls(body).map((call) => ({
-          toolCallId: call.toolCallId,
-          error: 'No active AgentKit session for this chat.',
-        })),
-      });
-    }
+    if (!session) return noSessionReply(reply, body);
 
     const results = parseToolCalls(body).map((call) => {
       const args = getContextArgsSchema.safeParse(call.args);
@@ -105,18 +137,11 @@ export async function registerToolRoutes(app: FastifyInstance): Promise<void> {
   });
 
   const escalateHandler = async (request: FastifyRequest, reply: FastifyReply) => {
-    verifyToolSecret(request.headers['x-vapi-secret'] as string | undefined);
+    verifyToolSecret(presentedToolSecret(request));
 
     const body = request.body as VapiToolEnvelope;
     const session = resolveSession(body);
-    if (!session) {
-      return reply.code(404).send({
-        results: parseToolCalls(body).map((call) => ({
-          toolCallId: call.toolCallId,
-          error: 'No active AgentKit session for this chat.',
-        })),
-      });
-    }
+    if (!session) return noSessionReply(reply, body);
 
     const results: Array<{ toolCallId: string; result: string }> = [];
     for (const call of parseToolCalls(body)) {
@@ -134,11 +159,36 @@ export async function registerToolRoutes(app: FastifyInstance): Promise<void> {
   app.post('/v1/tools/escalate_human', escalateHandler);
   // Alias so the registered Vapi tool name and the URL can match.
   app.post('/v1/tools/escalate_to_human', escalateHandler);
+  // Name used by the Rallio assistants' handoff tool.
+  app.post('/v1/tools/handoff_to_human', escalateHandler);
 
-  app.post('/v1/tools/search_knowledge', async (request, reply) => {
-    verifyToolSecret(request.headers['x-vapi-secret'] as string | undefined);
+  app.post('/v1/tools/get_client_performance', async (request, reply) => {
+    verifyToolSecret(presentedToolSecret(request));
 
     const body = request.body as VapiToolEnvelope;
+    const session = resolveSession(body);
+    const results = parseToolCalls(body).map((call) => {
+      if (!session) {
+        return { toolCallId: call.toolCallId, result: JSON.stringify({ found: false, error: 'Performance data is not available for this conversation.' }) };
+      }
+      const args = getClientPerformanceArgsSchema.safeParse(call.args);
+      const { service, weeks } = args.success ? args.data : { service: 'paid_media' as const, weeks: 4 };
+      // Account from the verified session only — the model cannot ask about another client.
+      const data = getPerformance(session.identity.accountId, service, weeks);
+      request.log.info({ sessionId: session.id, accountId: session.identity.accountId, service, weeks, found: data.found }, 'get_client_performance');
+      return { toolCallId: call.toolCallId, result: JSON.stringify(data) };
+    });
+
+    return reply.send({ results });
+  });
+
+  app.post('/v1/tools/search_knowledge', async (request, reply) => {
+    verifyToolSecret(presentedToolSecret(request));
+
+    const body = request.body as VapiToolEnvelope;
+    // Optional: knowledge search works without a session, but then only the
+    // tool argument or query text can supply a brand.
+    const session = resolveSession(body);
     const results = parseToolCalls(body).map((call) => {
       const args = searchKnowledgeArgsSchema.safeParse(call.args);
       const query = args.success ? args.data.query : typeof call.args.query === 'string' ? call.args.query : '';
@@ -146,8 +196,56 @@ export async function registerToolRoutes(app: FastifyInstance): Promise<void> {
         return { toolCallId: call.toolCallId, error: 'Missing required argument: query' };
       }
 
-      const data = searchKnowledge(query, args.success ? args.data.topK : undefined);
-      request.log.info({ query, matches: data.chunks.length }, 'search_knowledge');
+      const assistantId = callingAssistantId(body);
+      const { brands, source } = resolveKnowledgeBrands({
+        verified: session?.identity.brands,
+        host: hostBrandValues(session?.lastContext?.state),
+        argument: args.success ? args.data.brand : undefined,
+        query,
+      });
+
+      // Domain: support by default. Onboarding Specialist assistants default to
+      // onboarding; any caller may still pass domain explicitly.
+      const requestedDomain = args.success ? args.data.domain : undefined;
+      const domain = requestedDomain ?? (isOnboardingAssistant(assistantId) ? 'onboarding' : 'support');
+
+      // Operational knowledge requires an allowlisted assistant — the tool
+      // argument alone never grants access.
+      const requestedType = args.success ? args.data.knowledge_type : undefined;
+      const operationalDenied = requestedType === 'operational' && !canRetrieveOperational(assistantId);
+      if (operationalDenied) {
+        request.log.warn({ assistantId, query }, 'search_knowledge operational access denied');
+        return {
+          toolCallId: call.toolCallId,
+          result: JSON.stringify({
+            chunks: [],
+            brandContext: { brands, source },
+            operationalAccessDenied: true,
+          }),
+        };
+      }
+
+      const data = searchKnowledge(query, {
+        brands,
+        brandSource: source,
+        domain,
+        ...(args.success && args.data.topK ? { topK: args.data.topK } : {}),
+        ...(requestedType ? { knowledgeType: requestedType } : {}),
+      });
+      request.log.info(
+        {
+          sessionId: session?.id,
+          assistantId,
+          query,
+          domain,
+          knowledgeType: requestedType ?? 'customer',
+          matches: data.chunks.length,
+          brands,
+          brandSource: source,
+          brandClarificationRequired: data.brandClarificationRequired ?? false,
+        },
+        'search_knowledge',
+      );
       return { toolCallId: call.toolCallId, result: JSON.stringify(data) };
     });
 
@@ -155,18 +253,11 @@ export async function registerToolRoutes(app: FastifyInstance): Promise<void> {
   });
 
   app.post('/v1/tools/query_rallio_account', async (request, reply) => {
-    verifyToolSecret(request.headers['x-vapi-secret'] as string | undefined);
+    verifyToolSecret(presentedToolSecret(request));
 
     const body = request.body as VapiToolEnvelope;
     const session = resolveSession(body);
-    if (!session) {
-      return reply.code(404).send({
-        results: parseToolCalls(body).map((call) => ({
-          toolCallId: call.toolCallId,
-          error: 'No active AgentKit session for this chat.',
-        })),
-      });
-    }
+    if (!session) return noSessionReply(reply, body);
 
     const results = await Promise.all(
       parseToolCalls(body).map(async (call) => {
