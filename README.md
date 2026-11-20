@@ -7,7 +7,9 @@ EverConnect — can add a page-aware support agent by implementing **one contrac
 This repo is a **proof of concept** of the end-to-end loop: page-aware chat and browser voice,
 brand-filtered knowledge retrieval, read-only Rallio account context, a Vapi Squad, and human
 handoff into Intercom (TEST workspace). UI actions and write paths are deliberately not
-implemented — only seamed. See `AgentKit-Design-Doc.md` for the full plan.
+implemented — only seamed. See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the system
+architecture, production considerations, and open engineering decisions, and
+`AgentKit-Design-Doc.md` for the original plan.
 
 ```
 Browser (host SaaS app)
