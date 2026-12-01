@@ -35,6 +35,8 @@ services:
         sync: false             # your Render URL, e.g. https://agentkit.onrender.com
       - key: KB_ACCESS_EMAIL
         sync: false             # your real GA4/GTM/Search Console access address (optional)
+      - key: DEMO_SESSION_ENABLED
+        value: "true"             # public demo: GET /api/session mints simulated sim_* sessions. Set false (or drop) for any real host integration.
       - key: DEMO_MOCK_SUPPORT_ENABLED
         value: "false"            # agent-only demo UI on Render (no team inbox tab)
       # Knowledge gates — the Gateway refuses to boot in production if any is "true".

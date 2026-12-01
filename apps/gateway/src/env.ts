@@ -106,6 +106,14 @@ const envSchema = z.object({
   INTERCOM_API_BASE_URL: z.string().url().default('https://api.intercom.io'),
   INTERCOM_API_VERSION: z.string().default('2.11'),
 
+  /**
+   * Public demo session minter (`GET /api/session`). Anyone who can reach the
+   * Gateway can mint a host token while this is on, so it defaults on only in
+   * development/test. Tokens it mints are marked `simulated` and confined to
+   * `sim_*` identities, and are rejected once this is turned off.
+   */
+  DEMO_SESSION_ENABLED: optionalFlag,
+
   /** Demo-only mock team inbox for escalation round-trip. Default off. */
   DEMO_MOCK_SUPPORT_ENABLED: z
     .enum(['true', 'false'])
@@ -143,6 +151,9 @@ export const knowledgeGates = {
   includeProposed: env.KNOWLEDGE_INCLUDE_PROPOSED ?? false,
 };
 
+/** Whether `GET /api/session` mints tokens and simulated tokens are accepted. */
+export const demoSessionsEnabled = (): boolean => env.DEMO_SESSION_ENABLED ?? isLocal;
+
 export const canRetrieveOperational = (assistantId: string | undefined): boolean =>
   Boolean(assistantId && env.KNOWLEDGE_OPERATIONAL_ASSISTANT_IDS.includes(assistantId));
 
@@ -171,6 +182,10 @@ export function assertDeployableConfig(): string[] {
   require(!isProduction || !knowledgeGates.includeDemo, 'KNOWLEDGE_INCLUDE_DEMO must be false in production');
   require(!isProduction || !knowledgeGates.includeDraft, 'KNOWLEDGE_INCLUDE_DRAFT must be false in production');
   require(!isProduction || !knowledgeGates.includeProposed, 'KNOWLEDGE_INCLUDE_PROPOSED must be false in production');
+
+  if (isProduction && demoSessionsEnabled()) {
+    warnings.push('DEMO_SESSION_ENABLED is on — GET /api/session mints simulated host tokens for anyone (demo deploys only)');
+  }
 
   if (isProduction && (!env.RALLIO_API_KEY || !env.RALLIO_API_BASE_URL)) {
     warnings.push('RALLIO_API_KEY / RALLIO_API_BASE_URL not set — query_rallio_account will return found: false');

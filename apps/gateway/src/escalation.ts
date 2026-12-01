@@ -55,9 +55,11 @@ const logRoute: EscalationRoute = {
 const intercomRoute: EscalationRoute = {
   channel: 'intercom',
   async deliver(request, logger) {
+    // A simulated (demo) identity carries a caller-chosen email; never let it
+    // resolve to — or collide with — a real customer's Intercom contact.
     const contact = await findOrCreateContact({
       userId: request.identity.userId,
-      ...(request.identity.email ? { email: request.identity.email } : {}),
+      ...(request.identity.email && !request.identity.simulated ? { email: request.identity.email } : {}),
       ...(request.identity.name ? { name: request.identity.name } : {}),
     });
     const profile = getClientProfile(request.identity.accountId);

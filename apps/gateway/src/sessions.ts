@@ -23,6 +23,16 @@ export interface Handoff {
   open: boolean;
 }
 
+/**
+ * What `/v1/voice/session` decided this session's next web call should be. The
+ * voice proxy creates the call from this, never from the browser's request body.
+ */
+export interface VoiceBoot {
+  assistantId: string;
+  squadId?: string;
+  variableValues: Record<string, unknown>;
+}
+
 export interface Session {
   id: string;
   product: string;
@@ -39,6 +49,8 @@ export interface Session {
   pendingSupportMessages?: SupportMessage[];
   /** Live human handoff: while `open`, user messages go to Intercom instead of Vapi. */
   handoff?: Handoff;
+  /** Single-use: set by voice boot, consumed by the voice proxy when it creates the call. */
+  voiceBoot?: VoiceBoot;
   createdAt: number;
   updatedAt: number;
 }
@@ -88,6 +100,12 @@ export function getSession(sessionId: string, identity: HostIdentity, product: s
   }
   if (session.identity.userId !== identity.userId || session.product !== product) return undefined;
   return session;
+}
+
+/** Same ownership and expiry checks as `getSession`, for callers that don't know the product. */
+export function getOwnedSession(sessionId: string, identity: HostIdentity): Session | undefined {
+  const session = sessions.get(sessionId);
+  return session ? getSession(sessionId, identity, session.product) : undefined;
 }
 
 export function getSessionById(sessionId: string): Session | undefined {

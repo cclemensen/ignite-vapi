@@ -28,6 +28,7 @@ Vercel is optional — only needed if you want the frontend on a separate domain
 | `VAPI_ORG_ID` | Vapi dashboard |
 | `VAPI_TOOL_SECRET` | Long random string |
 | `HOST_JWT_SECRET` | Long random string (demo session signing) |
+| `DEMO_SESSION_ENABLED` | `true` in `render.yaml` for the public demo — turns on `/api/session` (simulated `sim_*` users only). Turn off for any real host integration. |
 | `ALLOWED_ORIGINS` | Your Render URL, e.g. `https://agentkit.onrender.com` |
 | `RALLIO_API_KEY` / `RALLIO_API_BASE_URL` | Optional |
 

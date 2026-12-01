@@ -1,7 +1,7 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { importSPKI, jwtVerify, type JWTPayload, type KeyLike } from 'jose';
 import type { HostIdentity } from '@ignite/agent-contract';
-import { env } from './env.js';
+import { demoSessionsEnabled, env } from './env.js';
 
 export class UnauthorizedError extends Error {
   constructor(message = 'Unauthorized') {
@@ -72,6 +72,13 @@ export async function verifyHostToken(authorizationHeader: string | undefined): 
   if (name) identity.name = name;
   const brands = stringList(payload['brands'] ?? payload['brand']);
   if (brands.length > 0) identity.brands = brands;
+
+  if (payload['simulated'] === true) {
+    // Demo tokens only live as long as the demo minter is enabled, and only for sim_* users.
+    if (!demoSessionsEnabled()) throw new UnauthorizedError('Simulated sessions are disabled');
+    if (!userId.startsWith('sim_')) throw new UnauthorizedError('Simulated session has a non-simulated subject');
+    identity.simulated = true;
+  }
 
   return identity;
 }

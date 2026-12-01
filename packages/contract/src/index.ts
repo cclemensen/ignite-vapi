@@ -521,6 +521,11 @@ export interface HostIdentity {
    * knowledge only — never as evidence of account access or service eligibility.
    */
   brands?: string[];
+  /**
+   * Minted by the Gateway's demo `/api/session` endpoint. A simulated identity is
+   * a `sim_*` stand-in: it must never be matched to a real customer record.
+   */
+  simulated?: boolean;
 }
 
 // LATER (actions): client-side UI action tools add an `ActionRequest` shape
