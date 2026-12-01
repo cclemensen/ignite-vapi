@@ -325,6 +325,19 @@ body {
   margin-bottom: 10px;
 }
 .dev-panel-field-wide { grid-column: 1 / -1; }
+.dev-panel-kb {
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  border: 1px solid #b9d4f7;
+  border-radius: 10px;
+  background: #f2f7fe;
+}
+.dev-panel-kb > span { font-weight: 600; color: #1e3a5f; }
+.dev-panel-kb-status { font-size: 11px; line-height: 1.4; }
+.dev-panel-kb-loaded { color: #15803d; }
+.dev-panel-kb-partial { color: #b45309; }
+.dev-panel-kb-not-loaded { color: #b91c1c; }
+.dev-panel-kb-unknown { color: #64748b; }
 .dev-panel-field input,
 .dev-panel-field select {
   font: inherit;

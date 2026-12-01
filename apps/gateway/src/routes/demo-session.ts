@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { SignJWT } from 'jose';
 import { z } from 'zod';
-import { env } from '../env.js';
+import { demoSessionsEnabled, env } from '../env.js';
 import { normalizeBrand } from '../knowledge.js';
 import { invalidRequest } from './errors.js';
 
@@ -19,11 +19,14 @@ type DemoSessionQuery = z.infer<typeof demoSessionQuerySchema>;
 
 const trimmed = (value: string | undefined): string | undefined => value?.trim() || undefined;
 
-/** Simulated account ids are forced to `sim_*` so they never match fixture CRM rows. */
-function simAccountId(raw: string | undefined): string {
+/**
+ * Simulated ids are forced to `sim_*` so they never match a real user (Intercom
+ * `external_id`, session ownership) or a fixture CRM row.
+ */
+function simId(raw: string | undefined, fallback: string): string {
   const value = trimmed(raw);
-  if (!value) return 'sim_unknown_0000';
-  if (value.startsWith('sim_')) return value;
+  if (!value) return fallback;
+  if (value.startsWith('sim_')) return value.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 52);
   return `sim_${value.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 48)}`;
 }
 
@@ -41,19 +44,19 @@ function demoClaims(query: DemoSessionQuery): { userId: string; role: string; cl
   if (!simulated) {
     // Walkthrough default — fictional Acme fixture only, not production CRM.
     return {
-      userId: trimmed(query.userId) ?? 'user_demo_1',
+      userId: simId(query.userId, 'sim_user_demo_1'),
       role,
       claims: { role, account_id: 'acct_demo_42', email: 'jordan.hale@acme.example.com', name: 'Jordan Hale' },
     };
   }
 
-  const accountId = simAccountId(query.account_id);
+  const accountId = simId(query.account_id, 'sim_unknown_0000');
   const email = trimmed(query.email);
   const name = trimmed(query.name);
   const company = trimmed(query.company);
   const brands = parseBrands(query.brands);
   return {
-    userId: trimmed(query.userId) ?? `user_${accountId}`,
+    userId: simId(query.userId, `sim_user_${accountId.slice(4)}`),
     role,
     claims: {
       role,
@@ -68,10 +71,13 @@ function demoClaims(query: DemoSessionQuery): { userId: string; role: string; cl
 
 /**
  * Demo-only stand-in for a host app's session endpoint: mints a signed host JWT
- * server-side so the signing secret never reaches the browser.
+ * server-side so the signing secret never reaches the browser. Unauthenticated by
+ * design, so it is off unless DEMO_SESSION_ENABLED (default: dev/test only), and
+ * what it mints is a `simulated`, `sim_*`-only identity.
  */
 export async function registerDemoSessionRoute(app: FastifyInstance): Promise<void> {
   app.get('/api/session', async (request, reply) => {
+    if (!demoSessionsEnabled()) return reply.code(404).send({ error: 'not_found' });
     if (!env.HOST_JWT_SECRET) {
       return reply.code(503).send({ error: 'HOST_JWT_SECRET is not configured' });
     }

@@ -1,9 +1,14 @@
-import { contextFingerprint, voiceLinkCallSchema, voiceSessionRequestSchema } from '@ignite/agent-contract';
+import {
+  SESSION_VARIABLE_KEY,
+  contextFingerprint,
+  voiceLinkCallSchema,
+  voiceSessionRequestSchema,
+} from '@ignite/agent-contract';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { buildVariableValues, normalizePageContext } from '../context-boot.js';
 import { env } from '../env.js';
 import { verifyHostToken } from '../identity.js';
-import { createSession, getSession, linkCallId, touch } from '../sessions.js';
+import { createSession, getOwnedSession, getSession, linkCallId, touch, type VoiceBoot } from '../sessions.js';
 import { mintPublicVapiToken } from '../vapi-token.js';
 import { invalidRequest } from './errors.js';
 
@@ -14,7 +19,28 @@ function voiceProxyBase(request: FastifyRequest): string {
   return `${proto}://${host}/v1/voice/proxy`;
 }
 
-async function forwardWebCall(body: unknown): Promise<{ status: number; payload: string }> {
+/**
+ * The body we send to Vapi is built entirely from the session's server-side boot:
+ * the browser cannot pick the assistant/squad, define a transient assistant, or
+ * write `variableValues` (which carry the session id tools trust).
+ */
+function webCallBody(boot: VoiceBoot, requested: unknown): Record<string, unknown> {
+  const roomDelete = (requested as { roomDeleteOnUserLeaveEnabled?: unknown } | null)?.roomDeleteOnUserLeaveEnabled;
+  return {
+    ...(boot.squadId ? { squadId: boot.squadId } : { assistantId: boot.assistantId }),
+    assistantOverrides: { variableValues: boot.variableValues },
+    ...(typeof roomDelete === 'boolean' ? { roomDeleteOnUserLeaveEnabled: roomDelete } : {}),
+  };
+}
+
+/** The session id the SDK echoes back inside `assistantOverrides.variableValues`. */
+function requestedSessionId(body: unknown): string | undefined {
+  const value = (body as { assistantOverrides?: { variableValues?: Record<string, unknown> } } | null)?.assistantOverrides
+    ?.variableValues?.[SESSION_VARIABLE_KEY];
+  return typeof value === 'string' && value ? value : undefined;
+}
+
+async function forwardWebCall(body: Record<string, unknown>): Promise<{ status: number; payload: string }> {
   if (!env.VAPI_PUBLIC_KEY) {
     return {
       status: 503,
@@ -67,6 +93,11 @@ export async function registerVoiceRoute(app: FastifyInstance): Promise<void> {
     touch(session);
 
     const variableValues = buildVariableValues(context, session.id, identity, 'voice');
+    session.voiceBoot = {
+      assistantId: product.assistantId,
+      ...(product.squadId ? { squadId: product.squadId } : {}),
+      variableValues,
+    };
     request.log.info(
       {
         sessionId: session.id,
@@ -110,25 +141,42 @@ export async function registerVoiceRoute(app: FastifyInstance): Promise<void> {
   });
 
   /**
-   * Vapi Web SDK proxy — verifies host JWT, forwards call/web with the org public key.
-   * See https://docs.vapi.ai/security-and-privacy/proxy-server
+   * Vapi Web SDK proxy — verifies the host JWT, then creates the call that
+   * `/v1/voice/session` prepared for the caller's own session, with the org
+   * public key. The browser's body only identifies the session; it never shapes
+   * the call. See https://docs.vapi.ai/security-and-privacy/proxy-server
    */
   app.post('/v1/voice/proxy/call/web', async (request, reply) => {
-    await verifyHostToken(request.headers.authorization);
+    const identity = await verifyHostToken(request.headers.authorization);
 
-    const { status, payload } = await forwardWebCall(request.body);
+    const sessionId = requestedSessionId(request.body);
+    const session = sessionId ? getOwnedSession(sessionId, identity) : undefined;
+    if (!session) {
+      return reply.code(403).send({ error: 'voice_session_required', message: 'Start voice through /v1/voice/session first.' });
+    }
+    const boot = session.voiceBoot;
+    if (!boot) {
+      return reply.code(409).send({ error: 'voice_session_used', message: 'This voice session already started a call. Boot a new one.' });
+    }
+    // Single use: one boot, one call.
+    session.voiceBoot = undefined;
+
+    const { status, payload } = await forwardWebCall(webCallBody(boot, request.body));
     if (status >= 400) {
-      request.log.warn({ status, payload: payload.slice(0, 500) }, 'voice proxy call/web failed');
-    } else {
-      try {
-        const parsed = JSON.parse(payload) as { id?: string; webCallUrl?: string; assistant?: { voice?: { provider?: string } } };
-        request.log.info(
-          { callId: parsed.id, hasWebCallUrl: Boolean(parsed.webCallUrl), voiceProvider: parsed.assistant?.voice?.provider },
-          'voice proxy call/web ok',
-        );
-      } catch {
-        request.log.info({ status }, 'voice proxy call/web ok');
-      }
+      request.log.warn({ status, sessionId: session.id, payload: payload.slice(0, 500) }, 'voice proxy call/web failed');
+      return reply.code(status).type('application/json').send(payload);
+    }
+
+    try {
+      const parsed = JSON.parse(payload) as { id?: string; webCallUrl?: string; assistant?: { voice?: { provider?: string } } };
+      // Link server-side so mid-call tools resolve before the browser reports in.
+      if (parsed.id) linkCallId(session, parsed.id);
+      request.log.info(
+        { sessionId: session.id, callId: parsed.id, hasWebCallUrl: Boolean(parsed.webCallUrl), voiceProvider: parsed.assistant?.voice?.provider },
+        'voice proxy call/web ok',
+      );
+    } catch {
+      request.log.info({ status, sessionId: session.id }, 'voice proxy call/web ok');
     }
     return reply.code(status).type('application/json').send(payload);
   });

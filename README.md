@@ -195,8 +195,13 @@ Set `ALLOWED_ORIGINS` to the host app's real origin, terminate TLS at the platfo
   service runs a single instance. `apps/gateway/src/sessions.ts` is the only module to swap for a
   shared store.
 - **The demo mints its own identities.** `GET /api/session` signs simulated host JWTs so the demo
-  works without a real IdP. Simulated account ids are forced to `sim_*`, but the route must not be
-  exposed once a real host app issues identity.
+  works without a real IdP. It is off unless `DEMO_SESSION_ENABLED` is set (default: dev/test only).
+  Minted tokens carry `simulated: true` with `sim_*` user and account ids; the Gateway rejects them
+  once the flag is off and never matches them to a real Intercom contact. Keep the flag off once a
+  real host app issues identity.
+- **Voice calls are created by the Gateway.** The voice proxy builds the Vapi `call/web` body from
+  the session's server-side boot (assistant/squad and `variableValues`), so the browser cannot pick
+  the agent or rewrite the session id. Voice tool calls resolve only by the Gateway-linked call id.
 - **Tool callbacks use a shared secret** without replay protection or per-tenant binding beyond the
   session id.
 - **The Rallio adapter's endpoint and response shape are placeholders** (`adapters/rallio.ts`) until

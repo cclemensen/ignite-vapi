@@ -81,12 +81,24 @@ function parseToolCalls(body: VapiToolEnvelope): ParsedToolCall[] {
 }
 
 /**
- * Resolves the AgentKit session behind a tool call. The correlation id travels in
- * `variableValues`, which only the Gateway writes, so it is trustworthy; the chat
- * id index is the fallback.
+ * Resolves the AgentKit session behind a tool call.
+ *
+ * Voice (`message.call`): only the call-id index, which the Gateway fills itself
+ * (voice proxy) or from an ownership-checked `/v1/voice/link`. Call
+ * `variableValues` are never trusted — a browser holding a Vapi public token
+ * can create a call with any overrides it likes.
+ *
+ * Chat (`message.chat`): chats are created only by the Gateway with the private
+ * key, so the session id in `variableValues` is trustworthy; the chat-id index
+ * is the fallback.
  */
 function resolveSession(body: VapiToolEnvelope): Session | undefined {
-  const variableValues = body.message?.chat?.assistantOverrides?.variableValues ?? body.message?.call?.assistantOverrides?.variableValues;
+  if (body.message?.call) {
+    const callId = body.message.call.id;
+    return callId ? findSessionByCallId(callId) : undefined;
+  }
+
+  const variableValues = body.message?.chat?.assistantOverrides?.variableValues;
   const fromVariables = variableValues?.[SESSION_VARIABLE_KEY];
   if (typeof fromVariables === 'string') {
     const session = getSessionById(fromVariables);
@@ -99,13 +111,8 @@ function resolveSession(body: VapiToolEnvelope): Session | undefined {
     if (session) return session;
   }
 
-  const callId = body.message?.call?.id;
-  if (callId) {
-    const session = findSessionByCallId(callId);
-    if (session) return session;
-  }
-
-  if (typeof body.sessionId === 'string') return getSessionById(body.sessionId);
+  // Direct `{ sessionId, arguments }` calls (curl, smoke tests) — never mixed with a Vapi envelope.
+  if (!body.message && typeof body.sessionId === 'string') return getSessionById(body.sessionId);
   return undefined;
 }
 
