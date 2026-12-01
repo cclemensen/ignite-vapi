@@ -3,6 +3,7 @@ import { AgentWidget, PageContextProvider, useCreateAgent } from '@ignite/agent-
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DemoSupportPoller } from './DemoSupportPoller.js';
 import { DeveloperPanel } from './DeveloperPanel.js';
+import { KNOWLEDGE_SOURCES, fetchLoadedKnowledge, type LoadedKnowledge } from './knowledgeSources.js';
 import { gatewayUrl } from './gatewayUrl.js';
 import { clearHostSession, getHostSession, mintParamsFromProfile } from './hostSession.js';
 import {
@@ -117,6 +118,11 @@ function AgentOnlyDemoReady({ voiceEnabled }: { voiceEnabled: boolean }) {
   const [applying, setApplying] = useState(false);
   const [agentEpoch, setAgentEpoch] = useState(0);
   const tokenRef = useRef<string>('');
+  const [loadedKnowledge, setLoadedKnowledge] = useState<LoadedKnowledge | null>(null);
+
+  useEffect(() => {
+    void fetchLoadedKnowledge().then(setLoadedKnowledge);
+  }, []);
 
   const mintForProfile = useCallback(async (profile: SimulatedProfile) => {
     clearHostSession();
@@ -158,8 +164,8 @@ function AgentOnlyDemoReady({ voiceEnabled }: { voiceEnabled: boolean }) {
 
   const onResetDraft = () => setDraft(cloneProfile(applied));
 
-  const onApply = async () => {
-    const draftProfile = normalizeProfile(draft);
+  const applyProfile = async (profile: SimulatedProfile) => {
+    const draftProfile = normalizeProfile(profile);
     setApplying(true);
     try {
       const session = await mintForProfile(draftProfile);
@@ -170,6 +176,14 @@ function AgentOnlyDemoReady({ voiceEnabled }: { voiceEnabled: boolean }) {
     } finally {
       setApplying(false);
     }
+  };
+
+  const onApply = () => applyProfile(draft);
+
+  const onSelectKnowledgeSource = (sourceId: string) => {
+    const source = KNOWLEDGE_SOURCES.find((item) => item.id === sourceId);
+    const preset = source && SIMULATED_PRESETS.find((item) => item.presetId === source.presetId);
+    if (preset) void applyProfile(cloneProfile(preset));
   };
 
   if (!ready) {
@@ -203,6 +217,8 @@ function AgentOnlyDemoReady({ voiceEnabled }: { voiceEnabled: boolean }) {
       onSelectPreset={onSelectPreset}
       onApply={() => void onApply()}
       onResetDraft={onResetDraft}
+      onSelectKnowledgeSource={onSelectKnowledgeSource}
+      loadedKnowledge={loadedKnowledge}
     />
   );
 }
@@ -220,6 +236,8 @@ function DemoAgentSurface({
   onSelectPreset,
   onApply,
   onResetDraft,
+  onSelectKnowledgeSource,
+  loadedKnowledge,
 }: {
   voiceEnabled: boolean;
   context: PageContext;
@@ -233,6 +251,8 @@ function DemoAgentSurface({
   onSelectPreset: (presetId: string) => void;
   onApply: () => void;
   onResetDraft: () => void;
+  onSelectKnowledgeSource: (sourceId: string) => void;
+  loadedKnowledge: LoadedKnowledge | null;
 }) {
   const agent = useCreateAgent({
     gatewayUrl,
@@ -304,6 +324,8 @@ function DemoAgentSurface({
             onSelectPreset={onSelectPreset}
             onApply={onApply}
             onResetDraft={onResetDraft}
+            onSelectKnowledgeSource={onSelectKnowledgeSource}
+            loadedKnowledge={loadedKnowledge}
           />
         </footer>
 

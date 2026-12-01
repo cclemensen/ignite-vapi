@@ -5,6 +5,13 @@ import {
   cloneProfile,
   type SimulatedProfile,
 } from './simulatedProfiles.js';
+import {
+  KNOWLEDGE_SOURCES,
+  knowledgeSourceIdFor,
+  sourceStatus,
+  statusLabel,
+  type LoadedKnowledge,
+} from './knowledgeSources.js';
 
 interface DeveloperPanelProps {
   open: boolean;
@@ -16,6 +23,9 @@ interface DeveloperPanelProps {
   onSelectPreset: (presetId: string) => void;
   onApply: () => void;
   onResetDraft: () => void;
+  /** Applies the source's preset immediately (re-mints the session, resets chat). */
+  onSelectKnowledgeSource: (sourceId: string) => void;
+  loadedKnowledge: LoadedKnowledge | null;
 }
 
 function toggleListValue<T extends string>(list: T[], value: T): T[] {
@@ -33,7 +43,13 @@ export function DeveloperPanel({
   onSelectPreset,
   onApply,
   onResetDraft,
+  onSelectKnowledgeSource,
+  loadedKnowledge,
 }: DeveloperPanelProps) {
+  const activeSourceId = knowledgeSourceIdFor(applied.brands);
+  const activeSource = KNOWLEDGE_SOURCES.find((source) => source.id === activeSourceId);
+  const activeStatus = activeSource ? sourceStatus(activeSource, loadedKnowledge) : undefined;
+
   return (
     <div className="dev-panel-root">
       <button
@@ -61,6 +77,35 @@ export function DeveloperPanel({
               Close
             </button>
           </header>
+
+          <label className="dev-panel-field dev-panel-kb">
+            <span>Knowledge base</span>
+            <select
+              value={activeSourceId}
+              disabled={applying}
+              onChange={(event) => {
+                if (event.target.value !== 'custom') onSelectKnowledgeSource(event.target.value);
+              }}
+            >
+              {KNOWLEDGE_SOURCES.map((source) => {
+                const { status } = sourceStatus(source, loadedKnowledge);
+                return (
+                  <option key={source.id} value={source.id}>
+                    {source.label}
+                    {status === 'not-loaded' ? ' — draft, not loaded' : status === 'partial' ? ' — partly loaded' : ''}
+                  </option>
+                );
+              })}
+              {activeSourceId === 'custom' ? <option value="custom">Custom brand mix (edited below)</option> : null}
+            </select>
+            <small className={`dev-panel-kb-status dev-panel-kb-${activeStatus?.status ?? 'unknown'}`}>
+              {applying
+                ? 'Switching…'
+                : activeStatus
+                  ? `${statusLabel(activeStatus.status, activeStatus.entries)} · switches instantly and resets the chat`
+                  : 'Custom brand mix — use Apply below'}
+            </small>
+          </label>
 
           <label className="dev-panel-field">
             <span>Preset profile</span>
