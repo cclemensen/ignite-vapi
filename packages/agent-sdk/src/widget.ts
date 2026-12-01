@@ -1,6 +1,6 @@
 import { renderMarkdown } from './markdown.js';
 import { injectStyles } from './styles.js';
-import type { Agent, AgentState, AgentUiOptions } from './types.js';
+import type { Agent, AgentLane, AgentMessage, AgentState, AgentUiOptions } from './types.js';
 
 const DEFAULTS = {
   title: 'Support assistant',
@@ -10,6 +10,12 @@ const DEFAULTS = {
   placeholder: 'Ask about this page…',
   accentColor: '#4338ca',
   theme: 'light',
+  assistantTabLabel: 'Assistant',
+  teamTabLabel: 'Team',
+  teamName: 'the support team',
+  teamPlaceholder: 'Message the team…',
+  teamGreeting:
+    "Need a person? Send a message here and a teammate will reply in this tab. You can keep asking the assistant questions in the other tab meanwhile.",
 } as const;
 
 export function mountWidget(agent: Agent, target: HTMLElement, ui: AgentUiOptions): () => void {
@@ -17,6 +23,7 @@ export function mountWidget(agent: Agent, target: HTMLElement, ui: AgentUiOption
   const doc = target.ownerDocument;
   const copy = { ...DEFAULTS, ...ui };
   const voiceEnabled = copy.voiceEnabled !== false;
+  const lanesEnabled = copy.teamLane !== false;
   const footnote = voiceEnabled
     ? "The assistant explains and guides — it can't change anything in your account. Voice calls may be recorded for quality."
     : "The assistant explains and guides — it can't change anything in your account.";
@@ -42,6 +49,14 @@ export function mountWidget(agent: Agent, target: HTMLElement, ui: AgentUiOption
           <button type="button" class="agentkit-icon-button agentkit-close" title="Close" aria-label="Close">✕</button>
         </div>
       </div>
+      ${
+        lanesEnabled
+          ? `<div class="agentkit-tabs" role="tablist" aria-label="Conversations">
+        <button type="button" role="tab" class="agentkit-tab" data-lane="assistant">${escapeAttribute(copy.assistantTabLabel)}</button>
+        <button type="button" role="tab" class="agentkit-tab" data-lane="team">${escapeAttribute(copy.teamTabLabel)}<span class="agentkit-tab-dot" data-visible="false"></span><span class="agentkit-tab-badge" data-visible="false"></span></button>
+      </div>`
+          : ''
+      }
       <div class="agentkit-messages" role="log" aria-live="polite"></div>
       <div class="agentkit-banner" data-visible="false"></div>
       <form class="agentkit-composer">
@@ -76,6 +91,10 @@ export function mountWidget(agent: Agent, target: HTMLElement, ui: AgentUiOption
   const form = root.querySelector<HTMLFormElement>('.agentkit-composer')!;
   const input = root.querySelector<HTMLTextAreaElement>('textarea')!;
   const sendButton = root.querySelector<HTMLButtonElement>('.agentkit-send')!;
+  const tabs = [...root.querySelectorAll<HTMLButtonElement>('.agentkit-tab')];
+  const teamTab = tabs.find((tab) => tab.dataset.lane === 'team');
+  const teamDot = root.querySelector<HTMLSpanElement>('.agentkit-tab-dot');
+  const teamBadge = root.querySelector<HTMLSpanElement>('.agentkit-tab-badge');
 
   const submit = () => {
     const text = input.value;
@@ -100,6 +119,14 @@ export function mountWidget(agent: Agent, target: HTMLElement, ui: AgentUiOption
     void agent.startVoice();
   };
   const onVoiceEnd = () => agent.stopVoice();
+  const onTab = (event: Event) => {
+    const lane = (event.currentTarget as HTMLButtonElement).dataset.lane as AgentLane;
+    agent.setLane(lane);
+    input.focus();
+  };
+  const onBanner = (event: Event) => {
+    if ((event.target as HTMLElement).closest('.agentkit-banner-link')) agent.setLane('team');
+  };
   const onSubmit = (event: Event) => {
     event.preventDefault();
     submit();
@@ -125,6 +152,8 @@ export function mountWidget(agent: Agent, target: HTMLElement, ui: AgentUiOption
   form.addEventListener('submit', onSubmit);
   input.addEventListener('keydown', onKeydown);
   input.addEventListener('input', onInput);
+  for (const tab of tabs) tab.addEventListener('click', onTab);
+  banner.addEventListener('click', onBanner);
 
   const render = (state: AgentState) => {
     root.dataset.open = String(state.open);
@@ -143,24 +172,42 @@ export function mountWidget(agent: Agent, target: HTMLElement, ui: AgentUiOption
           : 'On call — speak naturally';
     }
 
+    const lane: AgentLane = lanesEnabled ? state.lane : 'assistant';
+    const onTeam = lane === 'team';
+    root.dataset.lane = lane;
+    for (const tab of tabs) {
+      const selected = tab.dataset.lane === lane;
+      tab.setAttribute('aria-selected', String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+    }
+    if (teamTab && teamDot && teamBadge) {
+      teamDot.dataset.visible = String(state.teamOpen);
+      teamBadge.dataset.visible = String(state.teamUnread > 0);
+      teamBadge.textContent = state.teamUnread > 9 ? '9+' : String(state.teamUnread);
+      teamTab.title = state.teamOpen ? `Connected with ${copy.teamName}` : `Message ${copy.teamName}`;
+    }
+    input.placeholder = onTeam ? copy.teamPlaceholder : copy.placeholder;
+
+    const shown = onTeam ? state.teamMessages : state.messages;
     list.innerHTML = '';
-    if (state.messages.length === 0) {
-      list.append(bubble(doc, 'assistant', renderMarkdown(copy.greeting)));
+    if (shown.length === 0) {
+      list.append(bubble(doc, onTeam ? 'system' : 'assistant', renderMarkdown(onTeam ? copy.teamGreeting : copy.greeting)));
     }
-    for (const message of state.messages) {
-      const html = renderMarkdown(message.content) + (message.streaming ? '<span class="agentkit-caret"></span>' : '');
-      list.append(bubble(doc, message.role, html));
-    }
+    for (const message of shown) list.append(messageBubble(doc, message));
     if (atBottom || busy || onVoiceCall) list.scrollTop = list.scrollHeight;
 
     if (state.error) {
       banner.dataset.visible = 'true';
       banner.className = 'agentkit-banner agentkit-banner-error';
       banner.textContent = state.error;
-    } else if (state.escalated) {
+    } else if (state.teamOpen && !onTeam && lanesEnabled) {
       banner.dataset.visible = 'true';
       banner.className = 'agentkit-banner agentkit-banner-escalated';
-      banner.textContent = "You're chatting with the Rallio team. They'll reply here.";
+      banner.innerHTML = `${escapeAttribute(capitalize(copy.teamName))} is on your issue too. <button type="button" class="agentkit-banner-link">Open ${escapeAttribute(copy.teamTabLabel)} tab</button>`;
+    } else if (state.teamOpen) {
+      banner.dataset.visible = 'true';
+      banner.className = 'agentkit-banner agentkit-banner-escalated';
+      banner.textContent = `You're chatting with ${copy.teamName}. They'll reply here.`;
     } else {
       banner.dataset.visible = 'false';
       banner.textContent = '';
@@ -170,6 +217,7 @@ export function mountWidget(agent: Agent, target: HTMLElement, ui: AgentUiOption
     sendButton.textContent = busy ? '…' : 'Send';
     if (voiceButton) {
       voiceButton.disabled = onVoiceCall || busy;
+      voiceButton.hidden = onTeam;
       voiceButton.dataset.active = String(onVoiceCall);
     }
   };
@@ -184,12 +232,23 @@ export function mountWidget(agent: Agent, target: HTMLElement, ui: AgentUiOption
     resetButton.removeEventListener('click', onReset);
     voiceButton?.removeEventListener('click', onVoice);
     voiceEndButton?.removeEventListener('click', onVoiceEnd);
+    for (const tab of tabs) tab.removeEventListener('click', onTab);
+    banner.removeEventListener('click', onBanner);
     form.removeEventListener('submit', onSubmit);
     input.removeEventListener('keydown', onKeydown);
     input.removeEventListener('input', onInput);
     root.remove();
   };
 }
+
+function messageBubble(doc: Document, message: AgentMessage): HTMLDivElement {
+  const html = renderMarkdown(message.content) + (message.streaming ? '<span class="agentkit-caret"></span>' : '');
+  if (message.role !== 'team') return bubble(doc, message.role, html);
+  const author = `<div class="agentkit-author">${escapeAttribute(message.author ?? 'Teammate')}</div>`;
+  return bubble(doc, 'team', author + html);
+}
+
+const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 
 function bubble(doc: Document, role: string, html: string): HTMLDivElement {
   const el = doc.createElement('div');

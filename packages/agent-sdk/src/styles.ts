@@ -114,6 +114,61 @@ const css = `
   padding: 10px 13px;
   border-radius: 14px 14px 14px 4px;
 }
+.agentkit-message-team {
+  align-self: flex-start;
+  background: #ecfdf3;
+  border: 1px solid #bbf7d0;
+  padding: 8px 13px 10px;
+  border-radius: 14px 14px 14px 4px;
+}
+.agentkit-author { font-size: 11px; font-weight: 650; color: #15803d; margin-bottom: 3px; }
+.agentkit-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 6px 12px 0;
+  border-bottom: 1px solid var(--agentkit-line);
+}
+.agentkit-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  color: var(--agentkit-muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 10px 9px;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  cursor: pointer;
+}
+.agentkit-tab[aria-selected="true"] { color: var(--agentkit-ink); border-bottom-color: var(--agentkit-accent); }
+.agentkit-tab:focus-visible { outline: 2px solid var(--agentkit-accent); outline-offset: -2px; border-radius: 6px; }
+.agentkit-tab-dot { width: 7px; height: 7px; border-radius: 50%; background: #16a34a; }
+.agentkit-tab-dot[data-visible="false"], .agentkit-tab-badge[data-visible="false"] { display: none; }
+.agentkit-tab-badge {
+  min-width: 17px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: var(--agentkit-accent);
+  color: #fff;
+  font-size: 11px;
+  line-height: 15px;
+  text-align: center;
+}
+.agentkit-banner-link {
+  border: 0;
+  background: none;
+  padding: 0;
+  margin-left: 6px;
+  font: inherit;
+  font-weight: 650;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
 .agentkit-message-system {
   align-self: center;
   font-size: 12px;
@@ -231,6 +286,8 @@ const css = `
   --agentkit-accent-soft: color-mix(in srgb, var(--agentkit-accent) 26%, #14161d);
 }
 .agentkit-root[data-theme="dark"] .agentkit-message-assistant { background: #1d2028; }
+.agentkit-root[data-theme="dark"] .agentkit-message-team { background: #0f2a1a; border-color: #14532d; }
+.agentkit-root[data-theme="dark"] .agentkit-author { color: #86efac; }
 .agentkit-root[data-theme="dark"] .agentkit-composer textarea { background: #1a1d25; color: var(--agentkit-ink); }
 .agentkit-root[data-theme="dark"] .agentkit-message code { background: rgba(255, 255, 255, 0.1); }
 .agentkit-root[data-theme="dark"] .agentkit-banner-escalated { background: #3a2410; border-color: #7c4a15; color: #fed7aa; }
@@ -246,6 +303,8 @@ const css = `
     --agentkit-accent-soft: color-mix(in srgb, var(--agentkit-accent) 26%, #14161d);
   }
   .agentkit-root[data-theme="auto"] .agentkit-message-assistant { background: #1d2028; }
+  .agentkit-root[data-theme="auto"] .agentkit-message-team { background: #0f2a1a; border-color: #14532d; }
+  .agentkit-root[data-theme="auto"] .agentkit-author { color: #86efac; }
   .agentkit-root[data-theme="auto"] .agentkit-composer textarea { background: #1a1d25; color: var(--agentkit-ink); }
   .agentkit-root[data-theme="auto"] .agentkit-message code { background: rgba(255, 255, 255, 0.1); }
 }

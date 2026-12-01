@@ -61,6 +61,7 @@ const toolPaths = {
   escalate_to_human: '/v1/tools/escalate_to_human',
   search_knowledge: '/v1/tools/search_knowledge',
   query_rallio_account: '/v1/tools/query_rallio_account',
+  get_support_history: '/v1/tools/get_support_history',
 };
 const tools = Object.entries(toolPaths).map(([name, path]) => ({
   type: 'function',

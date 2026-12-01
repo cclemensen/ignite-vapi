@@ -49,6 +49,8 @@ export interface Session {
   pendingSupportMessages?: SupportMessage[];
   /** Live human handoff: while `open`, user messages go to Intercom instead of Vapi. */
   handoff?: Handoff;
+  /** Intercom conversation the AI was last told about (so the notice goes in once per thread). */
+  teamNoticeFor?: string;
   /** Single-use: set by voice boot, consumed by the voice proxy when it creates the call. */
   voiceBoot?: VoiceBoot;
   createdAt: number;

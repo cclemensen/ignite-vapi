@@ -101,7 +101,7 @@ const routes: Record<EscalationChannel, EscalationRoute> = {
 };
 
 const MESSAGES = {
-  intercom: "I've connected you with the Rallio team. A teammate will reply right here in this chat.",
+  intercom: "I've connected you with the Rallio team. A teammate will reply in the Team tab of this chat — you can keep asking me questions here meanwhile.",
   default: "I've flagged this for a teammate with everything we've covered — they'll follow up shortly.",
   // Wording the prompt's Tier 3 keys on: "team is unavailable" → offer a ticket.
   failed: 'Handoff could not be completed: the team is unavailable right now.',

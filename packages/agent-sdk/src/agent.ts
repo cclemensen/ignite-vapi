@@ -8,12 +8,21 @@ import type {
   Agent,
   AgentEventHandler,
   AgentEventName,
+  AgentLane,
   AgentMessage,
   AgentState,
   CreateAgentOptions,
 } from './types.js';
 
 const DEFAULT_DEBOUNCE_MS = 250;
+const TEAM_POLL_MS = 3000;
+
+interface SupportMessage {
+  text: string;
+  at: number;
+  kind?: 'message' | 'closed';
+  author?: string;
+}
 
 let messageSeq = 0;
 const nextId = (prefix: string): string => `${prefix}_${Date.now().toString(36)}_${(messageSeq += 1)}`;
@@ -35,15 +44,25 @@ export function createAgent(options: CreateAgentOptions): Agent {
   let voiceTranscriptIds: { user?: string; assistant?: string } = {};
   let voiceContextUnsub: (() => void) | undefined;
 
+  const lanesEnabled = options.ui?.teamLane !== false;
+  const teamName = options.ui?.teamName ?? 'the support team';
+  const gatewayBase = options.gatewayUrl.replace(/\/$/, '');
+  let teamPollTimer: ReturnType<typeof setInterval> | undefined;
+
   const state: AgentState = {
     status: 'idle',
     messages: [],
+    lane: 'assistant',
+    teamMessages: [],
+    teamOpen: false,
+    teamUnread: 0,
     escalated: false,
     open: options.ui?.startOpen ?? false,
     voiceActive: false,
   };
 
-  const publish = () => emitter.emit('state', { ...state, messages: [...state.messages] });
+  const publish = () =>
+    emitter.emit('state', { ...state, messages: [...state.messages], teamMessages: [...state.teamMessages] });
 
   const addMessage = (role: AgentMessage['role'], content: string, streaming = false): AgentMessage => {
     const message: AgentMessage = { id: nextId(role), role, content, at: Date.now(), ...(streaming ? { streaming } : {}) };
@@ -52,6 +71,92 @@ export function createAgent(options: CreateAgentOptions): Agent {
     publish();
     return message;
   };
+
+  /**
+   * Team-thread messages: their own tab when lanes are on, otherwise inline in
+   * the single conversation (legacy handoff widget).
+   */
+  const addTeamMessage = (role: 'user' | 'team' | 'system', content: string, author?: string): AgentMessage => {
+    if (!lanesEnabled) {
+      const message = addMessage(role, content);
+      if (author) message.author = author;
+      return message;
+    }
+    const message: AgentMessage = { id: nextId(`team_${role}`), role, content, at: Date.now(), ...(author ? { author } : {}) };
+    state.teamMessages.push(message);
+    if (role !== 'user' && (state.lane !== 'team' || !state.open)) state.teamUnread += 1;
+    emitter.emit('message', message);
+    publish();
+    return message;
+  };
+
+  const stopTeamPolling = () => {
+    if (teamPollTimer) clearInterval(teamPollTimer);
+    teamPollTimer = undefined;
+  };
+
+  const closeTeam = (notice?: string) => {
+    stopTeamPolling();
+    const wasOpen = state.teamOpen;
+    state.teamOpen = false;
+    state.escalated = false;
+    if (state.status === 'escalated') state.status = 'idle';
+    if (notice?.trim()) addTeamMessage('system', notice.trim());
+    else if (wasOpen) publish();
+  };
+
+  /** Teammate replies come from the Gateway's per-session mailbox (Intercom relay or demo inbox). */
+  const pollTeam = async () => {
+    const sessionId = state.sessionId;
+    if (!sessionId || destroyed) return;
+    let token: string | null | undefined;
+    try {
+      token = await options.getHostToken();
+    } catch {
+      return;
+    }
+    if (!token) return;
+    let response: Response;
+    try {
+      response = await fetch(`${gatewayBase}/v1/sessions/${encodeURIComponent(sessionId)}/support-messages`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+    } catch {
+      return; // best effort — try again next tick
+    }
+    if (response.status === 404) {
+      stopTeamPolling(); // no relay on this Gateway, or the session expired
+      return;
+    }
+    if (!response.ok || sessionId !== state.sessionId) return;
+    const body = (await response.json().catch(() => ({}))) as { messages?: SupportMessage[]; handoffOpen?: boolean };
+    // A handoff opened outside this chat stream (e.g. during a voice call).
+    if (body.handoffOpen && !state.teamOpen) openTeam();
+    for (const message of body.messages ?? []) {
+      if (message.kind === 'closed') closeTeam(message.text);
+      else addTeamMessage('team', message.text, message.author);
+    }
+  };
+
+  const startTeamPolling = () => {
+    if (teamPollTimer || destroyed) return;
+    teamPollTimer = setInterval(() => void pollTeam(), TEAM_POLL_MS);
+    void pollTeam();
+  };
+
+  function openTeam(message?: string) {
+    if (!state.teamOpen) {
+      state.teamOpen = true;
+      state.escalated = true;
+      if (lanesEnabled) addTeamMessage('system', `You're connected with ${teamName}. A teammate will reply here.`);
+      else publish();
+      emitter.emit('escalated', {
+        ...(state.sessionId ? { sessionId: state.sessionId } : {}),
+        ...(message ? { message } : {}),
+      });
+    }
+    startTeamPolling();
+  }
 
   const commitContext = () => {
     if (!pendingContext) return;
@@ -162,7 +267,7 @@ export function createAgent(options: CreateAgentOptions): Agent {
       return pendingContext ?? committedContext;
     },
 
-    async sendMessage(text) {
+    async sendMessage(text, laneArg) {
       const trimmed = text.trim();
       if (!trimmed || destroyed) return;
       if (state.voiceActive || state.status === 'voice-connecting') return;
@@ -187,15 +292,20 @@ export function createAgent(options: CreateAgentOptions): Agent {
         return;
       }
 
-      addMessage('user', trimmed);
+      const lane: AgentLane = lanesEnabled ? (laneArg ?? state.lane) : 'assistant';
+      // Single-thread widget: while a teammate has the chat, messages go to them.
+      const toTeam = lanesEnabled ? lane === 'team' : state.escalated;
+
+      if (toTeam) addTeamMessage('user', trimmed);
+      else addMessage('user', trimmed);
       turnFailed = false;
       state.status = 'sending';
       state.error = undefined;
       publish();
 
-      // While a teammate has the conversation there is no assistant reply to stream.
-      const assistant = state.escalated ? undefined : addMessage('assistant', '', true);
+      const assistant = toTeam ? undefined : addMessage('assistant', '', true);
       let relayed = false;
+      let openedTeam = false;
       inFlight = new AbortController();
 
       try {
@@ -206,6 +316,7 @@ export function createAgent(options: CreateAgentOptions): Agent {
             product: options.product,
             message: trimmed,
             context: committedContext,
+            ...(lanesEnabled ? { channel: lane } : {}),
             ...(state.sessionId ? { sessionId: state.sessionId } : {}),
           },
           signal: inFlight.signal,
@@ -221,16 +332,13 @@ export function createAgent(options: CreateAgentOptions): Agent {
               }
               break;
             case 'escalated':
-              state.escalated = true;
-              emitter.emit('escalated', {
-                ...(state.sessionId ? { sessionId: state.sessionId } : {}),
-                ...(chunk.data ? { message: chunk.data } : {}),
-              });
-              publish();
+              openedTeam = true;
+              openTeam(chunk.data);
               break;
             case 'relayed':
               relayed = true;
-              state.escalated = true;
+              if (!lanesEnabled) state.escalated = true;
+              startTeamPolling();
               break;
             case 'error':
               failWith(chunk.data ?? 'The assistant hit an error.');
@@ -246,11 +354,11 @@ export function createAgent(options: CreateAgentOptions): Agent {
             state.messages = state.messages.filter((m) => m.id !== assistant.id);
             if (!turnFailed && !relayed) failWith('The assistant did not respond. Please try again.');
           }
-        } else if (!relayed && !turnFailed) {
+        } else if (!relayed && !openedTeam && !turnFailed) {
           failWith('Your message did not reach the team. Please try again.');
         }
         if (!turnFailed) {
-          state.status = state.escalated ? 'escalated' : 'idle';
+          state.status = !lanesEnabled && state.escalated ? 'escalated' : 'idle';
         }
         publish();
       } catch (error) {
@@ -270,6 +378,13 @@ export function createAgent(options: CreateAgentOptions): Agent {
       }
     },
 
+    setLane(lane) {
+      if (!lanesEnabled || state.lane === lane) return;
+      state.lane = lane;
+      if (lane === 'team') state.teamUnread = 0;
+      publish();
+    },
+
     mountWidget(target) {
       return mountWidget(agent, target, options.ui ?? {});
     },
@@ -277,6 +392,7 @@ export function createAgent(options: CreateAgentOptions): Agent {
     open() {
       if (state.open) return;
       state.open = true;
+      if (state.lane === 'team') state.teamUnread = 0;
       emitter.emit('open', undefined);
       publish();
     },
@@ -294,7 +410,7 @@ export function createAgent(options: CreateAgentOptions): Agent {
     },
 
     getState() {
-      return { ...state, messages: [...state.messages] };
+      return { ...state, messages: [...state.messages], teamMessages: [...state.teamMessages] };
     },
 
     cancel() {
@@ -308,6 +424,11 @@ export function createAgent(options: CreateAgentOptions): Agent {
     async startVoice() {
       if (destroyed || state.voiceActive || state.status === 'voice-connecting') return;
       if (state.status === 'sending' || state.status === 'streaming') return;
+      // Voice talks to the assistant, so show its tab.
+      if (state.lane === 'team') {
+        state.lane = 'assistant';
+        publish();
+      }
 
       commitContext();
       if (!committedContext) {
@@ -378,6 +499,8 @@ export function createAgent(options: CreateAgentOptions): Agent {
         vapiClient.on('call-end', () => {
           teardownVoice();
           publish();
+          // The agent may have handed off mid-call; pick up the team thread if so.
+          void pollTeam();
         });
         vapiClient.on('call-start-failed', (event) => {
           const message = event.error?.trim() || 'The voice call could not start. Try again or use chat.';
@@ -438,8 +561,13 @@ export function createAgent(options: CreateAgentOptions): Agent {
       inFlight?.abort();
       if (vapiClient) void vapiClient.stop();
       teardownVoice();
+      stopTeamPolling();
       state.sessionId = undefined;
       state.messages = [];
+      state.teamMessages = [];
+      state.teamOpen = false;
+      state.teamUnread = 0;
+      state.lane = 'assistant';
       state.escalated = false;
       state.error = undefined;
       state.status = 'idle';
@@ -447,12 +575,8 @@ export function createAgent(options: CreateAgentOptions): Agent {
     },
 
     resumeAssistant(notice?: string) {
-      if (!state.escalated && !notice?.trim()) return;
-      const wasEscalated = state.escalated;
-      state.escalated = false;
-      if (state.status === 'escalated') state.status = 'idle';
-      if (notice?.trim()) addMessage('assistant', notice.trim());
-      else if (wasEscalated) publish();
+      if (!state.teamOpen && !notice?.trim()) return;
+      closeTeam(notice);
     },
 
     on<E extends AgentEventName>(event: E, handler: AgentEventHandler<E>) {
@@ -465,6 +589,7 @@ export function createAgent(options: CreateAgentOptions): Agent {
 
     destroy() {
       destroyed = true;
+      stopTeamPolling();
       inFlight?.abort();
       if (vapiClient) void vapiClient.stop();
       teardownVoice();

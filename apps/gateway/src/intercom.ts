@@ -88,6 +88,46 @@ export async function findOrCreateContact(user: { userId: string; email?: string
   }
 }
 
+/** Read-only lookup by the host user id (`external_id`) — never creates a contact. */
+export async function findContactByExternalId(userId: string): Promise<ContactRef | undefined> {
+  const found = await call<{ data?: Array<{ id: string }> }>('POST', '/contacts/search', {
+    query: { field: 'external_id', operator: '=', value: userId },
+  });
+  const existing = found.data?.[0];
+  return existing ? { id: existing.id } : undefined;
+}
+
+export interface IntercomConversationPart {
+  part_type?: string;
+  body?: string | null;
+  created_at?: number;
+  author?: { type?: string; name?: string | null };
+}
+
+export interface IntercomConversation {
+  id: string | number;
+  created_at?: number;
+  updated_at?: number;
+  state?: string;
+  title?: string | null;
+  source?: { body?: string | null; subject?: string | null; author?: { type?: string; name?: string | null } };
+  conversation_parts?: { conversation_parts?: IntercomConversationPart[] };
+}
+
+/** The contact's conversations (no parts), newest activity first. */
+export async function searchContactConversations(contactId: string, perPage = 20): Promise<IntercomConversation[]> {
+  const result = await call<{ conversations?: IntercomConversation[] }>('POST', '/conversations/search', {
+    query: { field: 'contact_ids', operator: '=', value: contactId },
+    pagination: { per_page: perPage },
+  });
+  return (result.conversations ?? []).sort((a, b) => (b.updated_at ?? 0) - (a.updated_at ?? 0));
+}
+
+/** One conversation with its parts, as plain text (internal notes included — callers must filter). */
+export async function getConversation(conversationId: string): Promise<IntercomConversation> {
+  return call<IntercomConversation>('GET', `/conversations/${encodeURIComponent(conversationId)}?display_as=plaintext`);
+}
+
 /** Opens a conversation *from* the contact, so it lands in the inbox like any inbound chat. */
 export async function createConversation(contactId: string, body: string): Promise<string> {
   const result = await call<{ conversation_id?: string | number; id?: string | number }>('POST', '/conversations', {

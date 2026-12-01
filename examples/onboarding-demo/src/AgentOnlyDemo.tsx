@@ -1,7 +1,6 @@
 import type { PageContext } from '@ignite/agent-contract';
 import { AgentWidget, PageContextProvider, useCreateAgent } from '@ignite/agent-sdk/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { DemoSupportPoller } from './DemoSupportPoller.js';
 import { DeveloperPanel } from './DeveloperPanel.js';
 import { KNOWLEDGE_SOURCES, fetchLoadedKnowledge, type LoadedKnowledge } from './knowledgeSources.js';
 import { gatewayUrl } from './gatewayUrl.js';
@@ -269,6 +268,8 @@ function DemoAgentSurface({
       theme: 'light',
       startOpen: true,
       voiceEnabled,
+      teamName: 'the Rallio team',
+      teamTabLabel: 'Rallio team',
     },
   });
 
@@ -329,7 +330,7 @@ function DemoAgentSurface({
           />
         </footer>
 
-        <DemoSupportPoller />
+        
       </div>
     </PageContextProvider>
   );

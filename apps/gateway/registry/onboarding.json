@@ -3,6 +3,6 @@
   "assistantId": "301fa3ae-66db-4825-92ea-0ded88b050b1",
   "displayName": "Onboarding Assistant",
   "systemPromptRef": "prompts/onboarding.md",
-  "tools": ["get_context", "escalate_to_human", "search_knowledge", "query_rallio_account"],
+  "tools": ["get_context", "escalate_to_human", "search_knowledge", "query_rallio_account", "get_support_history"],
   "escalation": { "channel": "intercom" }
 }
