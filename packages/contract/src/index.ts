@@ -98,9 +98,19 @@ export const pageContextSchema = z.object({
 export type ChatChannel = 'assistant' | 'team';
 export const chatChannelSchema = z.enum(['assistant', 'team']);
 
+/** Default assistant chat when the client sends no `threadId`. */
+export const DEFAULT_THREAD_ID = 'main';
+export const threadIdSchema = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/, 'threadId must be 1–64 letters, digits, _ or -');
+
 export interface ChatRequest {
   product: string;
   channel?: ChatChannel;
+  /**
+   * Which assistant chat this message belongs to. Each chat keeps its own AI
+   * conversation (and context deltas); all chats share the session's identity,
+   * transcript, and Team thread. Ignored for `team` messages.
+   */
+  threadId?: string;
   /** Omitted on the first turn; the Gateway returns one to continue with. */
   sessionId?: string;
   message: string;
@@ -111,6 +121,7 @@ export interface ChatRequest {
 export const chatRequestSchema = z.object({
   product: z.string().min(1),
   channel: chatChannelSchema.optional(),
+  threadId: threadIdSchema.optional(),
   sessionId: z.string().min(1).optional(),
   message: z.string().min(1).max(4000),
   context: pageContextSchema,

@@ -33,14 +33,27 @@ export interface VoiceBoot {
   variableValues: Record<string, unknown>;
 }
 
+/** One assistant chat inside a session: its own Vapi conversation chain. */
+export interface ChatThread {
+  /** Vapi chat id of this chat's last turn; chains history via `previousChatId`. */
+  previousChatId?: string;
+  /** Context fingerprint this chat last saw, to decide when to send a delta. */
+  lastFingerprint?: string;
+  /** Intercom conversation this chat's AI was last told about (once per team thread). */
+  teamNoticeFor?: string;
+  lastUsedAt: number;
+}
+
+/** Chats kept per session; the least recently used one is dropped beyond this. */
+export const MAX_THREADS = 10;
+
 export interface Session {
   id: string;
   product: string;
   identity: HostIdentity;
-  /** Vapi chat id of the last turn; chains history via `previousChatId`. */
-  previousChatId?: string;
+  /** Assistant chats by thread id (see `getThread`). */
+  threads: Map<string, ChatThread>;
   lastContext?: PageContext;
-  lastFingerprint?: string;
   transcript: TranscriptEntry[];
   escalated: boolean;
   /** Set by the escalate tool so the next SSE frame can tell the widget. */
@@ -49,8 +62,6 @@ export interface Session {
   pendingSupportMessages?: SupportMessage[];
   /** Live human handoff: while `open`, user messages go to Intercom instead of Vapi. */
   handoff?: Handoff;
-  /** Intercom conversation the AI was last told about (so the notice goes in once per thread). */
-  teamNoticeFor?: string;
   /** Single-use: set by voice boot, consumed by the voice proxy when it creates the call. */
   voiceBoot?: VoiceBoot;
   createdAt: number;
@@ -80,6 +91,7 @@ export function createSession(product: string, identity: HostIdentity): Session 
     id: `sess_${randomUUID()}`,
     product,
     identity,
+    threads: new Map(),
     transcript: [],
     escalated: false,
     createdAt: now,
@@ -124,9 +136,24 @@ export function findSessionByCallId(callId: string): Session | undefined {
   return sessionId ? sessions.get(sessionId) : undefined;
 }
 
-export function linkChatId(session: Session, chatId: string): void {
+/** The session's chat with this id, created on first use; evicts the least recently used past MAX_THREADS. */
+export function getThread(session: Session, threadId: string): ChatThread {
+  let thread = session.threads.get(threadId);
+  if (!thread) {
+    thread = { lastUsedAt: Date.now() };
+    session.threads.set(threadId, thread);
+    if (session.threads.size > MAX_THREADS) {
+      const [oldestId] = [...session.threads].sort(([, a], [, b]) => a.lastUsedAt - b.lastUsedAt)[0]!;
+      session.threads.delete(oldestId);
+    }
+  }
+  thread.lastUsedAt = Date.now();
+  return thread;
+}
+
+export function linkChatId(session: Session, thread: ChatThread, chatId: string): void {
   chatIdIndex.set(chatId, session.id);
-  session.previousChatId = chatId;
+  thread.previousChatId = chatId;
   touch(session);
 }
 

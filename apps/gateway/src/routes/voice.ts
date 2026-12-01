@@ -1,4 +1,5 @@
 import {
+  DEFAULT_THREAD_ID,
   SESSION_VARIABLE_KEY,
   contextFingerprint,
   voiceLinkCallSchema,
@@ -8,7 +9,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { buildVariableValues, normalizePageContext } from '../context-boot.js';
 import { env } from '../env.js';
 import { verifyHostToken } from '../identity.js';
-import { createSession, getOwnedSession, getSession, linkCallId, touch, type VoiceBoot } from '../sessions.js';
+import { createSession, getOwnedSession, getSession, getThread, linkCallId, touch, type VoiceBoot } from '../sessions.js';
 import { mintPublicVapiToken } from '../vapi-token.js';
 import { invalidRequest } from './errors.js';
 
@@ -89,7 +90,8 @@ export async function registerVoiceRoute(app: FastifyInstance): Promise<void> {
       (sessionId && getSession(sessionId, identity, productName)) || createSession(productName, identity);
 
     session.lastContext = context;
-    session.lastFingerprint = contextFingerprint(context);
+    // Voice speaks for the default chat: its next typed turn shouldn't re-announce this page.
+    getThread(session, DEFAULT_THREAD_ID).lastFingerprint = contextFingerprint(context);
     touch(session);
 
     const variableValues = buildVariableValues(context, session.id, identity, 'voice');

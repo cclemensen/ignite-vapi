@@ -1,4 +1,4 @@
-import { contextFingerprint, renderContextDelta, type PageContext } from '@ignite/agent-contract';
+import { DEFAULT_THREAD_ID, contextFingerprint, renderContextDelta, type PageContext } from '@ignite/agent-contract';
 import { Emitter } from './emitter.js';
 import { GatewayError, streamChat } from './transport.js';
 import { bootVoiceSession, linkVoiceCall, type VoiceClient } from './voice.js';
@@ -16,6 +16,9 @@ import type {
 
 const DEFAULT_DEBOUNCE_MS = 250;
 const TEAM_POLL_MS = 3000;
+/** Assistant chats kept in the widget (the Gateway keeps up to 10 per session). */
+const MAX_CHATS = 8;
+const CHAT_TITLE_CHARS = 40;
 
 interface SupportMessage {
   text: string;
@@ -48,10 +51,15 @@ export function createAgent(options: CreateAgentOptions): Agent {
   const teamName = options.ui?.teamName ?? 'the support team';
   const gatewayBase = options.gatewayUrl.replace(/\/$/, '');
   let teamPollTimer: ReturnType<typeof setInterval> | undefined;
+  const multipleChats = options.ui?.multipleChats !== false;
+  /** Messages of the chats not on screen; the active chat's live in `state.messages`. */
+  const parkedChats = new Map<string, AgentMessage[]>();
 
   const state: AgentState = {
     status: 'idle',
     messages: [],
+    chats: [{ id: DEFAULT_THREAD_ID, title: '', messageCount: 0, updatedAt: Date.now() }],
+    activeChatId: DEFAULT_THREAD_ID,
     lane: 'assistant',
     teamMessages: [],
     teamOpen: false,
@@ -61,8 +69,42 @@ export function createAgent(options: CreateAgentOptions): Agent {
     voiceActive: false,
   };
 
-  const publish = () =>
-    emitter.emit('state', { ...state, messages: [...state.messages], teamMessages: [...state.teamMessages] });
+  /** Keeps the active chat's summary (title, count) in step with its messages. */
+  const syncActiveChat = () => {
+    const chat = state.chats.find((c) => c.id === state.activeChatId);
+    if (!chat) return;
+    if (chat.messageCount !== state.messages.length) chat.updatedAt = Date.now();
+    chat.messageCount = state.messages.length;
+    if (!chat.title) {
+      const first = state.messages.find((m) => m.role === 'user')?.content.trim();
+      if (first) chat.title = first.length > CHAT_TITLE_CHARS ? `${first.slice(0, CHAT_TITLE_CHARS - 1)}…` : first;
+    }
+  };
+
+  const snapshot = (): AgentState => ({
+    ...state,
+    messages: [...state.messages],
+    teamMessages: [...state.teamMessages],
+    chats: state.chats.map((c) => ({ ...c })),
+  });
+
+  const publish = () => {
+    syncActiveChat();
+    emitter.emit('state', snapshot());
+  };
+
+  const chatBusy = () =>
+    state.status === 'sending' || state.status === 'streaming' || state.voiceActive || state.status === 'voice-connecting';
+
+  const showChat = (chatId: string) => {
+    parkedChats.set(state.activeChatId, state.messages);
+    state.messages = parkedChats.get(chatId) ?? [];
+    parkedChats.delete(chatId);
+    state.activeChatId = chatId;
+    state.lane = 'assistant';
+    if (state.status === 'error') state.status = 'idle';
+    state.error = undefined;
+  };
 
   const addMessage = (role: AgentMessage['role'], content: string, streaming = false): AgentMessage => {
     const message: AgentMessage = { id: nextId(role), role, content, at: Date.now(), ...(streaming ? { streaming } : {}) };
@@ -317,6 +359,7 @@ export function createAgent(options: CreateAgentOptions): Agent {
             message: trimmed,
             context: committedContext,
             ...(lanesEnabled ? { channel: lane } : {}),
+            ...(multipleChats && !toTeam ? { threadId: state.activeChatId } : {}),
             ...(state.sessionId ? { sessionId: state.sessionId } : {}),
           },
           signal: inFlight.signal,
@@ -385,6 +428,34 @@ export function createAgent(options: CreateAgentOptions): Agent {
       publish();
     },
 
+    newChat() {
+      if (destroyed || !multipleChats || chatBusy()) return;
+      if (state.messages.length === 0) {
+        if (state.lane !== 'assistant') {
+          state.lane = 'assistant';
+          publish();
+        }
+        return;
+      }
+      const id = `chat_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+      state.chats.push({ id, title: '', messageCount: 0, updatedAt: Date.now() });
+      showChat(id);
+      // Keep the picker short: drop the least recently used other chat.
+      if (state.chats.length > MAX_CHATS) {
+        const oldest = state.chats.filter((c) => c.id !== id).sort((a, b) => a.updatedAt - b.updatedAt)[0]!;
+        state.chats = state.chats.filter((c) => c.id !== oldest.id);
+        parkedChats.delete(oldest.id);
+      }
+      publish();
+    },
+
+    switchChat(chatId) {
+      if (destroyed || chatId === state.activeChatId || chatBusy()) return;
+      if (!state.chats.some((c) => c.id === chatId)) return;
+      showChat(chatId);
+      publish();
+    },
+
     mountWidget(target) {
       return mountWidget(agent, target, options.ui ?? {});
     },
@@ -410,7 +481,7 @@ export function createAgent(options: CreateAgentOptions): Agent {
     },
 
     getState() {
-      return { ...state, messages: [...state.messages], teamMessages: [...state.teamMessages] };
+      return snapshot();
     },
 
     cancel() {
@@ -564,6 +635,9 @@ export function createAgent(options: CreateAgentOptions): Agent {
       stopTeamPolling();
       state.sessionId = undefined;
       state.messages = [];
+      parkedChats.clear();
+      state.chats = [{ id: DEFAULT_THREAD_ID, title: '', messageCount: 0, updatedAt: Date.now() }];
+      state.activeChatId = DEFAULT_THREAD_ID;
       state.teamMessages = [];
       state.teamOpen = false;
       state.teamUnread = 0;

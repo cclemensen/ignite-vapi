@@ -15,22 +15,74 @@ export interface KnowledgeSourceOption {
   presetId: string;
   /** Brand ids the preset carries — empty means platform help only. */
   brands: string[];
+  /** The "Help desk" sample prompt for this source: a question its corpus answers. */
+  helpDeskQuestion: string;
 }
 
 export const KNOWLEDGE_SOURCES: KnowledgeSourceOption[] = [
-  { id: 'platform', label: 'Rallio platform help only (no brand)', presetId: 'unknown', brands: [] },
-  { id: 'five-star-rated', label: 'Five Star Rated help center', presetId: 'five-star-rated', brands: ['five-star-rated'] },
-  { id: 'best-pick-reports', label: 'Best Pick Reports help center', presetId: 'best-pick-reports', brands: ['best-pick-reports'] },
-  { id: 'ignite-visibility', label: 'Ignite Help Desk', presetId: 'ignite-visibility', brands: ['ignite-visibility'] },
-  { id: 'socius', label: 'Socius', presetId: 'socius', brands: ['socius'] },
-  { id: 'legacy-market-hardware', label: 'Market Hardware', presetId: 'market-hardware', brands: ['legacy-market-hardware'] },
-  { id: 'legacy-jimmy-marketing', label: 'Jimmy Marketing', presetId: 'jimmy-marketing', brands: ['legacy-jimmy-marketing'] },
-  { id: 'legacy-qiigo', label: 'Qiigo', presetId: 'qiigo', brands: ['legacy-qiigo'] },
+  {
+    id: 'platform',
+    label: 'Rallio platform help only (no brand)',
+    presetId: 'unknown',
+    brands: [],
+    // No brand on the session: the agent should ask which brand before answering.
+    helpDeskQuestion: 'How do I dispute a lead I was charged for?',
+  },
+  {
+    id: 'five-star-rated',
+    label: 'Five Star Rated help center',
+    presetId: 'five-star-rated',
+    brands: ['five-star-rated'],
+    helpDeskQuestion: 'How do I dispute a lead I was charged for?',
+  },
+  {
+    id: 'best-pick-reports',
+    label: 'Best Pick Reports help center',
+    presetId: 'best-pick-reports',
+    brands: ['best-pick-reports'],
+    helpDeskQuestion: 'How are company scores calculated for my Best Pick listing?',
+  },
+  {
+    id: 'ignite-visibility',
+    label: 'Ignite Help Desk',
+    presetId: 'ignite-visibility',
+    brands: ['ignite-visibility'],
+    helpDeskQuestion: 'Is a homepage redesign covered by the Help Desk?',
+  },
+  {
+    id: 'socius',
+    label: 'Socius',
+    presetId: 'socius',
+    brands: ['socius'],
+    helpDeskQuestion: 'How do I request an edit to my website?',
+  },
+  {
+    id: 'legacy-market-hardware',
+    label: 'Market Hardware',
+    presetId: 'market-hardware',
+    brands: ['legacy-market-hardware'],
+    helpDeskQuestion: 'How do I cancel my Market Hardware service?',
+  },
+  {
+    id: 'legacy-jimmy-marketing',
+    label: 'Jimmy Marketing',
+    presetId: 'jimmy-marketing',
+    brands: ['legacy-jimmy-marketing'],
+    helpDeskQuestion: 'What happens to my website if I cancel?',
+  },
+  {
+    id: 'legacy-qiigo',
+    label: 'Qiigo',
+    presetId: 'qiigo',
+    brands: ['legacy-qiigo'],
+    helpDeskQuestion: 'My card was declined — what should I do?',
+  },
   {
     id: 'multi-brand',
     label: 'Multi-brand (FSR + BPR + Ignite)',
     presetId: 'multi-brand',
     brands: ['five-star-rated', 'best-pick-reports', 'ignite-visibility'],
+    helpDeskQuestion: 'How do I dispute a lead I was charged for?',
   },
 ];
 

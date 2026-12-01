@@ -30,6 +30,9 @@ export interface AgentUiOptions {
    * switches to the teammate on handoff and back when they close it.
    */
   teamLane?: boolean;
+  /** "+ New chat" and a chat picker for separate assistant conversations. Default true. */
+  multipleChats?: boolean;
+  newChatLabel?: string;
   assistantTabLabel?: string;
   teamTabLabel?: string;
   /** Who the customer reaches in the Team tab, e.g. "the Rallio team". */
@@ -37,6 +40,15 @@ export interface AgentUiOptions {
   teamPlaceholder?: string;
   /** Shown in the Team tab before any conversation with the team. */
   teamGreeting?: string;
+}
+
+/** One assistant conversation in the chat picker. */
+export interface AgentChatSummary {
+  id: string;
+  /** From the first message; empty until the customer writes. */
+  title: string;
+  messageCount: number;
+  updatedAt: number;
 }
 
 /** The two conversations a widget can hold. */
@@ -61,8 +73,11 @@ export interface AgentMessage {
 export interface AgentState {
   status: AgentStatus;
   sessionId?: string;
-  /** The Assistant conversation. */
+  /** The assistant chat on screen. */
   messages: AgentMessage[];
+  /** All assistant chats, oldest first; `activeChatId` is the one in `messages`. */
+  chats: AgentChatSummary[];
+  activeChatId: string;
   /** The tab the customer is looking at. */
   lane: AgentLane;
   /** The Team conversation: customer messages, teammate replies, status notes. */
@@ -101,6 +116,10 @@ export interface Agent {
   sendMessage(text: string, lane?: AgentLane): Promise<void>;
   /** Shows the Assistant or Team tab. */
   setLane(lane: AgentLane): void;
+  /** Starts a fresh assistant chat (reuses the current one if it is still empty). */
+  newChat(): void;
+  /** Shows another assistant chat. Ignored mid-reply or on a voice call. */
+  switchChat(chatId: string): void;
   /** Renders the launcher + chat panel. Returns an unmount function. */
   mountWidget(target: HTMLElement): () => void;
   open(): void;

@@ -14,6 +14,7 @@ const DEFAULTS = {
   teamTabLabel: 'Team',
   teamName: 'the support team',
   teamPlaceholder: 'Message the team…',
+  newChatLabel: '+ New chat',
   teamGreeting:
     "Need a person? Send a message here and a teammate will reply in this tab. You can keep asking the assistant questions in the other tab meanwhile.",
 } as const;
@@ -24,6 +25,7 @@ export function mountWidget(agent: Agent, target: HTMLElement, ui: AgentUiOption
   const copy = { ...DEFAULTS, ...ui };
   const voiceEnabled = copy.voiceEnabled !== false;
   const lanesEnabled = copy.teamLane !== false;
+  const chatsEnabled = copy.multipleChats !== false;
   const footnote = voiceEnabled
     ? "The assistant explains and guides — it can't change anything in your account. Voice calls may be recorded for quality."
     : "The assistant explains and guides — it can't change anything in your account.";
@@ -45,7 +47,7 @@ export function mountWidget(agent: Agent, target: HTMLElement, ui: AgentUiOption
         </div>
         <div class="agentkit-header-actions">
           ${voiceEnabled ? '<button type="button" class="agentkit-icon-button agentkit-voice" title="Start a voice call" aria-label="Start a voice call">🎤</button>' : ''}
-          <button type="button" class="agentkit-icon-button agentkit-reset" title="Start a new conversation" aria-label="Start a new conversation">⟲</button>
+          <button type="button" class="agentkit-icon-button agentkit-reset" title="${chatsEnabled ? 'Clear all chats' : 'Start a new conversation'}" aria-label="${chatsEnabled ? 'Clear all chats' : 'Start a new conversation'}">⟲</button>
           <button type="button" class="agentkit-icon-button agentkit-close" title="Close" aria-label="Close">✕</button>
         </div>
       </div>
@@ -54,6 +56,14 @@ export function mountWidget(agent: Agent, target: HTMLElement, ui: AgentUiOption
           ? `<div class="agentkit-tabs" role="tablist" aria-label="Conversations">
         <button type="button" role="tab" class="agentkit-tab" data-lane="assistant">${escapeAttribute(copy.assistantTabLabel)}</button>
         <button type="button" role="tab" class="agentkit-tab" data-lane="team">${escapeAttribute(copy.teamTabLabel)}<span class="agentkit-tab-dot" data-visible="false"></span><span class="agentkit-tab-badge" data-visible="false"></span></button>
+      </div>`
+          : ''
+      }
+      ${
+        chatsEnabled
+          ? `<div class="agentkit-chats">
+        <select class="agentkit-chat-select" aria-label="Assistant chats"></select>
+        <button type="button" class="agentkit-new-chat">${escapeAttribute(copy.newChatLabel)}</button>
       </div>`
           : ''
       }
@@ -91,6 +101,10 @@ export function mountWidget(agent: Agent, target: HTMLElement, ui: AgentUiOption
   const form = root.querySelector<HTMLFormElement>('.agentkit-composer')!;
   const input = root.querySelector<HTMLTextAreaElement>('textarea')!;
   const sendButton = root.querySelector<HTMLButtonElement>('.agentkit-send')!;
+  const chatBar = root.querySelector<HTMLDivElement>('.agentkit-chats');
+  const chatSelect = root.querySelector<HTMLSelectElement>('.agentkit-chat-select');
+  const newChatButton = root.querySelector<HTMLButtonElement>('.agentkit-new-chat');
+  let chatOptionsKey = '';
   const tabs = [...root.querySelectorAll<HTMLButtonElement>('.agentkit-tab')];
   const teamTab = tabs.find((tab) => tab.dataset.lane === 'team');
   const teamDot = root.querySelector<HTMLSpanElement>('.agentkit-tab-dot');
@@ -124,6 +138,13 @@ export function mountWidget(agent: Agent, target: HTMLElement, ui: AgentUiOption
     agent.setLane(lane);
     input.focus();
   };
+  const onNewChat = () => {
+    agent.newChat();
+    input.focus();
+  };
+  const onChatSelect = () => {
+    if (chatSelect) agent.switchChat(chatSelect.value);
+  };
   const onBanner = (event: Event) => {
     if ((event.target as HTMLElement).closest('.agentkit-banner-link')) agent.setLane('team');
   };
@@ -154,6 +175,8 @@ export function mountWidget(agent: Agent, target: HTMLElement, ui: AgentUiOption
   input.addEventListener('input', onInput);
   for (const tab of tabs) tab.addEventListener('click', onTab);
   banner.addEventListener('click', onBanner);
+  newChatButton?.addEventListener('click', onNewChat);
+  chatSelect?.addEventListener('change', onChatSelect);
 
   const render = (state: AgentState) => {
     root.dataset.open = String(state.open);
@@ -187,6 +210,27 @@ export function mountWidget(agent: Agent, target: HTMLElement, ui: AgentUiOption
       teamTab.title = state.teamOpen ? `Connected with ${copy.teamName}` : `Message ${copy.teamName}`;
     }
     input.placeholder = onTeam ? copy.teamPlaceholder : copy.placeholder;
+
+    if (chatBar && chatSelect && newChatButton) {
+      chatBar.hidden = onTeam;
+      const locked = busy || onVoiceCall;
+      // Rebuild options only when they change, so an open picker isn't reset mid-stream.
+      const key = `${state.activeChatId}|${state.chats.map((c) => `${c.id}:${c.title}`).join('|')}`;
+      if (key !== chatOptionsKey) {
+        chatOptionsKey = key;
+        chatSelect.innerHTML = '';
+        state.chats.forEach((chat, index) => {
+          const option = doc.createElement('option');
+          option.value = chat.id;
+          option.textContent = chat.title || (index === 0 ? 'Chat' : 'New chat');
+          option.selected = chat.id === state.activeChatId;
+          chatSelect.append(option);
+        });
+      }
+      chatSelect.hidden = state.chats.length < 2;
+      chatSelect.disabled = locked;
+      newChatButton.disabled = locked || state.messages.length === 0;
+    }
 
     const shown = onTeam ? state.teamMessages : state.messages;
     list.innerHTML = '';
@@ -234,6 +278,8 @@ export function mountWidget(agent: Agent, target: HTMLElement, ui: AgentUiOption
     voiceEndButton?.removeEventListener('click', onVoiceEnd);
     for (const tab of tabs) tab.removeEventListener('click', onTab);
     banner.removeEventListener('click', onBanner);
+    newChatButton?.removeEventListener('click', onNewChat);
+    chatSelect?.removeEventListener('change', onChatSelect);
     form.removeEventListener('submit', onSubmit);
     input.removeEventListener('keydown', onKeydown);
     input.removeEventListener('input', onInput);
