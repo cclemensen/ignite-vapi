@@ -4,10 +4,10 @@ Living register of information needed to complete or approve knowledge content. 
 
 | ID | Brand | Topic | Missing information | Business owner | Status | Answer / notes |
 |----|-------|-------|---------------------|----------------|--------|----------------|
-| GAP-HD-01 | Ignite Help Desk (`ignite-visibility`) | Ticket intake channel | Exact approved Help Desk submission channel (URL, form, email, portal) | Support Leadership / Help Desk PM | Open | |
-| GAP-HD-02 | Ignite Help Desk | Agreement / eligibility | What “outside the client’s existing Help Desk agreement” means; who is Help Desk–eligible | Support Leadership / Client Services | Open | |
+| GAP-HD-01 | Ignite Help Desk (`ignite-visibility`) | Ticket intake channel | Exact approved Help Desk submission channel (URL, form, email, portal) | Support Leadership / Help Desk PM | Partly answered | Monica (Nov 19): intake is the **Help Desk portal**. Still need the portal URL. |
+| GAP-HD-02 | Ignite Help Desk | Agreement / eligibility | What “outside the client’s existing Help Desk agreement” means; who is Help Desk–eligible | Support Leadership / Client Services | Partly answered | Monica (Nov 19): mainly franchise / multi-location accounts with Help Desk in their agreement; depends on each agreement. Per-customer check needs entitlement data (Salesforce — Matt). Demo uses a simulated Help Desk service flag. |
 | GAP-HD-03 | Ignite Help Desk | Escalation contacts | Named contacts or queues for Analytics, Paid Media, Web Development escalations | Help Desk PM | Open | |
-| GAP-HD-04 | Ignite Help Desk | Approvals | Who must approve staging by ticket type (client vs franchisee vs AM vs Corporate) | Help Desk PM | Open | |
+| GAP-HD-04 | Ignite Help Desk | Approvals | Who must approve staging by ticket type (client vs franchisee vs AM vs Corporate) | Help Desk PM | Partly answered | Monica (Nov 19): some accounts need staging, Corporate, or ticket-closure approval. Still need: which accounts / request types. |
 | GAP-HD-05 | Ignite Help Desk | Multi-location SLA | Formula or banding beyond “varies; minimum 3 business days” | Help Desk PM | Open | |
 | GAP-HD-06 | Ignite Help Desk | Outstanding leadership questions | Any unanswered items from the support leadership email thread not already covered by the Scope of Services doc | Support Leadership | Open | |
 | GAP-SOC-01 | Socius | Cancellation / contract terms | Eligibility, notice periods, fees, refunds for Socius cancellations or downsells | Socius CS / Billing | Open | Source lists Subscription Change handling but not terms |
@@ -48,6 +48,9 @@ Living register of information needed to complete or approve knowledge content. 
 | GAP-RH-03 | Rallio Help | Role-based retrieval | Hub User vs Location Admin filtering by `user.role` | Product | Open | Collections stored as `category` only |
 | GAP-RH-04 | Rallio Help | Support Contact article | Public article `9044670-support-contact` returns empty body JSON — skipped by sync | Rallio content owner | Open | |
 | GAP-REV-01 | Ignite Help Desk | Monica review pack | Business approval of customer-facing Q&A in Monica review doc | Monica / Help Desk | Open | `docs/knowledge-reviews/monica-help-desk-review.md` |
+| GAP-HD-07 | Ignite Help Desk | SLA matrix by request type | Copy of the SLA matrix in ticket confirmation emails (turnaround per request type) | Monica / Help Desk | Open | Monica (Nov 19): SLAs may be shared with customers; timelines vary with complexity and approvals |
+| GAP-HD-08 | Ignite Help Desk | Portal system | What the Help Desk portal runs on — decides whether the agent can submit or check tickets | Monica / Help Desk | Open | |
+| GAP-HD-09 | Ignite Help Desk | Internal SOPs | Intake, implementation, QA, staging-approval and closure SOPs (internal-only knowledge for routing) | Monica / Help Desk | Open | Monica (Nov 19) confirmed they exist |
 | GAP-REV-02 | Socius & legacy | Bridget review pack | Business approval of customer-facing Q&A in Bridget review doc | Bridget / Socius CS | Open | `docs/knowledge-reviews/bridget-socius-legacy-review.md` |
 
 ## How to use

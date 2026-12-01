@@ -20,4 +20,5 @@ source_section: "1. What the Help Desk Supports"
 ### Standard SLA for general Help Desk tickets
 - **What:** General / basic Help Desk tickets have a **3 business day** service level.
 - **Note:** Multi-location and urgent priorities use different SLAs (see related Help Desk articles). The Help Desk may adjust priority based on impact assessment.
-- **Source:** Help Desk Scope of Services — §1 heading / §5 / §6.
+- **Timelines can vary:** Turnaround depends on the request's complexity and any approvals it needs. Every ticket confirmation email includes the expected turnaround for that request type, so the customer can check it there.
+- **Source:** Help Desk Scope of Services — §1 heading / §5 / §6; Monica Betancourt, Nov 19 follow-up, Q2 (SLAs may be shared with customers).

@@ -339,6 +339,17 @@ export interface SearchKnowledgeResult {
   candidateBrands?: string[];
   /** Set when `knowledge_type: operational` was requested but the calling assistant is not authorized. */
   operationalAccessDenied?: boolean;
+  /** Present when Help Desk entries are returned: whether this customer's plan includes Help Desk. */
+  customerCoverage?: CustomerCoverage;
+}
+
+/**
+ * What the customer's plan covers. `unknown` until a real entitlement source is
+ * connected; `simulated` values come from the demo's Developer panel only.
+ */
+export interface CustomerCoverage {
+  helpDesk: 'included' | 'not_included' | 'unknown';
+  source: 'simulated' | 'none';
 }
 
 /** `get_support_history`: the customer comes from the verified session, never from the model. */
