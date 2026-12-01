@@ -1,4 +1,5 @@
 import {
+  DEFAULT_THREAD_ID,
   chatRequestSchema,
   contextFingerprint,
   renderContextDelta,
@@ -8,7 +9,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { buildVariableValues, normalizePageContext } from '../context-boot.js';
 import { verifyHostToken } from '../identity.js';
 import { addNote, replyAsUser, toIntercomHtml } from '../intercom.js';
-import { appendTranscript, createSession, getSession, linkChatId, touch, type Session } from '../sessions.js';
+import { appendTranscript, createSession, getSession, getThread, linkChatId, touch, type Session } from '../sessions.js';
 import { runEscalateToHuman, runGetContext, runQueryRallioAccount } from '../tools.js';
 import { buildMessage, streamChatTurn, type VapiChatMessage } from '../vapi.js';
 import { invalidRequest } from './errors.js';
@@ -28,7 +29,7 @@ export async function registerChatRoute(app: FastifyInstance): Promise<void> {
     const parsed = chatRequestSchema.safeParse(request.body);
     if (!parsed.success) return invalidRequest(reply, parsed.error);
 
-    const { product: productName, sessionId, message, channel } = parsed.data;
+    const { product: productName, sessionId, message, channel, threadId } = parsed.data;
     const product = app.registry.get(productName);
     if (!product) {
       return reply.code(404).send({ error: 'unknown_product', product: productName });
@@ -47,15 +48,17 @@ export async function registerChatRoute(app: FastifyInstance): Promise<void> {
       return sendToTeam(app, request, reply, session, message);
     }
 
+    // Each assistant chat has its own AI conversation and its own view of the page.
+    const thread = getThread(session, threadId ?? DEFAULT_THREAD_ID);
     const fingerprint = contextFingerprint(context);
-    const isFirstTurn = !session.lastFingerprint;
-    const contextChanged = !isFirstTurn && session.lastFingerprint !== fingerprint;
+    const isFirstTurn = !thread.lastFingerprint;
+    const contextChanged = !isFirstTurn && thread.lastFingerprint !== fingerprint;
 
     const input: VapiChatMessage[] = [];
     const teamThread = session.handoff?.open ? session.handoff : undefined;
-    if (teamThread && session.teamNoticeFor !== teamThread.conversationId) {
+    if (teamThread && thread.teamNoticeFor !== teamThread.conversationId) {
       input.push(buildMessage('system', TEAM_THREAD_NOTICE));
-      session.teamNoticeFor = teamThread.conversationId;
+      thread.teamNoticeFor = teamThread.conversationId;
     }
     if (contextChanged) {
       const delta = renderContextDelta(context);
@@ -66,7 +69,7 @@ export async function registerChatRoute(app: FastifyInstance): Promise<void> {
     appendTranscript(session, { role: 'user', content: message });
 
     session.lastContext = context;
-    session.lastFingerprint = fingerprint;
+    thread.lastFingerprint = fingerprint;
     touch(session);
 
     const variableValues = buildVariableValues(context, session.id, identity, 'chat');
@@ -95,11 +98,11 @@ export async function registerChatRoute(app: FastifyInstance): Promise<void> {
         ...(product.squadId ? { squadId: product.squadId } : {}),
         input,
         variableValues,
-        ...(session.previousChatId ? { previousChatId: session.previousChatId } : {}),
+        ...(thread.previousChatId ? { previousChatId: thread.previousChatId } : {}),
       })) {
         switch (event.type) {
           case 'chat-id':
-            linkChatId(session, event.chatId);
+            linkChatId(session, thread, event.chatId);
             send({ type: 'token', sessionId: session.id, data: '' });
             break;
           case 'delta':

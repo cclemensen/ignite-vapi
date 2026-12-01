@@ -8,6 +8,7 @@ export type {
   Agent,
   AgentEventHandler,
   AgentEventMap,
+  AgentChatSummary,
   AgentEventName,
   AgentLane,
   AgentMessage,
