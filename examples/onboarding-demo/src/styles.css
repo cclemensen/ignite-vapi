@@ -187,13 +187,20 @@ body {
   -webkit-line-clamp: 2;
   overflow: hidden;
 }
+.agent-demo-chip-source {
+  font-size: 11px;
+  font-weight: 500;
+  color: #5b6b80;
+}
+.agent-demo-chip-caveat { color: #b45309; }
 .rallio-skin .agent-demo-chip:hover {
   background: var(--rallio-blue);
   border-color: var(--rallio-blue);
   transform: translateY(-1px);
 }
 .rallio-skin .agent-demo-chip:hover .agent-demo-chip-label,
-.rallio-skin .agent-demo-chip:hover .agent-demo-chip-hint {
+.rallio-skin .agent-demo-chip:hover .agent-demo-chip-hint,
+.rallio-skin .agent-demo-chip:hover .agent-demo-chip-source {
   color: #fff;
 }
 .rallio-skin .agent-demo-chip:focus-visible {

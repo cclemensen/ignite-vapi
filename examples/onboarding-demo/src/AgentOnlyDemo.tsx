@@ -2,6 +2,7 @@ import type { PageContext } from '@ignite/agent-contract';
 import { AgentWidget, PageContextProvider, useCreateAgent } from '@ignite/agent-sdk/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DeveloperPanel } from './DeveloperPanel.js';
+import { buildSamplePrompts } from './samplePrompts.js';
 import { KNOWLEDGE_SOURCES, fetchLoadedKnowledge, type LoadedKnowledge } from './knowledgeSources.js';
 import { gatewayUrl } from './gatewayUrl.js';
 import { clearHostSession, getHostSession, mintParamsFromProfile } from './hostSession.js';
@@ -16,12 +17,6 @@ import {
 
 const RALLIO_LOGO = 'https://www.rallio.com/wp-content/uploads/2025/07/logoR-3-IV-B-white.svg';
 
-const SUGGESTIONS = [
-  { label: 'Help center', message: 'How do I submit a lead dispute?' },
-  { label: 'Rallio platform', message: 'How do I create and schedule a social post in Rallio?' },
-  { label: 'Talk to a person', message: 'I need to speak with someone on the support team.' },
-  { label: 'Open a ticket', message: 'I need to open a support ticket for an issue on my account.' },
-] as const;
 
 function supportDemoContext(
   user: { id: string; role: string },
@@ -259,9 +254,9 @@ function DemoAgentSurface({
     product: 'onboarding',
     ui: {
       title: 'Rallio assistant',
-      subtitle: 'Knowledge, platform help, people & tickets',
+      subtitle: 'Help center answers, platform help & people',
       greeting:
-        "Hi — I can look up your knowledge bases, help with Rallio when it's in our docs, connect you with a person, or start a support ticket. What do you need?",
+        "Hi — I can answer questions from your help center, help with the Rallio platform, look up your past conversations with support, or connect you with a person. What do you need?",
       launcherLabel: 'Ask Rallio',
       placeholder: 'Ask anything or describe what you need…',
       accentColor: '#2584F2',
@@ -272,6 +267,8 @@ function DemoAgentSurface({
       teamTabLabel: 'Rallio team',
     },
   });
+
+  const samplePrompts = useMemo(() => buildSamplePrompts(applied, loadedKnowledge), [applied, loadedKnowledge]);
 
   const onSuggestion = (text: string) => {
     agent.open();
@@ -292,15 +289,18 @@ function DemoAgentSurface({
           <section className="rallio-intro" aria-label="Sample prompts">
             <p className="rallio-intro-hint">Sample prompts — click to send into chat.</p>
             <div className="agent-demo-chips" role="group" aria-label="Try an example">
-              {SUGGESTIONS.map(({ label, message }) => (
+              {samplePrompts.map(({ id, label, message, source, caveat }) => (
                 <button
-                  key={label}
+                  key={id}
                   type="button"
                   className="agent-demo-chip"
                   onClick={() => onSuggestion(message)}
                 >
                   <span className="agent-demo-chip-label">{label}</span>
                   <span className="agent-demo-chip-hint">{message}</span>
+                  <span className={caveat ? 'agent-demo-chip-source agent-demo-chip-caveat' : 'agent-demo-chip-source'}>
+                    {caveat ?? source}
+                  </span>
                 </button>
               ))}
             </div>
