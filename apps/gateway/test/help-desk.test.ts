@@ -37,6 +37,15 @@ describe('Help Desk corpus (Phase 2 drafts)', () => {
     assert.ok(operational.chunks.every((c) => c.knowledgeType === 'operational'));
   });
 
+  test('eligibility, portal, and approval guidance retrieve for the Help Desk brand', () => {
+    const eligible = searchKnowledge('Who is eligible for Help Desk support?', { brands: [BRAND] });
+    assert.ok(eligible.chunks.some((c) => /eligib/i.test(c.title) && /franchise and multi-location/i.test(c.body)));
+    const portal = searchKnowledge('Where do I submit a Help Desk request?', { brands: [BRAND] });
+    assert.ok(portal.chunks.some((c) => /Help Desk portal/.test(c.body)));
+    const approval = searchKnowledge('Will I need to approve changes before they go live?', { brands: [BRAND] });
+    assert.ok(approval.chunks.some((c) => /approval/i.test(c.title)));
+  });
+
   test('production gates exclude Help Desk drafts', async () => {
     await loadKnowledge({ dir: KNOWLEDGE_DIR, includeDemo: false, includeDraft: false, includeProposed: false });
     const result = searchKnowledge('What does the Help Desk support?', { brands: [BRAND] });

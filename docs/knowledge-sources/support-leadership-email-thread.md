@@ -242,3 +242,13 @@ Please let me know if you have any questions!
 Thank you,
 
 Bridget
+---
+
+### Monica Betancourt — follow-up answers (Nov 19)
+
+Reply to Cyrus's follow-up questions on the Help Desk.
+
+1. **Eligibility.** The Help Desk primarily supports franchise / multi-location accounts with Help Desk services included in their agreements: website updates, content changes, blogs, new pages, and general maintenance. Eligibility depends on each client's agreement and scope of services.
+2. **SLAs to customers.** Yes, SLAs can be communicated directly. Ticket confirmation emails already include an SLA matrix of turnaround times by request type. Timelines may vary depending on complexity and required approvals.
+3. **Intake and approvals.** Requests are submitted through the Help Desk portal, where the team reviews, prioritizes, and assigns tickets. Some accounts require additional staging, Corporate, or ticket-closure approvals.
+4. **Troubleshooting guides / SOPs.** Internal SOPs exist for ticket intake, implementation, QA, staging approvals, and ticket closure. Client-facing troubleshooting guides could be created, but there is not much a client can resolve from a knowledge base article for the requests they submit.

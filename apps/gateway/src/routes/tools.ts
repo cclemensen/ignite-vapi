@@ -10,6 +10,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { getPerformance } from '../adapters/clientData.js';
 import { canRetrieveOperational, isOnboardingAssistant } from '../env.js';
 import { verifyToolSecret } from '../identity.js';
+import { customerCoverage } from '../coverage.js';
 import { getSupportHistory } from '../history.js';
 import { hostBrandValues, resolveKnowledgeBrands, searchKnowledge } from '../knowledge.js';
 import { findSessionByCallId, findSessionByChatId, getSessionById, type Session } from '../sessions.js';
@@ -234,13 +235,16 @@ export async function registerToolRoutes(app: FastifyInstance): Promise<void> {
         };
       }
 
-      const data = searchKnowledge(query, {
+      const found = searchKnowledge(query, {
         brands,
         brandSource: source,
         domain,
         ...(args.success && args.data.topK ? { topK: args.data.topK } : {}),
         ...(requestedType ? { knowledgeType: requestedType } : {}),
       });
+      // Help Desk answers depend on the customer's agreement — say what we know about it.
+      const helpDeskAnswer = found.chunks.some((c) => c.brands?.includes('ignite-visibility'));
+      const data = helpDeskAnswer ? { ...found, customerCoverage: customerCoverage(session) } : found;
       request.log.info(
         {
           sessionId: session?.id,
