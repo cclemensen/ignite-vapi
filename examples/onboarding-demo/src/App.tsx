@@ -1,7 +1,6 @@
 import type { PageContext } from '@ignite/agent-contract';
 import { AgentWidget, PageContextProvider, useCreateAgent } from '@ignite/agent-sdk/react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { DemoSupportPoller } from './DemoSupportPoller.js';
 import { EmbedGuide } from './EmbedGuide.js';
 import { ExamplePage } from './ExamplePage.js';
 import { getHostSession } from './hostSession.js';
@@ -212,7 +211,7 @@ export default function App({ user }: AppProps) {
         ) : null}
 
         <AgentWidget />
-        <DemoSupportPoller />
+        
         <footer className="demo-footer">
           <a href="#team-inbox">Team inbox (demo)</a>
         </footer>

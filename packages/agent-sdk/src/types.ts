@@ -24,13 +24,32 @@ export interface AgentUiOptions {
   startOpen?: boolean;
   /** When false, hides the mic control and voice call UI (chat-only embeds). */
   voiceEnabled?: boolean;
+  /**
+   * Two tabs — Assistant and Team — so a customer can keep asking the AI while a
+   * teammate works their issue. Default true. False = single thread: the chat
+   * switches to the teammate on handoff and back when they close it.
+   */
+  teamLane?: boolean;
+  assistantTabLabel?: string;
+  teamTabLabel?: string;
+  /** Who the customer reaches in the Team tab, e.g. "the Rallio team". */
+  teamName?: string;
+  teamPlaceholder?: string;
+  /** Shown in the Team tab before any conversation with the team. */
+  teamGreeting?: string;
 }
+
+/** The two conversations a widget can hold. */
+export type AgentLane = 'assistant' | 'team';
 
 export type AgentStatus = 'idle' | 'sending' | 'streaming' | 'voice-connecting' | 'voice-active' | 'escalated' | 'error';
 
 export interface AgentMessage {
   id: string;
-  role: 'user' | 'assistant' | 'system';
+  /** `team` = a human teammate (Team tab). */
+  role: 'user' | 'assistant' | 'system' | 'team';
+  /** Teammate display name, for `team` messages. */
+  author?: string;
   content: string;
   /** True while tokens are still arriving for this message. */
   streaming?: boolean;
@@ -42,7 +61,17 @@ export interface AgentMessage {
 export interface AgentState {
   status: AgentStatus;
   sessionId?: string;
+  /** The Assistant conversation. */
   messages: AgentMessage[];
+  /** The tab the customer is looking at. */
+  lane: AgentLane;
+  /** The Team conversation: customer messages, teammate replies, status notes. */
+  teamMessages: AgentMessage[];
+  /** A live thread with the team is open. */
+  teamOpen: boolean;
+  /** Teammate replies the customer hasn't seen (not on the Team tab, or widget closed). */
+  teamUnread: number;
+  /** Same as `teamOpen`; kept for hosts written against the single-thread widget. */
   escalated: boolean;
   error?: string;
   open: boolean;
@@ -68,7 +97,10 @@ export interface Agent {
   /** Call on mount and on every route/state change. */
   setPageContext(context: PageContext): void;
   getPageContext(): PageContext | undefined;
-  sendMessage(text: string): Promise<void>;
+  /** Sends to the given tab's conversation (default: the tab on screen). */
+  sendMessage(text: string, lane?: AgentLane): Promise<void>;
+  /** Shows the Assistant or Team tab. */
+  setLane(lane: AgentLane): void;
   /** Renders the launcher + chat panel. Returns an unmount function. */
   mountWidget(target: HTMLElement): () => void;
   open(): void;
@@ -77,7 +109,7 @@ export interface Agent {
   getState(): AgentState;
   /** Drops the conversation and starts a fresh session on the next turn. */
   reset(): void;
-  /** Ends the human-handoff state (the teammate closed the conversation); the assistant answers again. */
+  /** Ends the team thread (the teammate closed it), optionally with a closing note. */
   resumeAssistant(notice?: string): void;
   /** Aborts an in-flight turn and any pending context push. The agent stays usable. */
   cancel(): void;

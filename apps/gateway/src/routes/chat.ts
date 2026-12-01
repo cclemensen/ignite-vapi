@@ -4,16 +4,22 @@ import {
   renderContextDelta,
   type ChatChunk,
 } from '@ignite/agent-contract';
-import type { FastifyInstance, FastifyReply } from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { buildVariableValues, normalizePageContext } from '../context-boot.js';
 import { verifyHostToken } from '../identity.js';
-import { replyAsUser, toIntercomHtml } from '../intercom.js';
+import { addNote, replyAsUser, toIntercomHtml } from '../intercom.js';
 import { appendTranscript, createSession, getSession, linkChatId, touch, type Session } from '../sessions.js';
 import { runEscalateToHuman, runGetContext, runQueryRallioAccount } from '../tools.js';
 import { buildMessage, streamChatTurn, type VapiChatMessage } from '../vapi.js';
 import { invalidRequest } from './errors.js';
 
 const HEARTBEAT_MS = 15_000;
+
+/** Told to the AI once per open team thread, so it defers to the teammate on that issue. */
+const TEAM_THREAD_NOTICE =
+  '[support thread open] The customer also has a live conversation with the support team in a separate tab. ' +
+  'Keep helping with whatever they ask here, but defer to the team on the issue they raised there: do not promise ' +
+  'outcomes, refunds, or timelines for it, and do not contradict what a teammate has said.';
 
 export async function registerChatRoute(app: FastifyInstance): Promise<void> {
   app.post('/v1/chat', async (request, reply) => {
@@ -22,7 +28,7 @@ export async function registerChatRoute(app: FastifyInstance): Promise<void> {
     const parsed = chatRequestSchema.safeParse(request.body);
     if (!parsed.success) return invalidRequest(reply, parsed.error);
 
-    const { product: productName, sessionId, message } = parsed.data;
+    const { product: productName, sessionId, message, channel } = parsed.data;
     const product = app.registry.get(productName);
     if (!product) {
       return reply.code(404).send({ error: 'unknown_product', product: productName });
@@ -33,26 +39,12 @@ export async function registerChatRoute(app: FastifyInstance): Promise<void> {
 
     const session = (sessionId && getSession(sessionId, identity, productName)) || createSession(productName, identity);
 
-    // Live human handoff: the teammate owns the conversation, so the message goes
-    // to Intercom and the assistant stays quiet until the teammate closes it.
-    if (session.handoff?.open) {
-      appendTranscript(session, { role: 'user', content: message });
+    // `team` messages go to the human thread. Without a channel (older SDKs) the
+    // whole chat follows the handoff: a teammate owns it until they close it.
+    const toTeam = channel === 'team' || (channel === undefined && Boolean(session.handoff?.open));
+    if (toTeam) {
       session.lastContext = context;
-      openSseStream(reply);
-      const write = (chunk: ChatChunk) => {
-        if (!reply.raw.writableEnded) reply.raw.write(`data: ${JSON.stringify(chunk)}\n\n`);
-      };
-      try {
-        await replyAsUser(session.handoff.conversationId, session.handoff.contactId, toIntercomHtml(message));
-        write({ type: 'relayed', sessionId: session.id });
-        write({ type: 'done', sessionId: session.id });
-      } catch (error) {
-        request.log.error({ err: error, sessionId: session.id }, 'relay to intercom failed');
-        write({ type: 'error', sessionId: session.id, data: "Your message didn't reach the team. Please try again." });
-      } finally {
-        if (!reply.raw.writableEnded) reply.raw.end();
-      }
-      return reply;
+      return sendToTeam(app, request, reply, session, message);
     }
 
     const fingerprint = contextFingerprint(context);
@@ -60,6 +52,11 @@ export async function registerChatRoute(app: FastifyInstance): Promise<void> {
     const contextChanged = !isFirstTurn && session.lastFingerprint !== fingerprint;
 
     const input: VapiChatMessage[] = [];
+    const teamThread = session.handoff?.open ? session.handoff : undefined;
+    if (teamThread && session.teamNoticeFor !== teamThread.conversationId) {
+      input.push(buildMessage('system', TEAM_THREAD_NOTICE));
+      session.teamNoticeFor = teamThread.conversationId;
+    }
     if (contextChanged) {
       const delta = renderContextDelta(context);
       input.push(buildMessage('system', delta));
@@ -123,6 +120,13 @@ export async function registerChatRoute(app: FastifyInstance): Promise<void> {
       }
 
       if (answer.trim()) appendTranscript(session, { role: 'assistant', content: answer.trim() });
+      // The teammate can't see the Assistant tab — mirror the exchange into their thread as a note.
+      if (teamThread && answer.trim()) {
+        const note = `Customer asked the AI assistant (separate tab):\nQ: ${message}\nA: ${answer.trim()}`;
+        void addNote(teamThread.conversationId, toIntercomHtml(note)).catch((error: unknown) =>
+          request.log.warn({ err: error, sessionId: session.id }, 'mirroring AI exchange to intercom failed'),
+        );
+      }
       flushPendingEscalation();
       send({ type: 'done', sessionId: session.id });
     } catch (error) {
@@ -139,6 +143,51 @@ export async function registerChatRoute(app: FastifyInstance): Promise<void> {
 
     return reply;
   });
+}
+
+/**
+ * A message for the human team: relayed into the open Intercom thread, or — when
+ * none is open — it opens one, with this message as the customer's first line.
+ */
+async function sendToTeam(
+  app: FastifyInstance,
+  request: FastifyRequest,
+  reply: FastifyReply,
+  session: Session,
+  message: string,
+): Promise<FastifyReply> {
+  appendTranscript(session, { role: 'user', content: message });
+  openSseStream(reply);
+  const write = (chunk: ChatChunk) => {
+    if (!reply.raw.writableEnded) reply.raw.write(`data: ${JSON.stringify(chunk)}\n\n`);
+  };
+
+  try {
+    if (session.handoff?.open) {
+      await replyAsUser(session.handoff.conversationId, session.handoff.contactId, toIntercomHtml(message));
+      write({ type: 'relayed', sessionId: session.id });
+    } else if (session.escalated && !session.handoff) {
+      // Escalated through a route with no live thread (log/queue, demo inbox):
+      // the message is on the transcript the teammate picks up.
+      write({ type: 'relayed', sessionId: session.id });
+    } else {
+      const outcome = await runEscalateToHuman(app, session, {
+        reason: 'Customer opened a chat with the support team',
+        summary: message,
+      });
+      // The SSE frame below tells the widget; nothing is left for a later turn to flush.
+      session.pendingEscalationMessage = undefined;
+      if (outcome.delivered) write({ type: 'escalated', sessionId: session.id, data: outcome.message });
+      else write({ type: 'error', sessionId: session.id, data: outcome.message });
+    }
+    write({ type: 'done', sessionId: session.id });
+  } catch (error) {
+    request.log.error({ err: error, sessionId: session.id }, 'message to team failed');
+    write({ type: 'error', sessionId: session.id, data: "Your message didn't reach the team. Please try again." });
+  } finally {
+    if (!reply.raw.writableEnded) reply.raw.end();
+  }
+  return reply;
 }
 
 const SSE_OWNED_HEADERS = new Set(['content-type', 'content-length', 'transfer-encoding', 'connection']);

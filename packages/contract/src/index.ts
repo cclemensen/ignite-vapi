@@ -90,8 +90,17 @@ export const pageContextSchema = z.object({
 /* Chat wire shapes                                                           */
 /* -------------------------------------------------------------------------- */
 
+/**
+ * Which conversation a chat message belongs to. `assistant` always goes to the
+ * AI; `team` goes to the human support thread (opening one if needed). Omitted =
+ * legacy single-thread behavior: the AI, unless a handoff is open.
+ */
+export type ChatChannel = 'assistant' | 'team';
+export const chatChannelSchema = z.enum(['assistant', 'team']);
+
 export interface ChatRequest {
   product: string;
+  channel?: ChatChannel;
   /** Omitted on the first turn; the Gateway returns one to continue with. */
   sessionId?: string;
   message: string;
@@ -101,6 +110,7 @@ export interface ChatRequest {
 
 export const chatRequestSchema = z.object({
   product: z.string().min(1),
+  channel: chatChannelSchema.optional(),
   sessionId: z.string().min(1).optional(),
   message: z.string().min(1).max(4000),
   context: pageContextSchema,
@@ -221,6 +231,7 @@ export const TOOL_GET_CONTEXT = 'get_context';
 export const TOOL_ESCALATE_TO_HUMAN = 'escalate_to_human';
 export const TOOL_SEARCH_KNOWLEDGE = 'search_knowledge';
 export const TOOL_QUERY_RALLIO_ACCOUNT = 'query_rallio_account';
+export const TOOL_GET_SUPPORT_HISTORY = 'get_support_history';
 
 /**
  * `get_context` takes no identifying arguments on purpose: identity comes from
@@ -319,6 +330,42 @@ export interface SearchKnowledgeResult {
   operationalAccessDenied?: boolean;
 }
 
+/** `get_support_history`: the customer comes from the verified session, never from the model. */
+export const getSupportHistoryArgsSchema = z.object({
+  limit: z.coerce.number().int().min(1).max(5).optional(),
+});
+export type GetSupportHistoryArgs = z.infer<typeof getSupportHistoryArgsSchema>;
+
+export interface SupportHistoryMessage {
+  from: 'customer' | 'teammate' | 'bot';
+  /** Teammate or bot display name; never set for the customer. */
+  name?: string;
+  at?: string;
+  text: string;
+}
+
+export interface SupportHistoryConversation {
+  id: string;
+  /** Intercom state: open, closed, snoozed. */
+  status: string;
+  subject?: string;
+  startedAt?: string;
+  lastActivityAt?: string;
+  /** True for the conversation the customer has open with the team right now. */
+  current?: boolean;
+  /** Middle messages dropped to keep the result short. */
+  omittedMessages: number;
+  messages: SupportHistoryMessage[];
+}
+
+export interface SupportHistoryResult {
+  found: boolean;
+  source: 'intercom';
+  conversations: SupportHistoryConversation[];
+  note?: string;
+  error?: string;
+}
+
 /** No identifying arguments — identity comes from the verified host session. */
 export const queryRallioAccountArgsSchema = z.object({});
 export type QueryRallioAccountArgs = z.infer<typeof queryRallioAccountArgsSchema>;
@@ -383,6 +430,18 @@ export const toolDefinitions = {
     parameters: {
       type: 'object',
       properties: {},
+      required: [],
+    },
+  },
+  [TOOL_GET_SUPPORT_HISTORY]: {
+    name: TOOL_GET_SUPPORT_HISTORY,
+    description:
+      "Fetch this customer's recent past conversations with the support team (Intercom): subject, status, dates, and the customer-visible messages. Call when the customer refers to an earlier conversation or ticket (\"like I asked last week\", \"is my issue fixed\"), or before handing off to a person so you can mention what was already tried. Summarize — don't read transcripts back verbatim. Takes no identifying arguments — the customer is established by the Gateway.",
+    parameters: {
+      type: 'object',
+      properties: {
+        limit: { type: 'number', description: 'How many recent conversations to return (1–5, default 3).' },
+      },
       required: [],
     },
   },

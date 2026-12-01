@@ -3,12 +3,14 @@ import {
   escalateToHumanArgsSchema,
   getClientPerformanceArgsSchema,
   getContextArgsSchema,
+  getSupportHistoryArgsSchema,
   searchKnowledgeArgsSchema,
 } from '@ignite/agent-contract';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { getPerformance } from '../adapters/clientData.js';
 import { canRetrieveOperational, isOnboardingAssistant } from '../env.js';
 import { verifyToolSecret } from '../identity.js';
+import { getSupportHistory } from '../history.js';
 import { hostBrandValues, resolveKnowledgeBrands, searchKnowledge } from '../knowledge.js';
 import { findSessionByCallId, findSessionByChatId, getSessionById, type Session } from '../sessions.js';
 import { runEscalateToHuman, runGetContext, runQueryRallioAccount } from '../tools.js';
@@ -255,6 +257,40 @@ export async function registerToolRoutes(app: FastifyInstance): Promise<void> {
       );
       return { toolCallId: call.toolCallId, result: JSON.stringify(data) };
     });
+
+    return reply.send({ results });
+  });
+
+  app.post('/v1/tools/get_support_history', async (request, reply) => {
+    verifyToolSecret(presentedToolSecret(request));
+
+    const body = request.body as VapiToolEnvelope;
+    const session = resolveSession(body);
+    if (!session) return noSessionReply(reply, body);
+
+    const results = await Promise.all(
+      parseToolCalls(body).map(async (call) => {
+        const args = getSupportHistoryArgsSchema.safeParse(call.args);
+        try {
+          // Customer from the verified session only — the model cannot ask about someone else.
+          const data = await getSupportHistory(session.identity, {
+            ...(args.success && args.data.limit ? { limit: args.data.limit } : {}),
+            ...(session.handoff?.conversationId ? { currentConversationId: session.handoff.conversationId } : {}),
+          });
+          request.log.info(
+            { sessionId: session.id, userId: session.identity.userId, conversations: data.conversations.length },
+            'get_support_history',
+          );
+          return { toolCallId: call.toolCallId, result: JSON.stringify(data) };
+        } catch (error) {
+          request.log.error({ err: error, sessionId: session.id }, 'get_support_history failed');
+          return {
+            toolCallId: call.toolCallId,
+            result: JSON.stringify({ found: false, source: 'intercom', conversations: [], error: 'Support history is unavailable right now.' }),
+          };
+        }
+      }),
+    );
 
     return reply.send({ results });
   });

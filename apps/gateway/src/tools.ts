@@ -81,7 +81,7 @@ export async function runEscalateToHuman(
       escalationId: 'existing',
       route: session.handoff.provider,
       delivered: true,
-      message: "You're already connected with the Rallio team. They'll reply right here in this chat.",
+      message: "You're already connected with the Rallio team. They'll reply in the Team tab of this chat.",
     };
   }
 
