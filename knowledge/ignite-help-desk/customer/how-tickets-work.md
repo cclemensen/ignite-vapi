@@ -14,7 +14,8 @@ source_section: "8. Ticket Intake & Routing / 10. Overall Help Desk Role; Monica
 ### Submit through the portal
 - **What:** Help Desk requests are submitted through the **Help Desk portal**. The Help Desk team reviews, prioritizes, and assigns each ticket from there. The assistant cannot submit tickets itself — it can help the customer work out what to include, then point them to the portal.
 - **Link:** The portal address is not in this knowledge base yet. Do not guess one — if the customer doesn't have it, offer to connect them with a teammate.
-- **Source:** Monica Betancourt, Nov 19 follow-up, Q3.
+- **What to expect after you submit:** Standard requests take about **3 business days**. Multi-location updates take at least 3 business days, depending on the number of locations. Urgent requests are usually 1–2 business days, but the Help Desk decides what counts as urgent. Turnaround can vary with complexity and any approvals the request needs, and the ticket confirmation email lists the expected turnaround for that request type. Some accounts also need an approval step (see below) before work goes live.
+- **Source:** Monica Betancourt, Nov 19 follow-up, Q2–Q3; Help Desk Scope of Services — §1, §5, §6.
 
 ### Approval steps on some accounts
 - **What:** Some accounts need an extra approval before work goes live or a ticket closes — for example reviewing the change on a staging (test) version of the site, sign-off from Corporate, or approval to close the ticket. When a request is likely to involve one (new pages, design or content changes), tell the customer they **may** be asked to approve, so they can plan for it. Do not say a specific account needs approval — that is not known yet.
