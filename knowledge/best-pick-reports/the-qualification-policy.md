@@ -1,7 +1,7 @@
 ---
 source_url: "https://www.bestpickreports.com/help/business/the-qualification-policy"
-lastmod: "2026-11-17"
-synced_at: "2026-11-17T23:46:54.378Z"
+lastmod: "2026-12-01"
+synced_at: "2026-12-02T10:14:01.422Z"
 title: "The Qualification Policy"
 category: "Best Pick Reports — Business"
 brand: "Best Pick Reports"

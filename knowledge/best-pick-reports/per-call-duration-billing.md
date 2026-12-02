@@ -1,7 +1,7 @@
 ---
 source_url: "https://www.bestpickreports.com/help/business/per-call-duration-billing"
-lastmod: "2026-11-17"
-synced_at: "2026-11-17T23:46:51.271Z"
+lastmod: "2026-12-01"
+synced_at: "2026-12-02T10:13:56.880Z"
 title: "Per Call / Duration Billing"
 category: "Best Pick Reports — Business"
 brand: "Best Pick Reports"

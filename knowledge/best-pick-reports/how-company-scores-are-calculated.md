@@ -1,7 +1,7 @@
 ---
 source_url: "https://www.bestpickreports.com/help/business/how-company-scores-are-calculated"
-lastmod: "2026-11-17"
-synced_at: "2026-11-17T23:46:46.554Z"
+lastmod: "2026-12-01"
+synced_at: "2026-12-02T10:13:50.338Z"
 title: "How Company Scores Are Calculated"
 category: "Best Pick Reports — Business"
 brand: "Best Pick Reports"

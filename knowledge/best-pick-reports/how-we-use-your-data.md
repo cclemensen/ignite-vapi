@@ -1,7 +1,7 @@
 ---
 source_url: "https://www.bestpickreports.com/help/business/how-we-use-your-data"
-lastmod: "2026-11-17"
-synced_at: "2026-11-17T23:46:48.080Z"
+lastmod: "2026-12-01"
+synced_at: "2026-12-02T10:13:52.569Z"
 title: "How We Use Your Data"
 category: "Best Pick Reports — Business"
 brand: "Best Pick Reports"

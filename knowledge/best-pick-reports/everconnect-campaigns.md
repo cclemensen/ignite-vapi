@@ -1,7 +1,7 @@
 ---
 source_url: "https://www.bestpickreports.com/help/business/everconnect-campaigns"
-lastmod: "2026-11-17"
-synced_at: "2026-11-17T23:46:44.963Z"
+lastmod: "2026-12-01"
+synced_at: "2026-12-02T10:13:47.835Z"
 title: "EverConnect Campaigns"
 category: "Best Pick Reports — Business"
 brand: "Best Pick Reports"

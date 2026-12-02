@@ -1,7 +1,7 @@
 ---
 source_url: "https://www.bestpickreports.com/help/business/moving-from-duration-based-to-qualitative-billing"
-lastmod: "2026-11-17"
-synced_at: "2026-11-17T23:46:50.151Z"
+lastmod: "2026-12-01"
+synced_at: "2026-12-02T10:13:55.689Z"
 title: "Moving from Duration-Based to Qualitative Billing"
 category: "Best Pick Reports — Business"
 brand: "Best Pick Reports"

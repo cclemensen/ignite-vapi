@@ -392,32 +392,8 @@
       "title": "How to Check and Edit the Calendar",
       "articleId": "6986746",
       "syncedAt": "2026-11-18T19:27:49.272Z"
-    },
-    "https://intercom.help/ralliohelpcenter/en/articles/9044670-support-contact": {
-      "slug": "9044670-support-contact",
-      "lastmod": "2025-02-04T00:20:39.000Z",
-      "sha256": "67964efdb11e2b25a2b7dfb209396ca400f6770282caed0455ec908873bca024",
-      "title": "Support Contact",
-      "articleId": "9044670",
-      "syncedAt": "2026-11-18T19:27:49.265Z"
-    },
-    "https://intercom.help/ralliohelpcenter/en/articles/6989802-how-to-upload-photos-and-videos": {
-      "slug": "6989802-how-to-upload-photos-and-videos",
-      "lastmod": "2023-03-18T00:20:52.000Z",
-      "sha256": "d6917cd9bbf0e5e67000463383dcf44c5ec429db280843096f134b7e79efe96c",
-      "title": "How to Upload Photos and Videos",
-      "articleId": "6989802",
-      "syncedAt": "2026-11-18T19:27:49.272Z"
-    },
-    "https://intercom.help/ralliohelpcenter/en/articles/6778865-campaigns-and-how-to-use-them": {
-      "slug": "6778865-campaigns-and-how-to-use-them",
-      "lastmod": "2023-03-18T00:20:51.000Z",
-      "sha256": "45d0864897b7c35ecac3e39a16823b69870dc234ec84a4129f2b8c42a4186059",
-      "title": "Campaigns and How to Use Them",
-      "articleId": "6778865",
-      "syncedAt": "2026-11-18T19:27:49.273Z"
     }
   },
-  "syncedAt": "2026-11-18T19:27:49.279Z",
-  "source": "intercom-api"
+  "syncedAt": "2026-12-02T10:14:36.174Z",
+  "source": "public-help-center"
 }

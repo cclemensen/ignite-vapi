@@ -1,7 +1,7 @@
 ---
 source_url: "https://www.bestpickreports.com/help/business/collections"
-lastmod: "2026-11-17"
-synced_at: "2026-11-17T23:46:42.863Z"
+lastmod: "2026-12-01"
+synced_at: "2026-12-02T10:13:44.991Z"
 title: "Collections"
 category: "Best Pick Reports — Business"
 brand: "Best Pick Reports"

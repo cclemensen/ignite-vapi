@@ -1,7 +1,7 @@
 ---
 source_url: "https://www.bestpickreports.com/help/business/your-best-pick-reports-agreement"
-lastmod: "2026-11-17"
-synced_at: "2026-11-17T23:46:58.569Z"
+lastmod: "2026-12-01"
+synced_at: "2026-12-02T10:14:07.388Z"
 title: "Your Best Pick Reports Agreement"
 category: "Best Pick Reports — Business"
 brand: "Best Pick Reports"

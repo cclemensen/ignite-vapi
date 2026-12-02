@@ -1,7 +1,7 @@
 ---
 source_url: "https://www.bestpickreports.com/help/business/email-surveying"
-lastmod: "2026-11-17"
-synced_at: "2026-11-17T23:46:44.445Z"
+lastmod: "2026-12-01"
+synced_at: "2026-12-02T10:13:47.115Z"
 title: "Email Surveying"
 category: "Best Pick Reports — Business"
 brand: "Best Pick Reports"
