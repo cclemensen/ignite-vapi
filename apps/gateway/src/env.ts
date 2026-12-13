@@ -122,6 +122,8 @@ const envSchema = z.object({
 
   /** When set, serve the built onboarding demo static files from this directory at /. */
   DEMO_STATIC_DIR: z.string().optional(),
+  /** When set, serve the built Rallio assistant (embed.js + demo page) from this directory at /rallio/. */
+  RALLIO_STATIC_DIR: z.string().optional(),
 });
 
 // `.env.example` ships keys with empty values; treat those as unset rather than

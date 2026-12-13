@@ -1,27 +1,22 @@
 # Deploy on Render (recommended — one URL for everything)
 
-The POC on `main` and the Rallio launch are separate Render services. Rallio is the first section. The POC steps follow.
+One Render **Web Service** serves:
 
-## Rallio launch instance
-
-A second service, from the `rallio` branch, using [`render.rallio.yaml`](render.rallio.yaml). It serves the Rallio support page at `/` and the same Gateway at `/v1`. It does not use the four-specialist Squad.
-
-1. Render → **New** → **Blueprint**. Connect this repo, branch **`rallio`**, blueprint path **`render.rallio.yaml`**. That creates `rallio-support`. Do not change the existing `agentkit` service's branch or blueprint.
-2. Create the Vapi assistant (see `apps/gateway/vapi/README.md`, product `rallio`). Put the printed id in `VAPI_ASSISTANT_ID`. Leave `VAPI_SQUAD_ID` unset. If that variable is set, it overrides every product, including Rallio, and the Squad answers instead of the Rallio assistant.
-3. Set the other secrets from the table in `render.rallio.yaml`: `VAPI_PRIVATE_KEY`, `VAPI_PUBLIC_KEY`, `VAPI_ORG_ID`, `VAPI_TOOL_SECRET`, `HOST_JWT_SECRET`, `ALLOWED_ORIGINS` (the new service's URL). Add that URL to the Vapi public key's allowed origins.
-4. Intercom: create an app (or a second webhook subscription) whose endpoint is `https://<rallio-service>.onrender.com/v1/intercom/webhook`, and put that app's token, client secret, and admin id in this service. Intercom delivers each app's webhooks to one URL. If the webhook still points at the POC gateway, teammate replies for Rallio conversations never reach this service. The Help Center articles are already in `knowledge/rallio-help` and do not need a second sync.
-5. In the Vapi dashboard, attach the Rallio MCP tools to this assistant. Re-running `create-assistant.mjs` with `VAPI_ASSISTANT_ID` set keeps tools whose server URL is not this Gateway.
-6. Open the service URL. The page is Rallio Support (white canvas, navy bar). Chat, the Chat / Voice control, and the Team tab should be there. There is no developer panel and no brand switcher.
-
-`DEMO_SESSION_ENABLED=true` mints one simulated Rallio customer so the page can be tried before a real Rallio login. Turn it off when a host app issues the session JWT.
-
----
-
-One Render **Web Service** serves the POC:
-
-- **Demo UI** at `https://<your-service>.onrender.com/`
+- **POC demo UI** at `https://<your-service>.onrender.com/`
+- **Rallio Assistant** at `/rallio/`: `embed.js` for Rallio pages, plus a demo page that hosts it (see `apps/rallio-web/README.md`)
 - **Gateway API** at `/v1/*` on the same host (no cross-origin CORS setup)
 - **Session JWT** at `/api/session` (demo auth)
+
+The POC and the Rallio launch share this one service. Each product has its own Vapi assistant, tool allowlist and feature flags (`apps/gateway/registry/*.json`); the Gateway enforces them.
+
+### Rallio Assistant on the same service
+
+1. Rallio is answered by the existing **Rallio - Customer Support** squad (`23053e4e…`, Router `54617d39…`), set in `registry/rallio.json`. Nothing to create. Rallio never inherits the global `VAPI_ASSISTANT_ID` (the "Support Integration" assistant, which has account-data tools); `VAPI_SQUAD_ID_RALLIO` / `VAPI_ASSISTANT_ID_RALLIO` override the registry if ever needed.
+2. Rallio auth: set `HOST_JWT_PUBLIC_KEY` to Rallio's RS256 public key (and `HOST_JWT_ISSUER` / `HOST_JWT_AUDIENCE` if Rallio sets them). Keep `HOST_JWT_SECRET` for the demo pages: the Gateway accepts both, by token algorithm.
+3. Add each Rallio app origin (e.g. `https://app.rallio.com`) to `ALLOWED_ORIGINS`.
+4. Optional: `PHONE_NUMBER_RALLIO` (E.164) shows "Call Rallio". Unset, the control is hidden.
+5. Intercom: the one webhook (`/v1/intercom/webhook`) serves both products, since they share the service.
+6. Check: `/healthz` lists `rallio` with `assistant:<id>`; `/rallio/` shows the assistant; `/` is unchanged.
 
 Vercel is optional — only needed if you want the frontend on a separate domain.
 

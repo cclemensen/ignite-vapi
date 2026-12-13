@@ -1,65 +1,68 @@
 import type { PageContext } from '@ignite/agent-contract';
 import { AgentWidget, PageContextProvider, useCreateAgent } from '@ignite/agent-sdk/react';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { DeveloperPanel } from './DeveloperPanel.js';
+import { buildSamplePrompts } from './samplePrompts.js';
+import { KNOWLEDGE_SOURCES, fetchLoadedKnowledge, type LoadedKnowledge } from './knowledgeSources.js';
 import { gatewayUrl } from './gatewayUrl.js';
-import { clearHostSession, getHostSession } from './hostSession.js';
+import { clearHostSession, getHostSession, mintParamsFromProfile } from './hostSession.js';
+import {
+  DEFAULT_SIMULATED_PROFILE,
+  SIMULATED_PRESETS,
+  cloneProfile,
+  normalizeProfile,
+  serviceLabels,
+  type SimulatedProfile,
+} from './simulatedProfiles.js';
 
 const RALLIO_LOGO = 'https://www.rallio.com/wp-content/uploads/2025/07/logoR-3-IV-B-white.svg';
-const HELP_CENTER = 'https://intercom.help/ralliohelpcenter/en/';
 
-const RALLIO_CUSTOMER = {
-  name: 'Rallio Customer',
-  email: 'customer@example.com',
-  accountId: 'sim_rallio_1001',
-  company: 'Rallio',
-};
 
-const PROMPTS = [
-  { id: 'calendar', label: 'Calendar', message: 'How do I check and edit the content calendar?' },
-  { id: 'posts', label: 'Posts', message: 'How do I create and schedule a post?' },
-  { id: 'reviews', label: 'Reviews', message: 'How do I manage reviews?' },
-  { id: 'inbox', label: 'Inbox', message: 'How do I manage my inbox?' },
-] as const;
-
-function supportContext(user: { id: string; role: string }): PageContext {
+function supportDemoContext(
+  user: { id: string; role: string },
+  profile: SimulatedProfile,
+): PageContext {
+  const brand = profile.brands[0] ?? '';
   return {
-    product: 'rallio',
-    module: 'support',
-    page: { route: '/support', title: 'Rallio Support' },
+    product: 'onboarding',
+    module: 'support-demo',
+    page: { route: '/support', title: 'Rallio customer support' },
     user: { id: user.id, role: user.role, locale: 'en-US' },
-    state: { simulatedProfile: true, company: RALLIO_CUSTOMER.company },
+    state: {
+      simulatedProfile: true,
+      company: profile.company,
+      location: profile.location,
+      services: serviceLabels(profile),
+      ...(brand ? { brand } : {}),
+      ...(profile.brands.length > 0 ? { brands: profile.brands } : {}),
+    },
     pageContent: [
-      '# Rallio Support',
+      '# Rallio customer support',
       '',
-      'This assistant answers questions about the Rallio platform from the Rallio Help Center, and can connect the customer with the Rallio team.',
+      'This assistant can: search synced knowledge bases, answer Rallio platform how-tos when documented, hand off to a human teammate, and route account-specific requests to create or track a ticket.',
       '',
-      'The customer is signed in through the host session. Do not ask them to re-identify.',
+      'The signed-in customer context was supplied by the host session (simulated in this demo). Do not ask the customer to re-identify unless accountId is missing.',
     ].join('\n'),
   };
 }
 
-function Shell({ children }: { children: ReactNode }) {
-  return (
-    <div className="shell agent-demo-shell rallio-skin">
-      <header className="rallio-topbar">
-        <a className="rallio-logo-link" href="https://www.rallio.com/" target="_blank" rel="noreferrer">
-          <img className="rallio-logo" src={RALLIO_LOGO} alt="Rallio" width={132} height={36} />
-        </a>
-        <a className="rallio-nav-link" href={HELP_CENTER} target="_blank" rel="noreferrer">
-          Help Center
-        </a>
-      </header>
-      {children}
-    </div>
-  );
+function openDevFromQuery(): boolean {
+  try {
+    return new URLSearchParams(window.location.search).get('dev') === '1';
+  } catch {
+    return false;
+  }
 }
 
-/** Hosted Rallio support page. The onboarding walkthrough stays on the local demo. */
+/** Production Render host: Rallio-styled support demo (matches rallio.com marketing). */
 export function AgentOnlyDemo() {
   const [voiceEnabled, setVoiceEnabled] = useState<boolean | null>(null);
 
   useEffect(() => {
-    document.title = 'Rallio Support';
+    document.title = 'Support — Rallio demo';
+    if (window.location.hash) {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
   }, []);
 
   useEffect(() => {
@@ -80,11 +83,17 @@ export function AgentOnlyDemo() {
 
   if (voiceEnabled === null) {
     return (
-      <Shell>
+      <div className="shell agent-demo-shell rallio-skin">
+        <header className="rallio-topbar">
+          <a className="rallio-logo-link" href="https://www.rallio.com/" target="_blank" rel="noreferrer">
+            <img className="rallio-logo" src={RALLIO_LOGO} alt="Rallio" width={132} height={36} />
+          </a>
+          <span className="rallio-topbar-badge">Internal demo</span>
+        </header>
         <main className="rallio-layout">
           <p className="rallio-intro-hint">Loading assistant…</p>
         </main>
-      </Shell>
+      </div>
     );
   }
 
@@ -92,80 +101,174 @@ export function AgentOnlyDemo() {
 }
 
 function AgentOnlyDemoReady({ voiceEnabled }: { voiceEnabled: boolean }) {
-  const [sessionUser, setSessionUser] = useState<{ id: string; role: string }>({ id: 'user_sim_rallio_1001', role: 'owner' });
+  const [panelOpen, setPanelOpen] = useState(() => openDevFromQuery());
+  const [draft, setDraft] = useState<SimulatedProfile>(() => cloneProfile(DEFAULT_SIMULATED_PROFILE));
+  const [applied, setApplied] = useState<SimulatedProfile>(() => cloneProfile(DEFAULT_SIMULATED_PROFILE));
+  const [sessionUser, setSessionUser] = useState<{ id: string; role: string }>({
+    id: `user_${DEFAULT_SIMULATED_PROFILE.accountId}`,
+    role: 'owner',
+  });
   const [ready, setReady] = useState(false);
-  const tokenRef = useRef('');
+  const [applying, setApplying] = useState(false);
+  const [agentEpoch, setAgentEpoch] = useState(0);
+  const tokenRef = useRef<string>('');
+  const [loadedKnowledge, setLoadedKnowledge] = useState<LoadedKnowledge | null>(null);
+
+  useEffect(() => {
+    void fetchLoadedKnowledge().then(setLoadedKnowledge);
+  }, []);
+
+  const mintForProfile = useCallback(async (profile: SimulatedProfile) => {
+    clearHostSession();
+    const session = await getHostSession(mintParamsFromProfile(profile));
+    tokenRef.current = session.token;
+    setSessionUser(session.user);
+    return session;
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
     void (async () => {
       try {
-        clearHostSession();
-        const session = await getHostSession(RALLIO_CUSTOMER);
-        tokenRef.current = session.token;
-        if (!cancelled) setSessionUser(session.user);
+        await mintForProfile(DEFAULT_SIMULATED_PROFILE);
+        if (!cancelled) setReady(true);
       } catch {
-        /* the widget reports a missing session if the mint failed */
-      } finally {
         if (!cancelled) setReady(true);
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [mintForProfile]);
 
   const getHostToken = useCallback(async () => {
     if (!tokenRef.current) {
-      const session = await getHostSession(RALLIO_CUSTOMER);
+      const session = await getHostSession(mintParamsFromProfile(applied));
       tokenRef.current = session.token;
-      setSessionUser(session.user);
     }
     return tokenRef.current;
-  }, []);
+  }, [applied]);
+
+  const context = useMemo(() => supportDemoContext(sessionUser, applied), [sessionUser, applied]);
+
+  const onSelectPreset = (presetId: string) => {
+    const preset = SIMULATED_PRESETS.find((item) => item.presetId === presetId);
+    if (preset) setDraft(cloneProfile(preset));
+  };
+
+  const onResetDraft = () => setDraft(cloneProfile(applied));
+
+  const applyProfile = async (profile: SimulatedProfile) => {
+    const draftProfile = normalizeProfile(profile);
+    setApplying(true);
+    try {
+      const session = await mintForProfile(draftProfile);
+      const next = { ...draftProfile, accountId: session.user.accountId ?? draftProfile.accountId };
+      setDraft(cloneProfile(next));
+      setApplied(cloneProfile(next));
+      setAgentEpoch((value) => value + 1);
+    } finally {
+      setApplying(false);
+    }
+  };
+
+  const onApply = () => applyProfile(draft);
+
+  const onSelectKnowledgeSource = (sourceId: string) => {
+    const source = KNOWLEDGE_SOURCES.find((item) => item.id === sourceId);
+    const preset = source && SIMULATED_PRESETS.find((item) => item.presetId === source.presetId);
+    if (preset) void applyProfile(cloneProfile(preset));
+  };
 
   if (!ready) {
     return (
-      <Shell>
+      <div className="shell agent-demo-shell rallio-skin">
+        <header className="rallio-topbar">
+          <a className="rallio-logo-link" href="https://www.rallio.com/" target="_blank" rel="noreferrer">
+            <img className="rallio-logo" src={RALLIO_LOGO} alt="Rallio" width={132} height={36} />
+          </a>
+          <span className="rallio-topbar-badge">Internal demo</span>
+        </header>
         <main className="rallio-layout">
           <p className="rallio-intro-hint">Loading assistant…</p>
         </main>
-      </Shell>
+      </div>
     );
   }
 
-  return <DemoAgentSurface voiceEnabled={voiceEnabled} user={sessionUser} getHostToken={getHostToken} />;
+  return (
+    <DemoAgentSurface
+      key={agentEpoch}
+      voiceEnabled={voiceEnabled}
+      context={context}
+      getHostToken={getHostToken}
+      panelOpen={panelOpen}
+      onOpenChange={setPanelOpen}
+      draft={draft}
+      applied={applied}
+      applying={applying}
+      onDraftChange={setDraft}
+      onSelectPreset={onSelectPreset}
+      onApply={() => void onApply()}
+      onResetDraft={onResetDraft}
+      onSelectKnowledgeSource={onSelectKnowledgeSource}
+      loadedKnowledge={loadedKnowledge}
+    />
+  );
 }
 
 function DemoAgentSurface({
   voiceEnabled,
-  user,
+  context,
   getHostToken,
+  panelOpen,
+  onOpenChange,
+  draft,
+  applied,
+  applying,
+  onDraftChange,
+  onSelectPreset,
+  onApply,
+  onResetDraft,
+  onSelectKnowledgeSource,
+  loadedKnowledge,
 }: {
   voiceEnabled: boolean;
-  user: { id: string; role: string };
+  context: PageContext;
   getHostToken: () => Promise<string>;
+  panelOpen: boolean;
+  onOpenChange: (open: boolean) => void;
+  draft: SimulatedProfile;
+  applied: SimulatedProfile;
+  applying: boolean;
+  onDraftChange: (next: SimulatedProfile) => void;
+  onSelectPreset: (presetId: string) => void;
+  onApply: () => void;
+  onResetDraft: () => void;
+  onSelectKnowledgeSource: (sourceId: string) => void;
+  loadedKnowledge: LoadedKnowledge | null;
 }) {
   const agent = useCreateAgent({
     gatewayUrl,
     getHostToken,
-    product: 'rallio',
+    product: 'onboarding',
     ui: {
-      title: 'Rallio Support',
-      subtitle: 'Help center and the Rallio team',
+      title: 'Rallio assistant',
+      subtitle: 'Help center answers, platform help & people',
       greeting:
-        "Hi — I can help with the Rallio platform, from posts and the calendar to reviews and your inbox. Ask here, or switch to voice.",
+        "Hi — I can answer questions from your help center, help with the Rallio platform, look up your past conversations with support, or connect you with a person. What do you need?",
       launcherLabel: 'Ask Rallio',
-      placeholder: 'Ask about Rallio…',
+      placeholder: 'Ask anything or describe what you need…',
       accentColor: '#2584F2',
       theme: 'light',
       startOpen: true,
       voiceEnabled,
-      multipleChats: false,
       teamName: 'the Rallio team',
-      teamTabLabel: 'Team',
+      teamTabLabel: 'Rallio team',
     },
   });
+
+  const samplePrompts = useMemo(() => buildSamplePrompts(applied, loadedKnowledge), [applied, loadedKnowledge]);
 
   const onSuggestion = (text: string) => {
     agent.open();
@@ -173,19 +276,31 @@ function DemoAgentSurface({
   };
 
   return (
-    <PageContextProvider agent={agent} context={supportContext(user)}>
-      <Shell>
+    <PageContextProvider agent={agent} context={context}>
+      <div className="shell agent-demo-shell rallio-skin">
+        <header className="rallio-topbar">
+          <a className="rallio-logo-link" href="https://www.rallio.com/" target="_blank" rel="noreferrer">
+            <img className="rallio-logo" src={RALLIO_LOGO} alt="Rallio" width={132} height={36} />
+          </a>
+          <span className="rallio-topbar-badge">Internal demo</span>
+        </header>
+
         <main className="rallio-layout">
-          <section className="rallio-intro">
-            <h1 className="rallio-headline">Support for the Rallio platform</h1>
-            <p className="rallio-lede">
-              Ask about posts, the calendar, reviews, and your inbox. Switch to voice when you would rather talk, or reach the team from the chat.
-            </p>
-            <div className="agent-demo-chips" role="group" aria-label="Try a question">
-              {PROMPTS.map(({ id, label, message }) => (
-                <button key={id} type="button" className="agent-demo-chip" onClick={() => onSuggestion(message)}>
+          <section className="rallio-intro" aria-label="Sample prompts">
+            <p className="rallio-intro-hint">Sample prompts — click to send into chat.</p>
+            <div className="agent-demo-chips" role="group" aria-label="Try an example">
+              {samplePrompts.map(({ id, label, message, source, caveat }) => (
+                <button
+                  key={id}
+                  type="button"
+                  className="agent-demo-chip"
+                  onClick={() => onSuggestion(message)}
+                >
                   <span className="agent-demo-chip-label">{label}</span>
                   <span className="agent-demo-chip-hint">{message}</span>
+                  <span className={caveat ? 'agent-demo-chip-source agent-demo-chip-caveat' : 'agent-demo-chip-source'}>
+                    {caveat ?? source}
+                  </span>
                 </button>
               ))}
             </div>
@@ -197,14 +312,26 @@ function DemoAgentSurface({
         </main>
 
         <footer className="rallio-footer">
-          <a href={HELP_CENTER} target="_blank" rel="noreferrer">
-            Rallio Help Center
+          <a href="https://www.ignitevisibility.com/" target="_blank" rel="noreferrer">
+            An Ignite Visibility Company
           </a>
-          <a href="https://www.rallio.com/" target="_blank" rel="noreferrer">
-            rallio.com
-          </a>
+          <DeveloperPanel
+            open={panelOpen}
+            onOpenChange={onOpenChange}
+            draft={draft}
+            applied={applied}
+            applying={applying}
+            onDraftChange={onDraftChange}
+            onSelectPreset={onSelectPreset}
+            onApply={onApply}
+            onResetDraft={onResetDraft}
+            onSelectKnowledgeSource={onSelectKnowledgeSource}
+            loadedKnowledge={loadedKnowledge}
+          />
         </footer>
-      </Shell>
+
+        
+      </div>
     </PageContextProvider>
   );
 }

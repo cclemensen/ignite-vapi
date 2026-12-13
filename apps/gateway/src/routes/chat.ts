@@ -4,12 +4,15 @@ import {
   contextFingerprint,
   renderContextDelta,
   type ChatChunk,
+  type KnowledgeSource,
 } from '@ignite/agent-contract';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { buildVariableValues, normalizePageContext } from '../context-boot.js';
 import { verifyHostToken } from '../identity.js';
 import { addNote, replyAsUser, toIntercomHtml } from '../intercom.js';
-import { appendTranscript, createSession, getSession, getThread, linkChatId, touch, type Session } from '../sessions.js';
+import { searchKnowledge } from '../knowledge.js';
+import { featureEnabled } from '../registry.js';
+import { appendTranscript, createSession, getSession, getThread, linkChatId, recordSources, touch, type Session } from '../sessions.js';
 import { runEscalateToHuman, runGetContext, runQueryRallioAccount } from '../tools.js';
 import { buildMessage, streamChatTurn, type VapiChatMessage } from '../vapi.js';
 import { invalidRequest } from './errors.js';
@@ -44,6 +47,9 @@ export async function registerChatRoute(app: FastifyInstance): Promise<void> {
     // whole chat follows the handoff: a teammate owns it until they close it.
     const toTeam = channel === 'team' || (channel === undefined && Boolean(session.handoff?.open));
     if (toTeam) {
+      if (!featureEnabled(product, 'escalation')) {
+        return reply.code(403).send({ error: 'feature_disabled', feature: 'escalation' });
+      }
       session.lastContext = context;
       return sendToTeam(app, request, reply, session, message);
     }
@@ -70,6 +76,8 @@ export async function registerChatRoute(app: FastifyInstance): Promise<void> {
 
     session.lastContext = context;
     thread.lastFingerprint = fingerprint;
+    // Sources belong to the turn that searched; a voice call's searches don't carry over.
+    session.pendingSources = undefined;
     touch(session);
 
     const variableValues = buildVariableValues(context, session.id, identity, 'chat');
@@ -123,6 +131,12 @@ export async function registerChatRoute(app: FastifyInstance): Promise<void> {
       }
 
       if (answer.trim()) appendTranscript(session, { role: 'assistant', content: answer.trim() });
+      // Set out of band by the search_knowledge tool while the turn streamed.
+      const sources = session.pendingSources as KnowledgeSource[] | undefined;
+      session.pendingSources = undefined;
+      if (answer.trim() && sources?.length && featureEnabled(product, 'sourceReferences')) {
+        send({ type: 'sources', sessionId: session.id, data: JSON.stringify(sources) });
+      }
       // The teammate can't see the Assistant tab — mirror the exchange into their thread as a note.
       if (teamThread && answer.trim()) {
         const note = `Customer asked the AI assistant (separate tab):\nQ: ${message}\nA: ${answer.trim()}`;
@@ -233,6 +247,7 @@ async function runMockToolIntent(
     return;
   }
   if (name === 'escalate_to_human') {
+    if (!featureEnabled(app.registry.get(session.product), 'escalation')) return;
     await runEscalateToHuman(app, session, {
       reason: typeof args.reason === 'string' ? args.reason : 'User asked for a human',
       ...(typeof args.summary === 'string' ? { summary: args.summary } : {}),
@@ -241,9 +256,16 @@ async function runMockToolIntent(
   }
   if (name === 'search_knowledge') {
     app.log.info({ sessionId: session.id, query: args.query }, 'search_knowledge (mock transport)');
+    const product = app.registry.get(session.product);
+    if (typeof args.query === 'string' && featureEnabled(product, 'sourceReferences')) {
+      const corpora = product?.knowledgeCorpora;
+      const { chunks } = searchKnowledge(args.query, { topK: 3, ...(corpora?.length ? { corpora } : {}) });
+      recordSources(session, chunks);
+    }
     return;
   }
   if (name === 'query_rallio_account') {
+    if (!featureEnabled(app.registry.get(session.product), 'accountData')) return;
     const result = await runQueryRallioAccount(session);
     app.log.info({ sessionId: session.id, found: result.found }, 'query_rallio_account (mock transport)');
   }

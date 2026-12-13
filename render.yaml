@@ -1,6 +1,7 @@
-# Render Blueprint — Gateway + demo UI on one service.
+# Render Blueprint — Gateway + both front ends on one service.
 # Deploy: push to GitHub → Render → New → Blueprint → pick the repo.
-# Chuck gets one URL: the demo at / and the API at /v1/* on the same host.
+# One URL: the POC demo at /, the Rallio Assistant at /rallio/ (embed.js for
+# Rallio pages), and the API at /v1/* on the same host.
 services:
   - type: web
     name: agentkit
@@ -20,6 +21,8 @@ services:
         value: https://api.vapi.ai
       - key: DEMO_STATIC_DIR
         value: /repo/examples/onboarding-demo/dist
+      - key: RALLIO_STATIC_DIR
+        value: /repo/apps/rallio-web/dist
       # --- set these in the Render dashboard (Environment) ---
       - key: VAPI_PRIVATE_KEY
         sync: false
@@ -50,10 +53,22 @@ services:
         sync: false               # Vapi assistant ids allowed to retrieve operational knowledge
       - key: KNOWLEDGE_ONBOARDING_ASSISTANT_IDS
         sync: false               # Onboarding Specialist assistant id(s)
+      # POC (onboarding) target. Rallio opts out of these in its registry entry.
       - key: VAPI_SQUAD_ID
         value: "23053e4e-ce51-43b9-b17a-55b5c8acc1ee"
       - key: VAPI_ASSISTANT_ID
         value: "cdf30ad7-8272-4b5e-8b5d-a43e97961835"
+      # --- Rallio Assistant (same service) ---
+      # Rallio uses the "Rallio - Customer Support" squad from registry/rallio.json.
+      # Optional overrides: VAPI_SQUAD_ID_RALLIO / VAPI_ASSISTANT_ID_RALLIO.
+      - key: PHONE_NUMBER_RALLIO
+        sync: false             # optional, E.164 (+18555550142). Unset = no "Call Rallio" control.
+      - key: HOST_JWT_PUBLIC_KEY
+        sync: false             # Rallio auth's RS256 public key (PEM). Verifies Rallio users' session tokens.
+      - key: HOST_JWT_ISSUER
+        sync: false             # optional: Rallio auth's issuer claim
+      - key: HOST_JWT_AUDIENCE
+        sync: false             # optional: audience Rallio auth sets for the assistant
       - key: VAPI_WEBHOOK_SECRET
         sync: false             # Vapi → POST /v1/vapi/webhook (x-vapi-secret)
       - key: INTERCOM_ACCESS_TOKEN

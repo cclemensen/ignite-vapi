@@ -11,9 +11,10 @@ import { getPerformance } from '../adapters/clientData.js';
 import { canRetrieveOperational, isOnboardingAssistant } from '../env.js';
 import { verifyToolSecret } from '../identity.js';
 import { customerCoverage } from '../coverage.js';
-import { getSupportHistory } from '../history.js';
 import { hostBrandValues, resolveKnowledgeBrands, searchKnowledge } from '../knowledge.js';
-import { findSessionByCallId, findSessionByChatId, getSessionById, type Session } from '../sessions.js';
+import { featureEnabled, toolAllowed, type RegisteredProduct } from '../registry.js';
+import { findSessionByCallId, findSessionByChatId, getSessionById, recordSources, type Session } from '../sessions.js';
+import { supportHistoryFor } from '../support.js';
 import { runEscalateToHuman, runGetContext, runQueryRallioAccount } from '../tools.js';
 
 /**
@@ -128,7 +129,39 @@ const noSessionReply = (reply: FastifyReply, body: VapiToolEnvelope) =>
     })),
   });
 
+/** The product a tool call belongs to: its session's, else the registry entry whose assistant is calling. */
+function resolveProduct(app: FastifyInstance, body: VapiToolEnvelope, session: Session | undefined): RegisteredProduct | undefined {
+  if (session) return app.registry.get(session.product);
+  const assistantId = callingAssistantId(body);
+  if (!assistantId) return undefined;
+  return [...app.registry.values()].find((entry) => entry.assistantId === assistantId);
+}
+
 export async function registerToolRoutes(app: FastifyInstance): Promise<void> {
+  /**
+   * Product-level tool allowlist. A tool the product's registry entry does not
+   * list, or whose feature flag is off, is refused here — whatever the Vapi
+   * assistant has attached. Calls with no session and no known assistant fall
+   * through; every tool that reads customer data already requires a session.
+   */
+  app.addHook('preHandler', async (request, reply) => {
+    const path = request.url.split('?')[0] ?? '';
+    if (request.method !== 'POST' || !path.startsWith('/v1/tools/')) return;
+    verifyToolSecret(presentedToolSecret(request));
+    const tool = path.slice('/v1/tools/'.length);
+    const body = (request.body ?? {}) as VapiToolEnvelope;
+    const session = resolveSession(body);
+    const product = resolveProduct(app, body, session);
+    if (!product || toolAllowed(product, tool)) return;
+    request.log.warn({ tool, product: product.product, sessionId: session?.id }, 'tool refused: not enabled for this product');
+    return reply.send({
+      results: parseToolCalls(body).map((call) => ({
+        toolCallId: call.toolCallId,
+        error: 'This capability is not available for this assistant.',
+      })),
+    });
+  });
+
   app.post('/v1/tools/get_context', async (request, reply) => {
     verifyToolSecret(presentedToolSecret(request));
 
@@ -235,7 +268,8 @@ export async function registerToolRoutes(app: FastifyInstance): Promise<void> {
         };
       }
 
-      const corpora = session ? app.registry.get(session.product)?.knowledgeCorpora : undefined;
+      const product = resolveProduct(app, body, session);
+      const corpora = product?.knowledgeCorpora;
       const found = searchKnowledge(query, {
         brands,
         brandSource: source,
@@ -244,6 +278,7 @@ export async function registerToolRoutes(app: FastifyInstance): Promise<void> {
         ...(args.success && args.data.topK ? { topK: args.data.topK } : {}),
         ...(requestedType ? { knowledgeType: requestedType } : {}),
       });
+      if (session && featureEnabled(product, 'sourceReferences')) recordSources(session, found.chunks);
       // Help Desk answers depend on the customer's agreement — say what we know about it.
       const helpDeskAnswer = found.chunks.some((c) => c.brands?.includes('ignite-visibility'));
       const data = helpDeskAnswer ? { ...found, customerCoverage: customerCoverage(session) } : found;
@@ -279,8 +314,8 @@ export async function registerToolRoutes(app: FastifyInstance): Promise<void> {
         const args = getSupportHistoryArgsSchema.safeParse(call.args);
         try {
           // Customer from the verified session only — the model cannot ask about someone else.
-          const data = await getSupportHistory(session.identity, {
-            ...(args.success && args.data.limit ? { limit: args.data.limit } : {}),
+          const data = await supportHistoryFor(session.identity, {
+            limit: args.success && args.data.limit ? args.data.limit : 3,
             ...(session.handoff?.conversationId ? { currentConversationId: session.handoff.conversationId } : {}),
           });
           request.log.info(

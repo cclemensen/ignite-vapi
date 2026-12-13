@@ -127,8 +127,17 @@ export const chatRequestSchema = z.object({
   context: pageContextSchema,
 }) satisfies z.ZodType<ChatRequest, z.ZodTypeDef, unknown>;
 
-/** `relayed` = the message went to a human teammate (handoff active), so no assistant reply follows. */
-export type ChatChunkType = 'token' | 'done' | 'escalated' | 'relayed' | 'error';
+/**
+ * `relayed` = the message went to a human teammate (handoff active), so no assistant reply follows.
+ * `sources` = JSON `KnowledgeSource[]` for the help-center articles the answer drew on.
+ */
+export type ChatChunkType = 'token' | 'done' | 'escalated' | 'relayed' | 'sources' | 'error';
+
+/** A help-center article an answer drew on, shown under the answer. */
+export interface KnowledgeSource {
+  title: string;
+  url: string;
+}
 
 export interface ChatChunk {
   type: ChatChunkType;
@@ -137,7 +146,7 @@ export interface ChatChunk {
 }
 
 export const chatChunkSchema = z.object({
-  type: z.enum(['token', 'done', 'escalated', 'relayed', 'error']),
+  type: z.enum(['token', 'done', 'escalated', 'relayed', 'sources', 'error']),
   sessionId: z.string(),
   data: z.string().optional(),
 });
@@ -569,9 +578,50 @@ export function contextFingerprint(ctx: PageContext): string {
 /* Registry                                                                   */
 /* -------------------------------------------------------------------------- */
 
+/**
+ * Per-product capability flags. Each maps to Gateway routes and tools:
+ * - voice: `/v1/voice/*`
+ * - escalation: `escalate_to_human` (and aliases), `/v1/handoff`, team messages
+ * - supportHistory: `get_support_history`, `/v1/support/history`
+ * - relatedIssues: `/v1/support/related` (needs supportHistory)
+ * - sourceReferences: `sources` chat frames
+ * - accountData: `query_rallio_account`, `get_client_performance`
+ * - phone: the widget's "Call" control (needs a configured `phone`)
+ */
+export const productFeaturesSchema = z.object({
+  voice: z.boolean().default(true),
+  escalation: z.boolean().default(true),
+  supportHistory: z.boolean().default(true),
+  relatedIssues: z.boolean().default(true),
+  sourceReferences: z.boolean().default(true),
+  accountData: z.boolean().default(true),
+  phone: z.boolean().default(true),
+});
+export type ProductFeatures = z.infer<typeof productFeaturesSchema>;
+
+/** Gateway tool → the feature that must be on for a product to call it. `null` = always available. */
+export const TOOL_FEATURES: Record<string, keyof ProductFeatures | null> = {
+  get_context: null,
+  search_knowledge: null,
+  escalate_to_human: 'escalation',
+  escalate_human: 'escalation',
+  handoff_to_human: 'escalation',
+  get_support_history: 'supportHistory',
+  query_rallio_account: 'accountData',
+  get_client_performance: 'accountData',
+};
+
+/** Tool route aliases that share one registry entry name. */
+export const TOOL_ALIASES: Record<string, string> = {
+  escalate_human: 'escalate_to_human',
+  handoff_to_human: 'escalate_to_human',
+};
+
 export const productRegistryEntrySchema = z.object({
   product: z.string().min(1),
   assistantId: z.string().min(1),
+  /** Vapi Squad that answers this product (chat and voice). Product env and inherited globals win. */
+  squadId: z.string().min(1).optional(),
   displayName: z.string().min(1),
   systemPromptRef: z.string().min(1),
   tools: z.array(z.string()).default([]),
@@ -584,11 +634,80 @@ export const productRegistryEntrySchema = z.object({
     .object({
       channel: z.enum(['ticket', 'queue', 'intercom']).default('queue'),
       target: z.string().optional(),
+      /** Shown to the customer once the handoff lands. Defaults to the Team-tab wording. */
+      connectedMessage: z.string().min(1).optional(),
     })
     .default({ channel: 'queue' }),
+  /**
+   * Capabilities this product exposes. Omitted flags are on, so existing
+   * products keep everything. A flag that is off is refused by the Gateway
+   * (tool endpoints, voice, handoff and history routes), not only hidden.
+   */
+  features: productFeaturesSchema.default({}),
+  /**
+   * When false, the global `VAPI_ASSISTANT_ID` / `VAPI_SQUAD_ID` overrides do not
+   * apply; only `VAPI_ASSISTANT_ID_<PRODUCT>` / `VAPI_SQUAD_ID_<PRODUCT>` do.
+   * Lets one Gateway serve a Squad-backed product and a single-assistant one.
+   */
+  inheritGlobalVapiTarget: z.boolean().default(true),
+  /** Assistant phone line shown by the widget's "Call" control. Env `PHONE_NUMBER_<PRODUCT>` overrides. */
+  phone: z
+    .object({
+      /** E.164, e.g. +18555550142. */
+      e164: z.string().regex(/^\+[1-9]\d{6,14}$/),
+      /** As shown, e.g. (855) 555-0142. */
+      display: z.string().min(1),
+    })
+    .optional(),
 });
 
 export type ProductRegistryEntry = z.infer<typeof productRegistryEntrySchema>;
+
+/** Public, non-secret product settings the widget reads at boot (`GET /v1/products/:product/config`). */
+export interface ProductPublicConfig {
+  product: string;
+  displayName: string;
+  features: ProductFeatures;
+  phone?: { e164: string; display: string };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Handoff and support history (widget routes)                                */
+/* -------------------------------------------------------------------------- */
+
+/** The customer chose "Contact support" and agreed to share the conversation. */
+export const handoffRequestSchema = z.object({
+  product: z.string().min(1),
+  sessionId: z.string().min(1).optional(),
+  context: pageContextSchema,
+});
+export type HandoffRequest = z.infer<typeof handoffRequestSchema>;
+
+export interface HandoffResponse {
+  sessionId: string;
+  delivered: boolean;
+  message: string;
+}
+
+export const supportHistoryListQuerySchema = z.object({
+  product: z.string().min(1),
+});
+
+export interface SupportHistoryListResponse {
+  found: boolean;
+  conversations: SupportHistoryConversation[];
+  error?: string;
+}
+
+/** Looks for an earlier support conversation about the same thing as `query`. */
+export const relatedSupportRequestSchema = z.object({
+  product: z.string().min(1),
+  query: z.string().min(1).max(4000),
+});
+
+export interface RelatedSupportResponse {
+  match?: SupportHistoryConversation;
+}
 
 /* -------------------------------------------------------------------------- */
 /* Identity                                                                   */

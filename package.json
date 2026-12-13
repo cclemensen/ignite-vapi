@@ -8,11 +8,12 @@
     "node": ">=20"
   },
   "scripts": {
-    "build": "pnpm --filter @ignite/agent-contract build && pnpm --filter @ignite/agent-sdk build && pnpm --filter @ignite/agent-gateway build",
+    "build": "pnpm --filter @ignite/agent-contract build && pnpm --filter @ignite/agent-sdk build && pnpm --filter @ignite/agent-gateway build && pnpm --filter @ignite/rallio-web build",
     "typecheck": "pnpm -r typecheck",
     "dev": "pnpm --filter @ignite/agent-contract build && pnpm --filter @ignite/agent-sdk build && concurrently -n gateway,demo -c cyan,magenta \"pnpm --filter @ignite/agent-gateway dev\" \"pnpm --filter onboarding-demo dev\"",
     "dev:gateway": "pnpm --filter @ignite/agent-gateway dev",
     "dev:demo": "pnpm --filter onboarding-demo dev",
+    "build:rallio": "pnpm --filter @ignite/rallio-web build",
     "smoke": "node scripts/smoke.mjs",
     "test": "pnpm --filter @ignite/agent-contract build && pnpm --filter @ignite/agent-gateway test && node --test scripts/test/*.test.mjs",
     "sync:fsr-help": "node scripts/sync-fsr-help.mjs",

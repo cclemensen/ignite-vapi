@@ -34,8 +34,33 @@ body {
   min-height: 100vh;
   overflow-x: hidden;
   overflow-y: auto;
-  color: var(--rallio-ink);
-  background: #fff;
+  color: #fff;
+  background: linear-gradient(165deg, #012d57 0%, var(--rallio-navy) 35%, #0d4a8c 70%, #1a5fab 100%);
+}
+
+.rallio-skin::before,
+.rallio-skin::after {
+  content: '';
+  position: absolute;
+  border-radius: 2px;
+  pointer-events: none;
+  opacity: 0.35;
+}
+.rallio-skin::before {
+  width: 14px;
+  height: 14px;
+  top: 18%;
+  left: 12%;
+  background: #ff5a5f;
+  transform: rotate(45deg);
+}
+.rallio-skin::after {
+  width: 10px;
+  height: 10px;
+  bottom: 22%;
+  right: 14%;
+  background: #61ce70;
+  border-radius: 50%;
 }
 
 .rallio-topbar {
@@ -45,8 +70,7 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 16px clamp(20px, 5vw, 40px);
-  background: var(--rallio-navy);
+  padding: 18px clamp(20px, 5vw, 40px);
 }
 .rallio-logo-link { display: flex; align-items: center; line-height: 0; }
 .rallio-logo {
@@ -55,16 +79,16 @@ body {
   width: auto;
   max-width: min(140px, 40vw);
 }
-.rallio-nav-link {
-  color: #fff;
-  font-size: 14px;
+.rallio-topbar-badge {
+  font-size: 11px;
   font-weight: 600;
-  text-decoration: none;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.22);
   border-radius: 999px;
-  padding: 8px 14px;
+  padding: 6px 12px;
 }
-.rallio-nav-link:hover { background: rgba(255, 255, 255, 0.12); }
-.rallio-nav-link:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 
 .rallio-layout {
   position: relative;
@@ -72,11 +96,11 @@ body {
   flex: 1;
   display: grid;
   grid-template-columns: 1fr;
-  gap: 28px;
+  gap: 24px;
   width: 100%;
   max-width: 1120px;
   margin: 0 auto;
-  padding: 32px clamp(16px, 4vw, 40px) 24px;
+  padding: 8px clamp(16px, 4vw, 32px) 20px;
   box-sizing: border-box;
 }
 @media (min-width: 920px) {
@@ -90,24 +114,16 @@ body {
 .rallio-intro {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
   gap: 12px;
-  text-align: left;
+  text-align: center;
 }
-.rallio-headline {
-  margin: 8px 0 0;
-  font-size: clamp(28px, 4vw, 40px);
-  line-height: 1.15;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: var(--rallio-navy);
-}
-.rallio-lede {
-  margin: 0;
-  max-width: 36rem;
-  font-size: 16px;
-  line-height: 1.5;
-  color: #3d4d5c;
+@media (min-width: 920px) {
+  .rallio-intro {
+    align-items: flex-start;
+    text-align: left;
+    padding-top: 8px;
+  }
 }
 
 .rallio-chat-column {
@@ -121,9 +137,9 @@ body {
   }
 }
 .rallio-intro-hint {
-  margin: 0;
-  font-size: 15px;
-  color: #3d4d5c;
+  margin: 0 0 4px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.72);
 }
 
 .agent-demo-chips {
@@ -143,15 +159,15 @@ body {
   align-items: flex-start;
   gap: 4px;
   text-align: left;
-  border: 1px solid #e3e8ef;
+  border: 1px solid rgba(255, 255, 255, 0.85);
   background: #fff;
   color: var(--rallio-ink);
   border-radius: 14px;
-  padding: 14px 16px;
+  padding: 12px 16px;
   font: inherit;
   cursor: pointer;
-  transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
-  box-shadow: 0 1px 2px rgba(1, 58, 111, 0.04);
+  transition: background 0.15s, color 0.15s, transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+  box-shadow: 0 4px 14px rgba(1, 58, 111, 0.25);
   max-width: 100%;
 }
 .agent-demo-chip-label {
@@ -178,11 +194,17 @@ body {
 }
 .agent-demo-chip-caveat { color: #b45309; }
 .rallio-skin .agent-demo-chip:hover {
-  background: #f5f9ff;
+  background: var(--rallio-blue);
   border-color: var(--rallio-blue);
+  transform: translateY(-1px);
+}
+.rallio-skin .agent-demo-chip:hover .agent-demo-chip-label,
+.rallio-skin .agent-demo-chip:hover .agent-demo-chip-hint,
+.rallio-skin .agent-demo-chip:hover .agent-demo-chip-source {
+  color: #fff;
 }
 .rallio-skin .agent-demo-chip:focus-visible {
-  outline: 3px solid var(--rallio-blue);
+  outline: 2px solid #fff;
   outline-offset: 2px;
 }
 
@@ -190,21 +212,19 @@ body {
   position: relative;
   z-index: 1;
   margin-top: auto;
-  padding: 20px 24px 28px;
+  padding: 16px 24px 28px;
   display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 20px;
+  gap: 12px;
   text-align: center;
 }
 .rallio-footer a {
-  font-size: 13px;
-  color: #5b6b80;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.65);
   text-decoration: none;
 }
-.rallio-footer a:hover { color: var(--rallio-navy); text-decoration: underline; }
+.rallio-footer a:hover { color: #fff; text-decoration: underline; }
 
 /* Developer panel — discreet, not part of the customer-facing composition. */
 .dev-panel-root {
@@ -392,11 +412,11 @@ body {
 }
 .rallio-skin .agent-demo-widget-host .agentkit-panel {
   width: 100%;
-  height: min(640px, calc(100vh - 140px));
-  max-height: 720px;
+  height: min(520px, calc(100vh - 168px));
+  max-height: 620px;
   border-radius: 16px;
-  border-color: #e3e8ef;
-  box-shadow: 0 18px 50px -24px rgba(1, 58, 111, 0.45);
+  border-color: rgba(255, 255, 255, 0.35);
+  box-shadow: 0 24px 64px -16px rgba(1, 31, 60, 0.65);
 }
 .rallio-skin .agent-demo-widget-host .agentkit-header {
   background: color-mix(in srgb, var(--rallio-blue) 10%, white);
@@ -419,13 +439,14 @@ body {
   letter-spacing: 0.04em;
 }
 .rallio-skin .agent-demo-widget-host .agentkit-footnote {
-  color: #5b6b80;
+  display: none;
 }
 
 @media (max-width: 519px) {
   .rallio-skin .agent-demo-widget-host .agentkit-panel {
-    height: min(560px, 70vh);
+    height: min(440px, 52vh);
   }
+  .rallio-topbar-badge { display: none; }
 }
 
 .topbar {

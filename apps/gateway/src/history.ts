@@ -76,13 +76,13 @@ function summarizeConversation(conversation: IntercomConversation, currentConver
 
 export async function getSupportHistory(
   identity: HostIdentity,
-  options: { limit?: number; currentConversationId?: string } = {},
+  options: { limit?: number; maxLimit?: number; currentConversationId?: string } = {},
 ): Promise<SupportHistoryResult> {
   if (!intercomEnabled()) {
     return { found: false, source: 'intercom', conversations: [], error: 'Support history is not connected for this workspace.' };
   }
 
-  const limit = Math.min(Math.max(options.limit ?? 3, 1), 5);
+  const limit = Math.min(Math.max(options.limit ?? 3, 1), options.maxLimit ?? 5);
   const cacheKey = `${identity.userId}:${limit}:${options.currentConversationId ?? ''}`;
   const cached = cache.get(cacheKey);
   if (cached && Date.now() - cached.at < CACHE_TTL_MS) return cached.result;

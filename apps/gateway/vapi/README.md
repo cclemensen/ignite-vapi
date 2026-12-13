@@ -26,28 +26,11 @@ It reads `prompts/onboarding.md`, wires the server tools to your Gateway URL, an
 
 ### Rallio assistant
 
-Same script, different product. It reads `prompts/rallio.md` and registers only `get_context`, `search_knowledge`, `escalate_to_human`, and `get_support_history`.
+Rallio is answered by the existing **Rallio - Customer Support** squad (`23053e4e…`): Router, Onboarding, Knowledge & Support, and Service Requests specialists. Its prompts live in the Vapi dashboard. `registry/rallio.json` points at it, and Rallio never inherits the global `VAPI_ASSISTANT_ID`/`VAPI_SQUAD_ID`.
 
-```bash
-pnpm build
-cd apps/gateway
-VAPI_PRODUCT=rallio                  \
-VAPI_PRIVATE_KEY=sk_...              \
-GATEWAY_PUBLIC_URL=https://<rallio-service>.onrender.com \
-VAPI_TOOL_SECRET=choose-a-secret     \
-node vapi/create-assistant.mjs
-```
+Its tools must stay inside Rallio's launch allowlist: `search_knowledge`, `get_support_history`, `handoff_to_human`/`escalate_to_human`, `get_context`. The Gateway refuses anything else for a Rallio session (`query_rallio_account`, `get_client_performance`), but tools that don't go through the Gateway, such as MCP tools attached in the dashboard, are **not** stopped by it. Don't attach MCP tools to this squad until MCP is approved.
 
-Put the printed id in `registry/rallio.json` and in the Rallio Render service's `VAPI_ASSISTANT_ID`. Do not set `VAPI_SQUAD_ID` on that service.
-
-Attach Rallio MCP tools on this assistant in the Vapi dashboard after it exists. To push a prompt change later:
-
-```bash
-VAPI_PRODUCT=rallio VAPI_ASSISTANT_ID=<id> GATEWAY_PUBLIC_URL=... VAPI_PRIVATE_KEY=... VAPI_TOOL_SECRET=... \
-  node vapi/create-assistant.mjs
-```
-
-The update replaces this Gateway's tools and keeps every other tool already on the assistant, including those MCP tools. Point Intercom's webhook for this instance at `POST https://<rallio-service>/v1/intercom/webhook` — not at the POC gateway. See `DEPLOY.md`.
+`VAPI_PRODUCT=rallio node vapi/create-assistant.mjs` builds a standalone single assistant from `prompts/rallio.md`. It's an alternative, not the launch path; don't run it unless you mean to replace the squad.
 
 ## 3. Point the Gateway at it
 

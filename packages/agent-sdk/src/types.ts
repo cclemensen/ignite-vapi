@@ -1,4 +1,4 @@
-import type { PageContext } from '@ignite/agent-contract';
+import type { KnowledgeSource, PageContext } from '@ignite/agent-contract';
 
 export interface CreateAgentOptions {
   /** Base URL of the AgentKit Gateway, e.g. https://gateway.example.com */
@@ -67,7 +67,23 @@ export interface AgentMessage {
   streaming?: boolean;
   /** True for live voice transcript lines. */
   voice?: boolean;
+  /** Help-center articles the answer drew on (assistant messages). */
+  sources?: KnowledgeSource[];
+  /** Added by the host widget (`addLocalMessage`), never sent to the Gateway. */
+  local?: boolean;
+  /** Free-form data a host widget attaches to its local messages. */
+  meta?: Record<string, unknown>;
   at: number;
+}
+
+export interface SendMessageOptions {
+  /** Shown in the transcript instead of `text` (e.g. a button label); `text` is what is sent. */
+  display?: string;
+}
+
+export interface HandoffResult {
+  delivered: boolean;
+  message: string;
 }
 
 export interface AgentState {
@@ -117,7 +133,16 @@ export interface Agent {
   setPageContext(context: PageContext): void;
   getPageContext(): PageContext | undefined;
   /** Sends to the given tab's conversation (default: the tab on screen). */
-  sendMessage(text: string, lane?: AgentLane): Promise<void>;
+  sendMessage(text: string, lane?: AgentLane, options?: SendMessageOptions): Promise<void>;
+  /**
+   * The customer agreed to share the conversation with the team: opens the
+   * handoff without a model turn. Single-thread widgets then send to the team.
+   */
+  requestHandoff(): Promise<HandoffResult>;
+  /** Adds a message only the widget shows (prompts, confirmations). Not sent anywhere. */
+  addLocalMessage(role: AgentMessage['role'], content: string, meta?: Record<string, unknown>): AgentMessage;
+  /** Removes a message by id (e.g. a local prompt the customer dismissed). */
+  removeMessage(id: string): void;
   /** Shows the Assistant or Team tab. */
   setLane(lane: AgentLane): void;
   /** Starts a fresh assistant chat (reuses the current one if it is still empty). */

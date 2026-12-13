@@ -1,5 +1,5 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
-import { importSPKI, jwtVerify, type JWTPayload, type KeyLike } from 'jose';
+import { decodeProtectedHeader, importSPKI, jwtVerify, type JWTPayload, type KeyLike } from 'jose';
 import type { HostIdentity } from '@ignite/agent-contract';
 import { demoSessionsEnabled, env } from './env.js';
 
@@ -12,15 +12,29 @@ export class UnauthorizedError extends Error {
 
 let cachedPublicKey: KeyLike | null = null;
 
-async function verificationKey(): Promise<{ key: KeyLike | Uint8Array; algorithms: string[] }> {
-  if (env.HOST_JWT_PUBLIC_KEY) {
+/**
+ * Picks the key for this token's algorithm. Both may be configured at once: the
+ * host app (Rallio) signs RS256 with its private key, while the demo minter signs
+ * HS256 with the shared secret — one Gateway can serve both.
+ */
+async function verificationKey(token: string): Promise<{ key: KeyLike | Uint8Array; algorithms: string[] }> {
+  let alg: string | undefined;
+  try {
+    alg = decodeProtectedHeader(token).alg;
+  } catch {
+    throw new UnauthorizedError('Invalid host session token: malformed header');
+  }
+  if (alg === 'RS256' && env.HOST_JWT_PUBLIC_KEY) {
     cachedPublicKey ??= await importSPKI(env.HOST_JWT_PUBLIC_KEY.replace(/\\n/g, '\n'), 'RS256');
     return { key: cachedPublicKey, algorithms: ['RS256'] };
   }
-  if (env.HOST_JWT_SECRET) {
+  if (alg === 'HS256' && env.HOST_JWT_SECRET) {
     return { key: new TextEncoder().encode(env.HOST_JWT_SECRET), algorithms: ['HS256'] };
   }
-  throw new UnauthorizedError('Gateway has no host JWT verification key configured');
+  if (!env.HOST_JWT_PUBLIC_KEY && !env.HOST_JWT_SECRET) {
+    throw new UnauthorizedError('Gateway has no host JWT verification key configured');
+  }
+  throw new UnauthorizedError(`Invalid host session token: ${alg ?? 'unknown'} tokens are not accepted`);
 }
 
 const firstString = (payload: JWTPayload, keys: string[]): string | undefined => {
@@ -44,7 +58,7 @@ export async function verifyHostToken(authorizationHeader: string | undefined): 
   const token = authorizationHeader?.replace(/^Bearer\s+/i, '').trim();
   if (!token) throw new UnauthorizedError('Missing host session token');
 
-  const { key, algorithms } = await verificationKey();
+  const { key, algorithms } = await verificationKey(token);
 
   let payload: JWTPayload;
   try {

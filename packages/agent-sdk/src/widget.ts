@@ -2,11 +2,6 @@ import { renderMarkdown } from './markdown.js';
 import { injectStyles } from './styles.js';
 import type { Agent, AgentLane, AgentMessage, AgentState, AgentUiOptions } from './types.js';
 
-const ICON_CHAT =
-  '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 16.5V7.8A2.8 2.8 0 0 1 7.8 5h8.4A2.8 2.8 0 0 1 19 7.8v5.4a2.8 2.8 0 0 1-2.8 2.8H9L5 19.2v-2.7z"/></svg>';
-const ICON_VOICE =
-  '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M6.5 11.5a5.5 5.5 0 0 0 11 0M12 17v3.5"/></svg>';
-
 const DEFAULTS = {
   title: 'Support assistant',
   subtitle: 'Answers about this page',
@@ -51,18 +46,11 @@ export function mountWidget(agent: Agent, target: HTMLElement, ui: AgentUiOption
           <p>${escapeAttribute(copy.subtitle)}</p>
         </div>
         <div class="agentkit-header-actions">
+          ${voiceEnabled ? '<button type="button" class="agentkit-icon-button agentkit-voice" title="Start a voice call" aria-label="Start a voice call">🎤</button>' : ''}
           <button type="button" class="agentkit-icon-button agentkit-reset" title="${chatsEnabled ? 'Clear all chats' : 'Start a new conversation'}" aria-label="${chatsEnabled ? 'Clear all chats' : 'Start a new conversation'}">⟲</button>
           <button type="button" class="agentkit-icon-button agentkit-close" title="Close" aria-label="Close">✕</button>
         </div>
       </div>
-      ${
-        voiceEnabled
-          ? `<div class="agentkit-mode" role="group" aria-label="Conversation mode">
-        <button type="button" class="agentkit-mode-button" data-mode="chat" aria-pressed="true">${ICON_CHAT}<span>Chat</span></button>
-        <button type="button" class="agentkit-mode-button" data-mode="voice" aria-pressed="false">${ICON_VOICE}<span>Voice</span></button>
-      </div>`
-          : ''
-      }
       ${
         lanesEnabled
           ? `<div class="agentkit-tabs" role="tablist" aria-label="Conversations">
@@ -87,13 +75,12 @@ export function mountWidget(agent: Agent, target: HTMLElement, ui: AgentUiOption
       </form>
       ${
         voiceEnabled
-          ? `<div class="agentkit-voice-stage" data-visible="false" data-phase="connecting" hidden>
-        <div class="agentkit-voice-orb" aria-hidden="true"></div>
-        <p class="agentkit-voice-status-text"><span class="agentkit-voice-label">Connecting</span></p>
-        <div class="agentkit-voice-actions">
-          <button type="button" class="agentkit-voice-mute" aria-pressed="false">Mute</button>
-          <button type="button" class="agentkit-voice-end">End</button>
+          ? `<div class="agentkit-voice-bar" data-visible="false">
+        <div class="agentkit-voice-status">
+          <span class="agentkit-voice-pulse"></span>
+          <span class="agentkit-voice-label">On call — speak naturally</span>
         </div>
+        <button type="button" class="agentkit-voice-end">End call</button>
       </div>`
           : ''
       }
@@ -106,12 +93,9 @@ export function mountWidget(agent: Agent, target: HTMLElement, ui: AgentUiOption
   const launcher = root.querySelector<HTMLButtonElement>('.agentkit-launcher')!;
   const closeButton = root.querySelector<HTMLButtonElement>('.agentkit-close')!;
   const resetButton = root.querySelector<HTMLButtonElement>('.agentkit-reset')!;
-  const voiceStage = root.querySelector<HTMLDivElement>('.agentkit-voice-stage');
-  const voiceLabel = root.querySelector<HTMLSpanElement>('.agentkit-voice-label');
-  const voiceMuteButton = root.querySelector<HTMLButtonElement>('.agentkit-voice-mute');
+  const voiceButton = root.querySelector<HTMLButtonElement>('.agentkit-voice');
+  const voiceBar = root.querySelector<HTMLDivElement>('.agentkit-voice-bar');
   const voiceEndButton = root.querySelector<HTMLButtonElement>('.agentkit-voice-end');
-  const modeButtons = [...root.querySelectorAll<HTMLButtonElement>('.agentkit-mode-button')];
-  const modeBar = root.querySelector<HTMLDivElement>('.agentkit-mode');
   const list = root.querySelector<HTMLDivElement>('.agentkit-messages')!;
   const banner = root.querySelector<HTMLDivElement>('.agentkit-banner')!;
   const form = root.querySelector<HTMLFormElement>('.agentkit-composer')!;
@@ -143,22 +127,12 @@ export function mountWidget(agent: Agent, target: HTMLElement, ui: AgentUiOption
     agent.reset();
     input.focus();
   };
-  const onMode = (event: Event) => {
+  const onVoice = () => {
     if (!voiceEnabled) return;
-    const mode = (event.currentTarget as HTMLButtonElement).dataset.mode;
-    if (mode === 'voice') {
-      agent.open();
-      void agent.startVoice();
-      return;
-    }
-    agent.stopVoice();
-    input.focus();
+    agent.open();
+    void agent.startVoice();
   };
-  const onVoiceMute = () => agent.toggleVoiceMute();
-  const onVoiceEnd = () => {
-    agent.stopVoice();
-    input.focus();
-  };
+  const onVoiceEnd = () => agent.stopVoice();
   const onTab = (event: Event) => {
     const lane = (event.currentTarget as HTMLButtonElement).dataset.lane as AgentLane;
     agent.setLane(lane);
@@ -194,9 +168,8 @@ export function mountWidget(agent: Agent, target: HTMLElement, ui: AgentUiOption
   launcher.addEventListener('click', onLauncher);
   closeButton.addEventListener('click', onClose);
   resetButton.addEventListener('click', onReset);
-  voiceMuteButton?.addEventListener('click', onVoiceMute);
+  voiceButton?.addEventListener('click', onVoice);
   voiceEndButton?.addEventListener('click', onVoiceEnd);
-  for (const button of modeButtons) button.addEventListener('click', onMode);
   form.addEventListener('submit', onSubmit);
   input.addEventListener('keydown', onKeydown);
   input.addEventListener('input', onInput);
@@ -213,29 +186,17 @@ export function mountWidget(agent: Agent, target: HTMLElement, ui: AgentUiOption
     const onVoiceCall = state.status === 'voice-connecting' || state.status === 'voice-active';
 
     root.dataset.voice = String(onVoiceCall);
-    form.hidden = onVoiceCall;
-    if (voiceStage && voiceLabel) {
-      voiceStage.hidden = !onVoiceCall;
-      voiceStage.dataset.visible = String(onVoiceCall);
-      const phase = state.status === 'voice-connecting' ? 'connecting' : state.voiceSpeaking ? 'speaking' : 'listening';
-      voiceStage.dataset.phase = phase;
-      voiceLabel.textContent =
-        state.status === 'voice-connecting' ? (state.voiceStatusLabel ?? 'Connecting') : state.voiceSpeaking ? 'Speaking' : 'Listening';
-    }
-    if (voiceMuteButton) {
-      voiceMuteButton.disabled = state.status !== 'voice-active';
-      voiceMuteButton.setAttribute('aria-pressed', String(state.voiceMuted));
-      voiceMuteButton.textContent = state.voiceMuted ? 'Unmute' : 'Mute';
-    }
-    for (const button of modeButtons) {
-      const selected = button.dataset.mode === 'voice' ? onVoiceCall : !onVoiceCall;
-      button.setAttribute('aria-pressed', String(selected));
-      button.disabled = busy && button.dataset.mode === 'voice';
+    form.style.display = onVoiceCall ? 'none' : '';
+    if (voiceBar) {
+      voiceBar.dataset.visible = String(onVoiceCall);
+      voiceBar.querySelector<HTMLSpanElement>('.agentkit-voice-label')!.textContent =
+        state.status === 'voice-connecting'
+          ? (state.voiceStatusLabel ?? 'Connecting…')
+          : 'On call — speak naturally';
     }
 
     const lane: AgentLane = lanesEnabled ? state.lane : 'assistant';
     const onTeam = lane === 'team';
-    if (modeBar) modeBar.hidden = onTeam;
     root.dataset.lane = lane;
     for (const tab of tabs) {
       const selected = tab.dataset.lane === lane;
@@ -298,6 +259,11 @@ export function mountWidget(agent: Agent, target: HTMLElement, ui: AgentUiOption
 
     sendButton.disabled = busy || onVoiceCall;
     sendButton.textContent = busy ? '…' : 'Send';
+    if (voiceButton) {
+      voiceButton.disabled = onVoiceCall || busy;
+      voiceButton.hidden = onTeam;
+      voiceButton.dataset.active = String(onVoiceCall);
+    }
   };
 
   const unsubscribe = agent.on('state', render);
@@ -308,9 +274,8 @@ export function mountWidget(agent: Agent, target: HTMLElement, ui: AgentUiOption
     launcher.removeEventListener('click', onLauncher);
     closeButton.removeEventListener('click', onClose);
     resetButton.removeEventListener('click', onReset);
-    voiceMuteButton?.removeEventListener('click', onVoiceMute);
+    voiceButton?.removeEventListener('click', onVoice);
     voiceEndButton?.removeEventListener('click', onVoiceEnd);
-    for (const button of modeButtons) button.removeEventListener('click', onMode);
     for (const tab of tabs) tab.removeEventListener('click', onTab);
     banner.removeEventListener('click', onBanner);
     newChatButton?.removeEventListener('click', onNewChat);

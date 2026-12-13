@@ -1,0 +1,20 @@
+{
+  "name": "@ignite/rallio-web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Rallio Assistant launch widget: embed.js for Rallio pages, built on the AgentKit SDK core and the approved prototype design",
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite build --watch",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@ignite/agent-contract": "workspace:*",
+    "@ignite/agent-sdk": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.3",
+    "vite": "^6.0.7"
+  }
+}

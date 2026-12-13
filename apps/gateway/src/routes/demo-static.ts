@@ -7,35 +7,57 @@ import { env } from '../env.js';
 
 const gatewayRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
-const resolveDemoStaticDir = (): string | undefined => {
-  if (!env.DEMO_STATIC_DIR) return undefined;
-  return isAbsolute(env.DEMO_STATIC_DIR) ? env.DEMO_STATIC_DIR : resolve(gatewayRoot, env.DEMO_STATIC_DIR);
+const resolveDir = (dir: string | undefined): string | undefined => {
+  if (!dir) return undefined;
+  const root = isAbsolute(dir) ? dir : resolve(gatewayRoot, dir);
+  return existsSync(root) ? root : undefined;
 };
 
-/** Serve the built onboarding demo (same origin as the Gateway API). */
+const RALLIO_PREFIX = '/rallio/';
+
+/**
+ * Serve the built front ends from the Gateway's own origin:
+ * - the onboarding POC demo at `/` (DEMO_STATIC_DIR)
+ * - the Rallio assistant at `/rallio/` (RALLIO_STATIC_DIR): `embed.js` for host
+ *   pages, and a demo page that hosts it
+ * One service, one origin, one Intercom webhook.
+ */
 export async function registerDemoStatic(app: FastifyInstance): Promise<void> {
-  const root = resolveDemoStaticDir();
-  if (!root || !existsSync(root)) {
-    app.log.info({ demoStaticDir: env.DEMO_STATIC_DIR ?? '(unset)' }, 'demo static UI not mounted');
-    return;
+  const demoRoot = resolveDir(env.DEMO_STATIC_DIR);
+  const rallioRoot = resolveDir(env.RALLIO_STATIC_DIR);
+
+  if (rallioRoot) {
+    await app.register(fastifyStatic, {
+      root: rallioRoot,
+      prefix: RALLIO_PREFIX,
+      decorateReply: !demoRoot,
+      // Host pages load embed.js on every page view; let browsers revalidate rather than refetch.
+      setHeaders: (res, path) => {
+        if (path.endsWith('embed.js')) res.setHeader('Cache-Control', 'public, max-age=300, must-revalidate');
+      },
+    });
+    app.get('/rallio', (_request, reply) => reply.redirect(RALLIO_PREFIX));
+    app.log.info({ root: rallioRoot }, 'rallio assistant mounted at /rallio/');
+  } else {
+    app.log.info({ rallioStaticDir: env.RALLIO_STATIC_DIR ?? '(unset)' }, 'rallio assistant not mounted');
   }
 
-  await app.register(fastifyStatic, {
-    root,
-    prefix: '/',
-    decorateReply: true,
-  });
+  if (demoRoot) {
+    await app.register(fastifyStatic, { root: demoRoot, prefix: '/', decorateReply: true });
+    app.log.info({ root: demoRoot }, 'demo static UI mounted at /');
+  } else {
+    app.log.info({ demoStaticDir: env.DEMO_STATIC_DIR ?? '(unset)' }, 'demo static UI not mounted');
+  }
+
+  if (!demoRoot && !rallioRoot) return;
 
   app.setNotFoundHandler(async (request, reply) => {
-    if (
-      request.url.startsWith('/v1/') ||
-      request.url.startsWith('/api/') ||
-      request.url === '/healthz'
-    ) {
+    const url = request.url;
+    if (url.startsWith('/v1/') || url.startsWith('/api/') || url === '/healthz') {
       return reply.code(404).send({ error: 'not_found' });
     }
-    return reply.sendFile('index.html', root);
+    if (rallioRoot && url.startsWith(RALLIO_PREFIX)) return reply.sendFile('index.html', rallioRoot);
+    if (demoRoot) return reply.sendFile('index.html', demoRoot);
+    return reply.code(404).send({ error: 'not_found' });
   });
-
-  app.log.info({ root }, 'demo static UI mounted at /');
 }

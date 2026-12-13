@@ -35,7 +35,16 @@ describe('search_knowledge server-side operational gate', () => {
     app.decorate(
       'registry',
       new Map<string, RegisteredProduct>([
-        ['rallio', { knowledgeCorpora: ['universal'] } as RegisteredProduct],
+        [
+          'rallio',
+          {
+            product: 'rallio',
+            assistantId: 'asst_rallio_test',
+            tools: ['search_knowledge'],
+            knowledgeCorpora: ['universal'],
+            features: { voice: true, escalation: true, supportHistory: true, relatedIssues: true, sourceReferences: true, accountData: false, phone: false },
+          } as RegisteredProduct,
+        ],
       ]),
     );
     await loadKnowledge({ dir: FIXTURE_DIR, includeDemo: false, includeDraft: false, includeProposed: false });
