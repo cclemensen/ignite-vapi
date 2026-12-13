@@ -398,6 +398,11 @@ async function* mockChatTurn(turn: VapiChatTurn): AsyncGenerator<VapiStreamEvent
   const where = vars['page.title'] ?? vars['page.route'] ?? 'this page';
   const step = vars['flow.step'];
   const product = vars['product'] ?? 'the product';
+
+  if (product === 'rallio') {
+    yield* mockRallioTurn(userMessage);
+    return;
+  }
   const isKnowledgeQuestion = DATA_ELEMENT_TOPIC.test(userMessage) || KNOWLEDGE_REQUEST.test(userMessage);
 
   if (HARVEST_REQUEST.test(userMessage)) {
@@ -451,6 +456,45 @@ async function* mockChatTurn(turn: VapiChatTurn): AsyncGenerator<VapiStreamEvent
       ' Ask me for a person any time and I will hand you off.',
     ].join(''),
   );
+}
+
+const CONTINUING = /^\[Continuing earlier support conversation[^\]]*"([^"]+)"[^\]]*\]/i;
+
+/**
+ * Local stand-in for the Rallio assistant: answers from the Rallio Help Center
+ * only, and hands off on request. Real Vapi uses prompts/rallio.md instead.
+ */
+async function* mockRallioTurn(userMessage: string): AsyncGenerator<VapiStreamEvent> {
+  const continuing = userMessage.match(CONTINUING);
+  if (continuing) {
+    yield { type: 'tool-intent', name: 'get_support_history', args: {} };
+    yield* streamReply(
+      `Picking up your earlier conversation about **${continuing[1]}**. Last time, our support team asked you to check a couple of settings. Are you still seeing the same problem after trying those?`,
+    );
+    return;
+  }
+  if (HUMAN_REQUEST.test(userMessage)) {
+    yield { type: 'tool-intent', name: 'escalate_to_human', args: { reason: userMessage } };
+    yield* streamReply('I’ve asked the Rallio Support team to join this conversation. They’ll reply here.');
+    return;
+  }
+  yield { type: 'tool-intent', name: 'search_knowledge', args: { query: userMessage } };
+  const { chunks } = searchKnowledge(userMessage, { topK: 3, corpora: ['rallio-help'] });
+  const top = chunks[0];
+  if (!top) {
+    yield* streamReply('I couldn’t find that in the Rallio Help Center. Could you tell me which feature or location you’re working with? I can also connect you with support.');
+    return;
+  }
+  const lines = top.body
+    .split('\n')
+    .map((line) => line.trimEnd())
+    .filter((line) => line.trim() && !/^(source|reference)\s*:/i.test(line.trim()));
+  let reply = '';
+  for (const line of lines) {
+    if (reply.length + line.length > 900) break;
+    reply += `${line}\n${/^\s*(\d+\.|[-*])\s/.test(line) ? '' : '\n'}`;
+  }
+  yield* streamReply(`[mock] ${reply.trim()}`);
 }
 
 /** Word-by-word deltas with a short delay, so the widget's streaming path is exercised. */

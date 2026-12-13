@@ -8,6 +8,7 @@ import {
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { buildVariableValues, normalizePageContext } from '../context-boot.js';
 import { env } from '../env.js';
+import { featureEnabled } from '../registry.js';
 import { verifyHostToken } from '../identity.js';
 import { createSession, getOwnedSession, getSession, getThread, linkCallId, touch, type VoiceBoot } from '../sessions.js';
 import { mintPublicVapiToken } from '../vapi-token.js';
@@ -76,6 +77,9 @@ export async function registerVoiceRoute(app: FastifyInstance): Promise<void> {
     const product = app.registry.get(productName);
     if (!product) {
       return reply.code(404).send({ error: 'unknown_product', product: productName });
+    }
+    if (!featureEnabled(product, 'voice')) {
+      return reply.code(403).send({ error: 'feature_disabled', feature: 'voice' });
     }
 
     if (!env.VAPI_PRIVATE_KEY) {

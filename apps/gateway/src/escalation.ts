@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { EscalationRequest, EscalationResult, HostIdentity } from '@ignite/agent-contract';
 import type { FastifyBaseLogger } from 'fastify';
 import { getClientProfile, summarizeServices } from './adapters/clientData.js';
+import { env } from './env.js';
 import { addNote, createConversation, findOrCreateContact, intercomEnabled, toIntercomHtml } from './intercom.js';
 import type { RegisteredProduct } from './registry.js';
 
@@ -152,6 +153,13 @@ export async function escalationRouter(
     route: route.channel,
     delivered,
     ...(delivery ? { delivery } : {}),
-    message: !delivered ? MESSAGES.failed : route.channel === 'intercom' ? MESSAGES.intercom : MESSAGES.default,
+    message: !delivered
+      ? MESSAGES.failed
+      : route.channel === 'intercom'
+        ? (product?.escalation.connectedMessage ?? MESSAGES.intercom)
+        : // The demo inbox relays teammate replies into the chat, so it is a live connection too.
+          env.DEMO_MOCK_SUPPORT_ENABLED && product?.escalation.connectedMessage
+          ? product.escalation.connectedMessage
+          : MESSAGES.default,
   };
 }

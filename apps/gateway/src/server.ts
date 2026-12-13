@@ -12,6 +12,7 @@ import { registerIntercomWebhookRoute } from './routes/intercom-webhook.js';
 import { registerToolRoutes } from './routes/tools.js';
 import { registerVoiceRoute } from './routes/voice.js';
 import { registerWebhookRoute } from './routes/webhook.js';
+import { registerWidgetRoutes } from './routes/widget.js';
 import { sessionCount, sweepExpiredSessions } from './sessions.js';
 
 declare module 'fastify' {
@@ -75,6 +76,7 @@ export async function buildServer(): Promise<FastifyInstance> {
   await registerChatRoute(app);
   await registerVoiceRoute(app);
   await registerToolRoutes(app);
+  await registerWidgetRoutes(app);
   await registerWebhookRoute(app);
   await registerIntercomWebhookRoute(app);
   await registerDemoRoutes(app);

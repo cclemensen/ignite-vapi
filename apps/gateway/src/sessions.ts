@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { HostIdentity, PageContext } from '@ignite/agent-contract';
+import type { HostIdentity, KnowledgeChunk, KnowledgeSource, PageContext } from '@ignite/agent-contract';
 import { env } from './env.js';
 
 export interface TranscriptEntry {
@@ -62,6 +62,11 @@ export interface Session {
   pendingSupportMessages?: SupportMessage[];
   /** Live human handoff: while `open`, user messages go to Intercom instead of Vapi. */
   handoff?: Handoff;
+  /**
+   * Help-center articles `search_knowledge` returned during the current chat
+   * turn, in rank order. The chat route sends them as a `sources` frame and clears them.
+   */
+  pendingSources?: KnowledgeSource[];
   /** Single-use: set by voice boot, consumed by the voice proxy when it creates the call. */
   voiceBoot?: VoiceBoot;
   createdAt: number;
@@ -177,6 +182,22 @@ export function pushSupportMessage(session: Session, message: Omit<SupportMessag
   session.pendingSupportMessages ??= [];
   session.pendingSupportMessages.push({ ...message, at: Date.now() });
   touch(session);
+}
+
+/** Articles shown under one answer. */
+export const MAX_SOURCES = 2;
+
+/** Keeps the distinct articles (by URL) a knowledge search surfaced this turn. */
+export function recordSources(session: Session, chunks: KnowledgeChunk[]): void {
+  const sources = session.pendingSources ?? [];
+  for (const chunk of chunks) {
+    if (sources.length >= MAX_SOURCES) break;
+    const url = chunk.sourceUrl;
+    const title = chunk.articleTitle ?? chunk.title;
+    if (!url || !/^https:\/\//.test(url) || sources.some((s) => s.url === url)) continue;
+    sources.push({ title, url });
+  }
+  session.pendingSources = sources;
 }
 
 export function appendTranscript(session: Session, entry: Omit<TranscriptEntry, 'at'>): void {

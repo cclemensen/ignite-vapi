@@ -24,6 +24,14 @@ node vapi/create-assistant.mjs
 
 It reads `prompts/onboarding.md`, wires the server tools to your Gateway URL, and prints the new assistant id. (Set `VAPI_ASSISTANT_ID=…` to update instead of create. Swap the model with `VAPI_MODEL_PROVIDER`/`VAPI_MODEL`.)
 
+### Rallio assistant
+
+Rallio is answered by the existing **Rallio - Customer Support** squad (`23053e4e…`): Router, Onboarding, Knowledge & Support, and Service Requests specialists. Its prompts live in the Vapi dashboard. `registry/rallio.json` points at it, and Rallio never inherits the global `VAPI_ASSISTANT_ID`/`VAPI_SQUAD_ID`.
+
+Its tools must stay inside Rallio's launch allowlist: `search_knowledge`, `get_support_history`, `handoff_to_human`/`escalate_to_human`, `get_context`. The Gateway refuses anything else for a Rallio session (`query_rallio_account`, `get_client_performance`), but tools that don't go through the Gateway, such as MCP tools attached in the dashboard, are **not** stopped by it. Don't attach MCP tools to this squad until MCP is approved.
+
+`VAPI_PRODUCT=rallio node vapi/create-assistant.mjs` builds a standalone single assistant from `prompts/rallio.md`. It's an alternative, not the launch path; don't run it unless you mean to replace the squad.
+
 ## 3. Point the Gateway at it
 
 - `registry/onboarding.json` → `"assistantId": "<printed id>"`

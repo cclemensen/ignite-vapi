@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en"><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/><title>Rallio Assistant</title>
+<link rel="stylesheet" href="./prototype-shell.css"/>
+<!-- Demo host: the approved prototype's app frame, hosting the real embed. Rallio pages load embed.js the same way. -->
+<div class="shell"><aside class="nav"><div class="brand">rallio<span style="color:#52a7e8">.</span></div><button class="nav-link active" onclick="setContext('Overview')" type="button">Overview</button><button class="nav-link" onclick="setContext('Calendar')" type="button">Calendar</button><button class="nav-link" onclick="setContext('Content library')" type="button">Content library</button><button class="nav-link" onclick="setContext('Reviews')" type="button">Reviews</button><button class="nav-link" onclick="setContext('Analytics')" type="button">Analytics</button><button class="nav-link" onclick="setContext('Settings')" type="button">Settings</button><button class="nav-link" onclick="setContext('Website')" type="button">Website</button></aside><main class="main"><div class="eyebrow">Workspace / Overview</div><h1>Marketing overview</h1><div class="tiles"><div class="tile">Scheduled posts<strong>24</strong><span class="sub">This month</span></div><div class="tile">Locations<strong>12</strong><span class="sub">Connected</span></div><div class="tile">New reviews<strong>38</strong><span class="sub">This month</span></div></div><div class="calendar"><h3>Content calendar</h3><div class="days" id="days"></div></div></main></div>
+<script src="./embed.js"></script>
+<script>
+document.getElementById('days').innerHTML=Array.from({length:28},(_,i)=>`<div class="day">${i+1}${i%3===0?'<i></i>':''}</div>`).join('');
+// Demo only: a simulated Rallio customer minted by the Gateway. Production uses Rallio auth.
+let demoToken;
+async function getSessionToken(){
+  if(demoToken) return demoToken;
+  const q=new URLSearchParams({name:'Rallio Customer',email:'customer@example.com',account_id:'sim_rallio_1001',company:'Rallio'});
+  const r=await fetch('/api/session?'+q);
+  if(!r.ok) throw new Error('demo session unavailable');
+  demoToken=(await r.json()).token;
+  return demoToken;
+}
+function setContext(name){
+  document.querySelectorAll('.nav-link').forEach(b=>b.classList.toggle('active',b.textContent.trim()===name));
+  document.querySelector('.main .eyebrow').textContent='Workspace / '+name;
+  document.querySelector('.main h1').textContent=name==='Overview'?'Marketing overview':name;
+  RallioAssistant.setPage({route:'/'+name.toLowerCase().replace(/\s+/g,'-'),title:name});
+}
+RallioAssistant.init({getSessionToken,startOpen:new URLSearchParams(location.search).get('open')!=='0',page:{route:'/overview',title:'Overview'}});
+</script>
+</html>

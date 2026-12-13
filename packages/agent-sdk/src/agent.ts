@@ -1,4 +1,11 @@
-import { DEFAULT_THREAD_ID, contextFingerprint, renderContextDelta, type PageContext } from '@ignite/agent-contract';
+import {
+  DEFAULT_THREAD_ID,
+  contextFingerprint,
+  renderContextDelta,
+  type HandoffResponse,
+  type KnowledgeSource,
+  type PageContext,
+} from '@ignite/agent-contract';
 import { Emitter } from './emitter.js';
 import { GatewayError, streamChat } from './transport.js';
 import { bootVoiceSession, linkVoiceCall, type VoiceClient } from './voice.js';
@@ -12,6 +19,7 @@ import type {
   AgentMessage,
   AgentState,
   CreateAgentOptions,
+  HandoffResult,
 } from './types.js';
 
 const DEFAULT_DEBOUNCE_MS = 250;
@@ -43,6 +51,8 @@ export function createAgent(options: CreateAgentOptions): Agent {
   let inFlight: AbortController | undefined;
   let destroyed = false;
   let vapiClient: VoiceClient | undefined;
+  /** Bumped on stop/reset so an in-flight start cannot revive a cancelled call. */
+  let voiceEpoch = 0;
   let voiceFingerprint: string | undefined;
   let voiceTranscriptIds: { user?: string; assistant?: string } = {};
   let voiceContextUnsub: (() => void) | undefined;
@@ -67,6 +77,8 @@ export function createAgent(options: CreateAgentOptions): Agent {
     escalated: false,
     open: options.ui?.startOpen ?? false,
     voiceActive: false,
+    voiceSpeaking: false,
+    voiceMuted: false,
   };
 
   /** Keeps the active chat's summary (title, count) in step with its messages. */
@@ -191,6 +203,7 @@ export function createAgent(options: CreateAgentOptions): Agent {
       state.teamOpen = true;
       state.escalated = true;
       if (lanesEnabled) addTeamMessage('system', `You're connected with ${teamName}. A teammate will reply here.`);
+      else if (message?.trim()) addMessage('system', message.trim());
       else publish();
       emitter.emit('escalated', {
         ...(state.sessionId ? { sessionId: state.sessionId } : {}),
@@ -229,6 +242,8 @@ export function createAgent(options: CreateAgentOptions): Agent {
     voiceFingerprint = undefined;
     voiceTranscriptIds = {};
     state.voiceActive = false;
+    state.voiceSpeaking = false;
+    state.voiceMuted = false;
     state.voiceStatusLabel = undefined;
     if (state.status === 'voice-connecting' || state.status === 'voice-active') {
       state.status = 'idle';
@@ -309,9 +324,17 @@ export function createAgent(options: CreateAgentOptions): Agent {
       return pendingContext ?? committedContext;
     },
 
-    async sendMessage(text, laneArg) {
+    async sendMessage(text, laneArg, sendOptions) {
       const trimmed = text.trim();
       if (!trimmed || destroyed) return;
+      const shown = sendOptions?.display?.trim() || trimmed;
+      // On a live call, typed text joins the call so voice and text stay one conversation.
+      if (state.voiceActive && vapiClient && !state.escalated) {
+        addMessage('user', shown);
+        voiceTranscriptIds.user = undefined;
+        vapiClient.send({ type: 'add-message', message: { role: 'user', content: trimmed }, triggerResponseEnabled: true });
+        return;
+      }
       if (state.voiceActive || state.status === 'voice-connecting') return;
       if (state.status === 'sending' || state.status === 'streaming') return;
 
@@ -338,8 +361,8 @@ export function createAgent(options: CreateAgentOptions): Agent {
       // Single-thread widget: while a teammate has the chat, messages go to them.
       const toTeam = lanesEnabled ? lane === 'team' : state.escalated;
 
-      if (toTeam) addTeamMessage('user', trimmed);
-      else addMessage('user', trimmed);
+      if (toTeam) addTeamMessage('user', shown);
+      else addMessage('user', shown);
       turnFailed = false;
       state.status = 'sending';
       state.error = undefined;
@@ -358,7 +381,7 @@ export function createAgent(options: CreateAgentOptions): Agent {
             product: options.product,
             message: trimmed,
             context: committedContext,
-            ...(lanesEnabled ? { channel: lane } : {}),
+            ...(lanesEnabled ? { channel: lane } : toTeam ? { channel: 'team' as const } : {}),
             ...(multipleChats && !toTeam ? { threadId: state.activeChatId } : {}),
             ...(state.sessionId ? { sessionId: state.sessionId } : {}),
           },
@@ -377,6 +400,17 @@ export function createAgent(options: CreateAgentOptions): Agent {
             case 'escalated':
               openedTeam = true;
               openTeam(chunk.data);
+              break;
+            case 'sources':
+              if (assistant && chunk.data) {
+                try {
+                  const parsed = JSON.parse(chunk.data) as KnowledgeSource[];
+                  if (Array.isArray(parsed)) assistant.sources = parsed.filter((x) => x && typeof x.url === 'string' && typeof x.title === 'string');
+                } catch {
+                  /* malformed frame: show the answer without sources */
+                }
+                publish();
+              }
               break;
             case 'relayed':
               relayed = true;
@@ -419,6 +453,64 @@ export function createAgent(options: CreateAgentOptions): Agent {
       } finally {
         inFlight = undefined;
       }
+    },
+
+    async requestHandoff(): Promise<HandoffResult> {
+      const failed = (message: string): HandoffResult => {
+        failWith(message);
+        return { delivered: false, message };
+      };
+      if (destroyed) return { delivered: false, message: 'The assistant is closed.' };
+      if (state.teamOpen) return { delivered: true, message: '' };
+      commitContext();
+      if (!committedContext) return failed('The page context is not ready yet. Try again in a moment.');
+      let hostToken: string | null | undefined;
+      try {
+        hostToken = await options.getHostToken();
+      } catch {
+        hostToken = undefined;
+      }
+      if (!hostToken) return failed('You need to be signed in to contact support.');
+
+      let body: Partial<HandoffResponse> = {};
+      try {
+        const response = await fetch(`${gatewayBase}/v1/handoff`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${hostToken}` },
+          body: JSON.stringify({
+            product: options.product,
+            context: committedContext,
+            ...(state.sessionId ? { sessionId: state.sessionId } : {}),
+          }),
+        });
+        body = (await response.json().catch(() => ({}))) as Partial<HandoffResponse>;
+        if (!response.ok) return failed(response.status === 401 ? 'Your session expired. Refresh the page and try again.' : 'Support is unavailable right now. Please try again.');
+      } catch {
+        return failed('Could not reach support. Check your connection and try again.');
+      }
+      if (body.sessionId) state.sessionId = body.sessionId;
+      const message = body.message ?? '';
+      if (!body.delivered) return failed(message || 'Support is unavailable right now. Please try again.');
+      state.error = undefined;
+      if (state.status === 'error') state.status = 'idle';
+      openTeam(message);
+      if (!lanesEnabled) state.status = 'escalated';
+      publish();
+      return { delivered: true, message };
+    },
+
+    addLocalMessage(role, content, meta) {
+      const message = addMessage(role, content);
+      message.local = true;
+      if (meta) message.meta = meta;
+      publish();
+      return message;
+    },
+
+    removeMessage(id) {
+      const before = state.messages.length;
+      state.messages = state.messages.filter((m) => m.id !== id);
+      if (state.messages.length !== before) publish();
     },
 
     setLane(lane) {
@@ -495,6 +587,8 @@ export function createAgent(options: CreateAgentOptions): Agent {
     async startVoice() {
       if (destroyed || state.voiceActive || state.status === 'voice-connecting') return;
       if (state.status === 'sending' || state.status === 'streaming') return;
+      const epoch = ++voiceEpoch;
+      const stillThisCall = () => epoch === voiceEpoch && !destroyed;
       // Voice talks to the assistant, so show its tab.
       if (state.lane === 'team') {
         state.lane = 'assistant';
@@ -533,12 +627,28 @@ export function createAgent(options: CreateAgentOptions): Agent {
           ...(state.sessionId ? { sessionId: state.sessionId } : {}),
         });
 
+        if (!stillThisCall()) {
+          teardownVoice();
+          publish();
+          return;
+        }
+
         state.sessionId = boot.sessionId;
         vapiClient = boot.vapi;
         voiceFingerprint = contextFingerprint(committedContext);
         voiceTranscriptIds = {};
 
         vapiClient.on('message', handleVoiceMessage);
+        vapiClient.on('speech-start', () => {
+          if (!stillThisCall()) return;
+          state.voiceSpeaking = true;
+          publish();
+        });
+        vapiClient.on('speech-end', () => {
+          if (!stillThisCall()) return;
+          state.voiceSpeaking = false;
+          publish();
+        });
         vapiClient.on('audio', (player) => {
           player.volume = 1;
           void player.play().catch(() => {
@@ -546,14 +656,16 @@ export function createAgent(options: CreateAgentOptions): Agent {
           });
         });
         vapiClient.on('call-start', () => {
+          if (!stillThisCall()) return;
           markVoiceLive();
         });
         vapiClient.on('call-start-progress', (event) => {
-          if (state.status !== 'voice-connecting') return;
+          if (!stillThisCall() || state.status !== 'voice-connecting') return;
           state.voiceStatusLabel = VOICE_PROGRESS_LABELS[event.stage] ?? 'Connecting…';
           publish();
         });
         vapiClient.on('call-start-success', (event) => {
+          if (!stillThisCall()) return;
           if (event.callId && state.sessionId) {
             void linkVoiceCall({
               gatewayUrl: options.gatewayUrl,
@@ -568,12 +680,14 @@ export function createAgent(options: CreateAgentOptions): Agent {
           markVoiceLive();
         });
         vapiClient.on('call-end', () => {
+          if (!stillThisCall()) return;
           teardownVoice();
           publish();
           // The agent may have handed off mid-call; pick up the team thread if so.
           void pollTeam();
         });
         vapiClient.on('call-start-failed', (event) => {
+          if (!stillThisCall()) return;
           const message = event.error?.trim() || 'The voice call could not start. Try again or use chat.';
           teardownVoice();
           state.error = message;
@@ -582,6 +696,7 @@ export function createAgent(options: CreateAgentOptions): Agent {
           publish();
         });
         vapiClient.on('error', (error) => {
+          if (!stillThisCall()) return;
           const raw =
             typeof error === 'object' && error !== null && 'error' in error
               ? (error as { error?: { message?: string } }).error?.message
@@ -604,10 +719,21 @@ export function createAgent(options: CreateAgentOptions): Agent {
         } else {
           await vapiClient.start(boot.assistantId, { variableValues: boot.variableValues });
         }
+        if (!stillThisCall()) {
+          void vapiClient.stop().catch(() => undefined);
+          teardownVoice();
+          publish();
+          return;
+        }
         if (state.status === 'voice-connecting') {
           markVoiceLive();
         }
       } catch (error) {
+        if (!stillThisCall()) {
+          teardownVoice();
+          publish();
+          return;
+        }
         teardownVoice();
         const message =
           error instanceof GatewayError
@@ -621,16 +747,26 @@ export function createAgent(options: CreateAgentOptions): Agent {
     },
 
     stopVoice() {
-      if (!vapiClient) return;
-      void vapiClient.stop().finally(() => {
-        teardownVoice();
-        publish();
-      });
+      voiceEpoch += 1;
+      const client = vapiClient;
+      const wasLive = state.voiceActive || state.status === 'voice-connecting';
+      teardownVoice();
+      if (wasLive) publish();
+      if (client) void client.stop().catch(() => undefined);
+    },
+
+    toggleVoiceMute() {
+      if (!vapiClient || !state.voiceActive) return;
+      const next = !state.voiceMuted;
+      vapiClient.setMuted(next);
+      state.voiceMuted = next;
+      publish();
     },
 
     reset() {
+      voiceEpoch += 1;
       inFlight?.abort();
-      if (vapiClient) void vapiClient.stop();
+      if (vapiClient) void vapiClient.stop().catch(() => undefined);
       teardownVoice();
       stopTeamPolling();
       state.sessionId = undefined;
@@ -663,9 +799,10 @@ export function createAgent(options: CreateAgentOptions): Agent {
 
     destroy() {
       destroyed = true;
+      voiceEpoch += 1;
       stopTeamPolling();
       inFlight?.abort();
-      if (vapiClient) void vapiClient.stop();
+      if (vapiClient) void vapiClient.stop().catch(() => undefined);
       teardownVoice();
       if (debounceTimer) clearTimeout(debounceTimer);
       emitter.clear();

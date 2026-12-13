@@ -1,0 +1,23 @@
+{
+  "product": "rallio",
+  "assistantId": "54617d39-fbcc-4198-ab0f-edd3044da012",
+  "squadId": "23053e4e-ce51-43b9-b17a-55b5c8acc1ee",
+  "displayName": "Rallio Assistant",
+  "systemPromptRef": "prompts/rallio.md",
+  "tools": ["get_context", "escalate_to_human", "search_knowledge", "get_support_history"],
+  "knowledgeCorpora": ["rallio-help"],
+  "inheritGlobalVapiTarget": false,
+  "escalation": {
+    "channel": "intercom",
+    "connectedMessage": "You’re connected with Rallio Support. Your conversation has been shared."
+  },
+  "features": {
+    "voice": true,
+    "escalation": true,
+    "supportHistory": true,
+    "relatedIssues": true,
+    "sourceReferences": true,
+    "accountData": false,
+    "phone": true
+  }
+}

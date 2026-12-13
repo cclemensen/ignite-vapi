@@ -58,6 +58,22 @@ importers:
         specifier: ^5.7.3
         version: 5.9.3
 
+  apps/rallio-web:
+    dependencies:
+      '@ignite/agent-contract':
+        specifier: workspace:*
+        version: link:../../packages/contract
+      '@ignite/agent-sdk':
+        specifier: workspace:*
+        version: link:../../packages/agent-sdk
+    devDependencies:
+      typescript:
+        specifier: ^5.7.3
+        version: 5.9.3
+      vite:
+        specifier: ^6.0.7
+        version: 6.4.3(@types/node@22.20.1)(tsx@4.23.12)
+
   examples/onboarding-demo:
     dependencies:
       '@ignite/agent-contract':
