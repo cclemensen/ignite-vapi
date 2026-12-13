@@ -43,6 +43,8 @@ export function createAgent(options: CreateAgentOptions): Agent {
   let inFlight: AbortController | undefined;
   let destroyed = false;
   let vapiClient: VoiceClient | undefined;
+  /** Bumped on stop/reset so an in-flight start cannot revive a cancelled call. */
+  let voiceEpoch = 0;
   let voiceFingerprint: string | undefined;
   let voiceTranscriptIds: { user?: string; assistant?: string } = {};
   let voiceContextUnsub: (() => void) | undefined;
@@ -67,6 +69,8 @@ export function createAgent(options: CreateAgentOptions): Agent {
     escalated: false,
     open: options.ui?.startOpen ?? false,
     voiceActive: false,
+    voiceSpeaking: false,
+    voiceMuted: false,
   };
 
   /** Keeps the active chat's summary (title, count) in step with its messages. */
@@ -229,6 +233,8 @@ export function createAgent(options: CreateAgentOptions): Agent {
     voiceFingerprint = undefined;
     voiceTranscriptIds = {};
     state.voiceActive = false;
+    state.voiceSpeaking = false;
+    state.voiceMuted = false;
     state.voiceStatusLabel = undefined;
     if (state.status === 'voice-connecting' || state.status === 'voice-active') {
       state.status = 'idle';
@@ -495,6 +501,8 @@ export function createAgent(options: CreateAgentOptions): Agent {
     async startVoice() {
       if (destroyed || state.voiceActive || state.status === 'voice-connecting') return;
       if (state.status === 'sending' || state.status === 'streaming') return;
+      const epoch = ++voiceEpoch;
+      const stillThisCall = () => epoch === voiceEpoch && !destroyed;
       // Voice talks to the assistant, so show its tab.
       if (state.lane === 'team') {
         state.lane = 'assistant';
@@ -533,12 +541,28 @@ export function createAgent(options: CreateAgentOptions): Agent {
           ...(state.sessionId ? { sessionId: state.sessionId } : {}),
         });
 
+        if (!stillThisCall()) {
+          teardownVoice();
+          publish();
+          return;
+        }
+
         state.sessionId = boot.sessionId;
         vapiClient = boot.vapi;
         voiceFingerprint = contextFingerprint(committedContext);
         voiceTranscriptIds = {};
 
         vapiClient.on('message', handleVoiceMessage);
+        vapiClient.on('speech-start', () => {
+          if (!stillThisCall()) return;
+          state.voiceSpeaking = true;
+          publish();
+        });
+        vapiClient.on('speech-end', () => {
+          if (!stillThisCall()) return;
+          state.voiceSpeaking = false;
+          publish();
+        });
         vapiClient.on('audio', (player) => {
           player.volume = 1;
           void player.play().catch(() => {
@@ -546,14 +570,16 @@ export function createAgent(options: CreateAgentOptions): Agent {
           });
         });
         vapiClient.on('call-start', () => {
+          if (!stillThisCall()) return;
           markVoiceLive();
         });
         vapiClient.on('call-start-progress', (event) => {
-          if (state.status !== 'voice-connecting') return;
+          if (!stillThisCall() || state.status !== 'voice-connecting') return;
           state.voiceStatusLabel = VOICE_PROGRESS_LABELS[event.stage] ?? 'Connecting…';
           publish();
         });
         vapiClient.on('call-start-success', (event) => {
+          if (!stillThisCall()) return;
           if (event.callId && state.sessionId) {
             void linkVoiceCall({
               gatewayUrl: options.gatewayUrl,
@@ -568,12 +594,14 @@ export function createAgent(options: CreateAgentOptions): Agent {
           markVoiceLive();
         });
         vapiClient.on('call-end', () => {
+          if (!stillThisCall()) return;
           teardownVoice();
           publish();
           // The agent may have handed off mid-call; pick up the team thread if so.
           void pollTeam();
         });
         vapiClient.on('call-start-failed', (event) => {
+          if (!stillThisCall()) return;
           const message = event.error?.trim() || 'The voice call could not start. Try again or use chat.';
           teardownVoice();
           state.error = message;
@@ -582,6 +610,7 @@ export function createAgent(options: CreateAgentOptions): Agent {
           publish();
         });
         vapiClient.on('error', (error) => {
+          if (!stillThisCall()) return;
           const raw =
             typeof error === 'object' && error !== null && 'error' in error
               ? (error as { error?: { message?: string } }).error?.message
@@ -604,10 +633,21 @@ export function createAgent(options: CreateAgentOptions): Agent {
         } else {
           await vapiClient.start(boot.assistantId, { variableValues: boot.variableValues });
         }
+        if (!stillThisCall()) {
+          void vapiClient.stop().catch(() => undefined);
+          teardownVoice();
+          publish();
+          return;
+        }
         if (state.status === 'voice-connecting') {
           markVoiceLive();
         }
       } catch (error) {
+        if (!stillThisCall()) {
+          teardownVoice();
+          publish();
+          return;
+        }
         teardownVoice();
         const message =
           error instanceof GatewayError
@@ -621,16 +661,26 @@ export function createAgent(options: CreateAgentOptions): Agent {
     },
 
     stopVoice() {
-      if (!vapiClient) return;
-      void vapiClient.stop().finally(() => {
-        teardownVoice();
-        publish();
-      });
+      voiceEpoch += 1;
+      const client = vapiClient;
+      const wasLive = state.voiceActive || state.status === 'voice-connecting';
+      teardownVoice();
+      if (wasLive) publish();
+      if (client) void client.stop().catch(() => undefined);
+    },
+
+    toggleVoiceMute() {
+      if (!vapiClient || !state.voiceActive) return;
+      const next = !state.voiceMuted;
+      vapiClient.setMuted(next);
+      state.voiceMuted = next;
+      publish();
     },
 
     reset() {
+      voiceEpoch += 1;
       inFlight?.abort();
-      if (vapiClient) void vapiClient.stop();
+      if (vapiClient) void vapiClient.stop().catch(() => undefined);
       teardownVoice();
       stopTeamPolling();
       state.sessionId = undefined;
@@ -663,9 +713,10 @@ export function createAgent(options: CreateAgentOptions): Agent {
 
     destroy() {
       destroyed = true;
+      voiceEpoch += 1;
       stopTeamPolling();
       inFlight?.abort();
-      if (vapiClient) void vapiClient.stop();
+      if (vapiClient) void vapiClient.stop().catch(() => undefined);
       teardownVoice();
       if (debounceTimer) clearTimeout(debounceTimer);
       emitter.clear();

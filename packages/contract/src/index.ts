@@ -575,6 +575,11 @@ export const productRegistryEntrySchema = z.object({
   displayName: z.string().min(1),
   systemPromptRef: z.string().min(1),
   tools: z.array(z.string()).default([]),
+  /**
+   * When set, `search_knowledge` for this product returns only these corpus
+   * folders (the first path segment under `knowledge/`, e.g. `rallio-help`).
+   */
+  knowledgeCorpora: z.array(z.string().min(1)).optional(),
   escalation: z
     .object({
       channel: z.enum(['ticket', 'queue', 'intercom']).default('queue'),

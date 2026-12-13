@@ -1,0 +1,60 @@
+# Render Blueprint — Rallio launch instance.
+# Create a NEW Render service from this file. Do not point the existing POC
+# service (render.yaml / name: agentkit, branch main) at this blueprint.
+#
+# Dashboard: New → Blueprint → this repo, branch `rallio`,
+# blueprint path `render.rallio.yaml`.
+services:
+  - type: web
+    name: rallio-support
+    runtime: docker
+    branch: rallio
+    dockerfilePath: ./apps/gateway/Dockerfile
+    dockerContext: .
+    plan: starter
+    healthCheckPath: /healthz
+    numInstances: 1
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: VAPI_MOCK
+        value: "false"
+      - key: VAPI_API_BASE_URL
+        value: https://api.vapi.ai
+      - key: DEMO_STATIC_DIR
+        value: /repo/examples/onboarding-demo/dist
+      - key: VAPI_PRIVATE_KEY
+        sync: false
+      - key: VAPI_ORG_ID
+        sync: false
+      - key: VAPI_PUBLIC_KEY
+        sync: false
+      - key: VAPI_TOOL_SECRET
+        sync: false
+      - key: HOST_JWT_SECRET
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: DEMO_SESSION_ENABLED
+        value: "true"
+      - key: DEMO_MOCK_SUPPORT_ENABLED
+        value: "false"
+      - key: KNOWLEDGE_INCLUDE_DEMO
+        value: "false"
+      - key: KNOWLEDGE_INCLUDE_DRAFT
+        value: "false"
+      - key: KNOWLEDGE_INCLUDE_PROPOSED
+        value: "false"
+      # Single Rallio assistant. Leave VAPI_SQUAD_ID unset — a squad id overrides every product.
+      - key: VAPI_ASSISTANT_ID
+        sync: false
+      - key: VAPI_WEBHOOK_SECRET
+        sync: false
+      # Same Rallio TEST workspace tokens as the POC, on this service's own Intercom app.
+      - key: INTERCOM_ACCESS_TOKEN
+        sync: false
+      - key: INTERCOM_CLIENT_SECRET
+        sync: false
+      - key: INTERCOM_ADMIN_ID
+        sync: false

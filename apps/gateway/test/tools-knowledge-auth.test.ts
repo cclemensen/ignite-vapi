@@ -4,6 +4,8 @@ import Fastify from 'fastify';
 import { canRetrieveOperational, env, isOnboardingAssistant } from '../src/env.js';
 import { loadKnowledge } from '../src/knowledge.js';
 import { registerToolRoutes } from '../src/routes/tools.js';
+import { createSession } from '../src/sessions.js';
+import type { RegisteredProduct } from '../src/registry.js';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { dirname } from 'node:path';
@@ -30,6 +32,12 @@ describe('knowledge access control helpers', () => {
 describe('search_knowledge server-side operational gate', () => {
   const app = Fastify({ logger: false });
   before(async () => {
+    app.decorate(
+      'registry',
+      new Map<string, RegisteredProduct>([
+        ['rallio', { knowledgeCorpora: ['universal'] } as RegisteredProduct],
+      ]),
+    );
     await loadKnowledge({ dir: FIXTURE_DIR, includeDemo: false, includeDraft: false, includeProposed: false });
     await registerToolRoutes(app);
     await app.ready();
@@ -69,5 +77,25 @@ describe('search_knowledge server-side operational gate', () => {
     };
     assert.ok(data.chunks.every((c) => c.domain !== 'onboarding'));
     assert.ok(!data.chunks.some((c) => c.body.startsWith('ONBOARDING')));
+  });
+
+  test('a rallio session only searches its allowlisted corpus', async () => {
+    const session = createSession('rallio', { userId: 'sim_user_rallio_allowlist' });
+    const res = await app.inject({
+      method: 'POST',
+      url: '/v1/tools/search_knowledge',
+      headers: toolHeaders(),
+      payload: {
+        sessionId: session.id,
+        arguments: { query: 'submit a lead dispute', brand: 'five-star-rated' },
+      },
+    });
+    assert.equal(res.statusCode, 200);
+    const data = JSON.parse((res.json() as { results: Array<{ result: string }> }).results[0]!.result) as {
+      chunks: Array<{ body: string }>;
+    };
+    assert.ok(data.chunks.length > 0);
+    assert.ok(data.chunks.every((c) => c.body.startsWith('UNIVERSAL')));
+    assert.ok(!data.chunks.some((c) => c.body.startsWith('FSR-ONLY') || c.body.startsWith('BPR-ONLY')));
   });
 });

@@ -91,8 +91,12 @@ export interface AgentState {
   error?: string;
   open: boolean;
   voiceActive: boolean;
-  /** Shown in the voice bar while status is voice-connecting. */
+  /** Shown while status is voice-connecting. */
   voiceStatusLabel?: string;
+  /** True while the assistant is speaking on a live call. */
+  voiceSpeaking: boolean;
+  /** True when the customer's microphone is muted. */
+  voiceMuted: boolean;
 }
 
 export interface AgentEventMap {
@@ -134,8 +138,10 @@ export interface Agent {
   cancel(): void;
   /** Starts a browser WebRTC voice call via Vapi (public JWT from Gateway). */
   startVoice(): Promise<void>;
-  /** Ends the active voice call, if any. */
+  /** Ends the active voice call, if any. Also cancels a call that is still connecting. */
   stopVoice(): void;
+  /** Mutes or unmutes the microphone on a live call. */
+  toggleVoiceMute(): void;
   on<E extends AgentEventName>(event: E, handler: AgentEventHandler<E>): () => void;
   off<E extends AgentEventName>(event: E, handler: AgentEventHandler<E>): void;
   destroy(): void;

@@ -235,10 +235,12 @@ export async function registerToolRoutes(app: FastifyInstance): Promise<void> {
         };
       }
 
+      const corpora = session ? app.registry.get(session.product)?.knowledgeCorpora : undefined;
       const found = searchKnowledge(query, {
         brands,
         brandSource: source,
         domain,
+        ...(corpora && corpora.length > 0 ? { corpora } : {}),
         ...(args.success && args.data.topK ? { topK: args.data.topK } : {}),
         ...(requestedType ? { knowledgeType: requestedType } : {}),
       });

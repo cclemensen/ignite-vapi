@@ -49,6 +49,8 @@ interface IndexedChunk {
   chunk: KnowledgeChunk;
   meta: KnowledgeMetadata;
   file: string;
+  /** First path segment under `knowledge/`, e.g. `rallio-help`. Empty for root files. */
+  corpus: string;
 }
 
 interface BrandEntry {
@@ -544,6 +546,7 @@ export async function loadKnowledge(options: KnowledgeLoadOptions = {}): Promise
         },
         meta,
         file,
+        corpus: corpusIdFromFile(file),
       });
       for (const brand of meta.brands) countBy(nextStats.byBrand, brand);
       countBy(nextStats.byDomain, meta.domain);
@@ -578,6 +581,18 @@ export interface KnowledgeSearchOptions {
    * retrieve that domain. Pass `all` only for intentional cross-domain search.
    */
   domain?: KnowledgeDomain | 'all';
+  /**
+   * When non-empty, only these corpus folders are searchable. Brand filters
+   * still apply inside that set. Omit to search every loaded corpus.
+   */
+  corpora?: string[];
+}
+
+/** Corpus folder for a knowledge file, used by a product's `knowledgeCorpora` allowlist. */
+function corpusIdFromFile(file: string): string {
+  const normalized = file.replace(/\\/g, '/');
+  const slash = normalized.indexOf('/');
+  return slash === -1 ? '' : normalized.slice(0, slash);
 }
 
 const isUniversal = (item: IndexedChunk): boolean => item.meta.brands.includes(KNOWLEDGE_ALL_BRANDS);
@@ -608,9 +623,13 @@ export function searchKnowledge(query: string, options: KnowledgeSearchOptions =
   const knowledgeType = options.knowledgeType ?? 'customer';
   const brands = options.brands ?? [];
   const domain = options.domain ?? 'support';
+  const corpora = (options.corpora ?? []).map((id) => id.trim()).filter(Boolean);
 
   const eligible = corpus.filter(
-    (item) => item.meta.knowledgeType === knowledgeType && (domain === 'all' || item.meta.domain === domain),
+    (item) =>
+      (corpora.length === 0 || corpora.includes(item.corpus)) &&
+      item.meta.knowledgeType === knowledgeType &&
+      (domain === 'all' || item.meta.domain === domain),
   );
   const brandContext = { brands, source: options.brandSource ?? (brands.length > 0 ? 'argument' : 'none') } as const;
 

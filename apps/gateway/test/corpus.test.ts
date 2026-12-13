@@ -180,6 +180,26 @@ describe('rallio platform help (brands: all)', () => {
     assert.ok(result.chunks.some((c) => c.id.startsWith('rallio-help-')));
     for (const chunk of result.chunks) assert.deepEqual(chunk.brands, ['all']);
   });
+
+  test('rallio corpus allowlist excludes other brands and onboarding', () => {
+    const open = searchKnowledge('How do I submit a lead dispute?', { brands: [FSR], topK: 5 });
+    assert.ok(open.chunks.some((c) => c.id.startsWith('five-star-rated-')), 'fixture: an open search still returns Five Star Rated');
+
+    const limited = searchKnowledge('How do I submit a lead dispute?', { brands: [FSR], corpora: ['rallio-help'], topK: 5 });
+    assert.ok(limited.chunks.every((c) => c.id.startsWith('rallio-help-')));
+    assert.equal(limited.brandClarificationRequired, undefined);
+    assert.ok(!limited.chunks.some((c) => c.id.startsWith('five-star-rated-') || c.id.startsWith('best-pick-reports-')));
+
+    const onboarding = searchKnowledge('Where do I find my Google Ads customer ID?', {
+      domain: 'onboarding',
+      corpora: ['rallio-help'],
+    });
+    assert.ok(!onboarding.chunks.some((c) => c.id.startsWith('onboarding-')));
+    assert.ok(onboarding.chunks.every((c) => c.id.startsWith('rallio-help-')));
+
+    const post = searchKnowledge('How do I create and schedule a social post in Rallio?', { corpora: ['rallio-help'] });
+    assert.ok(post.chunks.some((c) => c.id.startsWith('rallio-help-')));
+  });
 });
 
 describe('unknown brand', () => {

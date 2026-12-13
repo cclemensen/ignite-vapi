@@ -1,0 +1,9 @@
+{
+  "product": "rallio",
+  "assistantId": "rallio-assistant-pending",
+  "displayName": "Rallio Support",
+  "systemPromptRef": "prompts/rallio.md",
+  "tools": ["get_context", "escalate_to_human", "search_knowledge", "get_support_history"],
+  "knowledgeCorpora": ["rallio-help"],
+  "escalation": { "channel": "intercom" }
+}
