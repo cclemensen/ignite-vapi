@@ -281,7 +281,9 @@ export async function registerToolRoutes(app: FastifyInstance): Promise<void> {
       if (session && featureEnabled(product, 'sourceReferences')) recordSources(session, found.chunks);
       // Help Desk answers depend on the customer's agreement — say what we know about it.
       const helpDeskAnswer = found.chunks.some((c) => c.brands?.includes('ignite-visibility'));
-      const data = helpDeskAnswer ? { ...found, customerCoverage: customerCoverage(session) } : found;
+      // Screenshots are shown by the widget; their links are noise to the model.
+      const forModel = { ...found, chunks: found.chunks.map(({ images: _images, ...chunk }) => chunk) };
+      const data = helpDeskAnswer ? { ...forModel, customerCoverage: customerCoverage(session) } : forModel;
       request.log.info(
         {
           sessionId: session?.id,

@@ -133,10 +133,18 @@ export const chatRequestSchema = z.object({
  */
 export type ChatChunkType = 'token' | 'done' | 'escalated' | 'relayed' | 'sources' | 'error';
 
+/** A screenshot from a help-center article. */
+export interface KnowledgeImage {
+  url: string;
+  alt?: string;
+}
+
 /** A help-center article an answer drew on, shown under the answer. */
 export interface KnowledgeSource {
   title: string;
   url: string;
+  /** Screenshots from the section the answer drew on, in article order. */
+  images?: KnowledgeImage[];
 }
 
 export interface ChatChunk {
@@ -331,6 +339,8 @@ export interface KnowledgeChunk {
   knowledgeType?: KnowledgeType;
   /** Public page the chunk was synced from, when there is one. */
   sourceUrl?: string;
+  /** Screenshots in this section, in order. Not part of `body`, so the model never reads the links. */
+  images?: KnowledgeImage[];
 }
 
 export type KnowledgeBrandSource = 'verified' | 'host' | 'argument' | 'query' | 'none';

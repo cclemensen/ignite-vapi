@@ -1,7 +1,7 @@
 ---
 source_url: "https://intercom.help/ralliohelpcenter/en/articles/6296003-converting-your-personal-instagram-to-a-business-account"
 lastmod: "2024-06-07T23:28:19.000Z"
-synced_at: "2026-11-18T19:27:49.266Z"
+synced_at: "2026-12-15T01:17:25.788Z"
 title: "Converting Your Personal Instagram to a Business Account"
 category: "Instagram"
 article_id: "6296003"
@@ -19,15 +19,19 @@ To switch your profile to a business account:
 
 1.  Go to your profile and tap
     
-    ![Menu](https://rallio-1db1e446138a.intercom-attachments-7.com/i/o/533014800/4ace11f1408312c633922750/assets?expires=1795154400&signature=44e9a13eb12065488e6b3ba1504102b8d7e339f48eb1a870c32b1949fb9ab3d5&req=cSMkFsh6lYFfFb4V1XW4gWufVWft08HA4AWIfnGPMWHbRSgLGX1UV2db1U04%0Aqppyo9tGV3PHB6qsomrrp7FxDQ%3D%3D%0A)
+    ![Menu](https://rallio-1db1e446138a.intercom-attachments-7.com/i/o/533014800/4ace11f1408312c633922750/assets)
     
     in the upper right corner.
     
 2.  Tap
     
+    ![Screenshot](https://rallio-1db1e446138a.intercom-attachments-7.com/i/o/533014805/c83061c8098218ff9b634507/assets)
+    
     **Settings.**
     
 3.  For some accounts, the **Switch to Professional Account** option will be listed directly under
+    
+    ![Screenshot](https://rallio-1db1e446138a.intercom-attachments-7.com/i/o/533014810/7816e121aa3d7955c030195b/assets)
     
     **Settings.**
     

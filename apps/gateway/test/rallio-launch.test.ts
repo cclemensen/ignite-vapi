@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
+import { readFile } from 'node:fs/promises';
 import { SignJWT } from 'jose';
 
 // Pin the environment before the Gateway's env module parses it (see voice-and-demo-auth.test.ts).
@@ -33,6 +34,7 @@ const { featureEnabled, toolAllowed } = await import('../src/registry.js');
 const { createSession, getSessionById } = await import('../src/sessions.js');
 const { findRelatedConversation } = await import('../src/related.js');
 const { MOCK_SUPPORT_HISTORY } = await import('../src/demo/mockHistory.js');
+const { clearImageCache, freshImages } = await import('../src/help-images.js');
 
 type FastifyApp = Awaited<ReturnType<typeof buildServer>>;
 
@@ -218,6 +220,38 @@ describe('Rallio launch scope', () => {
   });
 
   describe('chat', () => {
+    // The public article page, as Intercom serves it: the corpus screenshots with freshly signed links.
+    const realFetch = globalThis.fetch;
+    before(() => {
+      globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+        const url = String(input instanceof Request ? input.url : input);
+        if (!url.startsWith('https://intercom.help/ralliohelpcenter/')) return realFetch(input, init);
+        const slug = url.split('/').pop()!;
+        const article = await readFile(new URL(`../../../knowledge/rallio-help/${slug}.md`, import.meta.url), 'utf8');
+        const imgs = [...article.matchAll(/!\[[^\]]*\]\((https:\/\/[^)]+)\)/g)].map(
+          (m) => `<img src="${m[1]}?expires=9999999999&amp;signature=fresh">`,
+        );
+        return new Response(`<html><body>${imgs.join('')}</body></html>`, { headers: { 'content-type': 'text/html' } });
+      }) as typeof fetch;
+    });
+    after(() => {
+      globalThis.fetch = realFetch;
+      clearImageCache();
+    });
+
+    test('screenshots stay out of what the model reads', async () => {
+      const session = createSession('rallio', { userId: 'sim_user_shots' });
+      const res = await toolCall(app, 'search_knowledge', session.id, { query: 'create a post content creator' });
+      const body = res.json() as { results: Array<{ result?: string }> };
+      const found = JSON.parse(body.results[0]!.result!) as { chunks: Array<{ body: string; images?: unknown }> };
+      assert.ok(found.chunks.length > 0);
+      for (const chunk of found.chunks) {
+        assert.equal(chunk.images, undefined);
+        assert.doesNotMatch(chunk.body, /!\[|intercom-attachments|intercomcdn/);
+      }
+      assert.ok(getSessionById(session.id)?.pendingSources?.some((s) => s.images?.length), 'screenshots recorded for the widget');
+    });
+
     test('a Rallio answer carries its Help Center sources', async () => {
       const auth = await hostToken('sim_user_chat', { simulated: true });
       const res = await app.inject({
@@ -234,9 +268,12 @@ describe('Rallio launch scope', () => {
         .map((raw) => JSON.parse(raw) as { type: string; data?: string });
       const sources = frames.find((f) => f.type === 'sources');
       assert.ok(sources, 'expected a sources frame');
-      const list = JSON.parse(sources.data!) as Array<{ url: string }>;
+      const list = JSON.parse(sources.data!) as Array<{ url: string; images?: Array<{ url: string }> }>;
       assert.ok(list.length > 0 && list.length <= 2);
       for (const s of list) assert.match(s.url, /^https:\/\/intercom\.help\/ralliohelpcenter\//);
+      const images = list.flatMap((s) => s.images ?? []);
+      assert.ok(images.length > 0 && images.length <= 6, 'expected screenshots from the matched sections');
+      for (const image of images) assert.match(image.url, /\/i\/o\/\d+\/.+\?expires=9999999999&signature=fresh$/);
       assert.ok(frames.findIndex((f) => f.type === 'sources') < frames.findIndex((f) => f.type === 'done'));
     });
   });
@@ -252,5 +289,58 @@ describe('related-issue matcher', () => {
   test('skips the conversation that is open right now', () => {
     const current = MOCK_SUPPORT_HISTORY.map((c) => (c.id === 'demo_conv_1' ? { ...c, current: true } : c));
     assert.equal(findRelatedConversation('paid media analytics access', current), undefined);
+  });
+});
+
+describe('help screenshots', () => {
+  const article = 'https://intercom.help/ralliohelpcenter/en/articles/1-test';
+  const stored = [
+    { url: 'https://r.intercom-attachments-1.com/i/o/11/aa/one.jpeg' },
+    { url: 'https://downloads.intercomcdn.com/i/o/22/bb/two.jpg' },
+    { url: 'https://r.intercom-attachments-1.com/i/o/33/cc/gone.jpeg' },
+    { url: 'https://cdn.example.com/logo.png', alt: 'Logo' },
+  ];
+  const realFetch = globalThis.fetch;
+  let calls = 0;
+  let fail = false;
+  before(() => {
+    globalThis.fetch = (async () => {
+      calls += 1;
+      if (fail) throw new Error('offline');
+      return new Response(
+        '<img src="https://r.intercom-attachments-1.com/i/o/11/aa/one.jpeg?expires=5&amp;signature=new1"><img src="https://downloads.intercomcdn.com/i/o/22/bb/two.jpg?expires=5&amp;signature=new2">',
+      );
+    }) as typeof fetch;
+  });
+  after(() => {
+    globalThis.fetch = realFetch;
+    clearImageCache();
+  });
+
+  test('swaps in current links, keeps other hosts, drops screenshots the page no longer has', async () => {
+    clearImageCache();
+    assert.deepEqual(await freshImages(article, stored), [
+      { url: 'https://r.intercom-attachments-1.com/i/o/11/aa/one.jpeg?expires=5&signature=new1' },
+      { url: 'https://downloads.intercomcdn.com/i/o/22/bb/two.jpg?expires=5&signature=new2' },
+      { url: 'https://cdn.example.com/logo.png', alt: 'Logo' },
+    ]);
+  });
+
+  test('reads each article page once while its links are current', async () => {
+    clearImageCache();
+    calls = 0;
+    await freshImages(article, stored);
+    await freshImages(article, stored);
+    assert.equal(calls, 1);
+  });
+
+  test('a failed read shows no Intercom screenshots and is retried next time', async () => {
+    clearImageCache();
+    calls = 0;
+    fail = true;
+    assert.deepEqual(await freshImages(article, stored), [{ url: 'https://cdn.example.com/logo.png', alt: 'Logo' }]);
+    fail = false;
+    assert.equal((await freshImages(article, stored)).length, 3);
+    assert.equal(calls, 2);
   });
 });

@@ -1,7 +1,7 @@
 ---
 source_url: "https://intercom.help/ralliohelpcenter/en/articles/6989802-how-to-upload-photos-and-videos"
 lastmod: "2023-03-18T00:20:52.000Z"
-synced_at: "2026-11-18T19:27:49.272Z"
+synced_at: "2026-12-15T01:17:25.793Z"
 title: "How to Upload Photos and Videos"
 category: "Rallio Help Center"
 article_id: "6989802"

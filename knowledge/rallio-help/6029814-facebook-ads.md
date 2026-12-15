@@ -1,7 +1,7 @@
 ---
 source_url: "https://intercom.help/ralliohelpcenter/en/articles/6029814-facebook-ads"
 lastmod: "2022-06-20T15:48:25.000Z"
-synced_at: "2026-11-18T19:27:49.277Z"
+synced_at: "2026-12-15T01:17:25.795Z"
 title: "Facebook Ads"
 category: "Location Admin"
 article_id: "6029814"
@@ -31,9 +31,17 @@ A Facebook ad account must be connected to each location profile from which you�
 
 Any Rallio location admin can connect an ad account by going to Settings -> FB Ads & clicking Connect Now:
 
+![Screenshot](https://rallio-1db1e446138a.intercom-attachments-1.com/i/o/475211712/64ad401f8e2ad0701aad173c/EbAAij6-T01NzTFDA5A_-NE3K5P5vylgWw.jpeg)
+
 From here, you’ll need to choose which ad account you’d like to use and click Connect.
 
+![Screenshot](https://rallio-1db1e446138a.intercom-attachments-1.com/i/o/475211715/95988340dc7522152962bfa5/_6VRjMawGPonENYJg5iVqRXXafyhPjnA2g.jpeg)
+
 You will now have the opportunity to update your targeting preferences, as seen below. Once you’ve updated your targeting, choose Save Changes.
+
+![Screenshot](https://rallio-1db1e446138a.intercom-attachments-1.com/i/o/475211716/65ba8f5d39083902c04f8f8a/Tp4BCGdpBbVmacn43FJc9IwhU86AESd15w.jpeg)
+
+![Screenshot](https://rallio-1db1e446138a.intercom-attachments-1.com/i/o/475211719/12cd86778454ff88965f21cc/myXOlKWK20vLAwPVdcivP8YwinuPdwOCOA.jpeg)
 
 ### Facebook Boost Billing
 

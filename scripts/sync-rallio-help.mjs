@@ -139,6 +139,17 @@ export function blocksToMarkdown(blocks, turndown) {
   return parts.filter(Boolean).join('\n\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
+/**
+ * Intercom attachment links carry a signature that expires within a day or two.
+ * Keep the permanent part (`/i/o/<id>/…`); the Gateway fetches a fresh link
+ * from the public article when an answer shows the screenshot.
+ */
+export function stableImageLinks(markdown) {
+  return markdown
+    .replace(/!\[\]\(/g, '![Screenshot](')
+    .replace(/(!\[[^\]]*\]\(https:\/\/[^\s)/]*(?:intercom-attachments|intercomcdn\.com)[^\s)?]*)\?[^\s)]*\)/g, '$1)');
+}
+
 function buildArticleMarkdown({
   turndown,
   title,
@@ -150,7 +161,7 @@ function buildArticleMarkdown({
   extraFrontmatter = {},
 }) {
   const syncedAt = new Date().toISOString();
-  const mdBody = normalizeForChunker(bodyMarkdown, title, category);
+  const mdBody = normalizeForChunker(stableImageLinks(bodyMarkdown), title, category);
   const frontLines = [
     `source_url: ${JSON.stringify(sourceUrl)}`,
     `lastmod: ${JSON.stringify(lastmod || '')}`,
@@ -304,7 +315,7 @@ async function listViaPublicHelpCenter(turndown) {
 async function main() {
   loadDotEnv();
   const { dryRun, fullSync } = parseArgs(process.argv);
-  const turndown = createTurndown();
+  const turndown = createTurndown({ keepImages: true });
 
   await mkdir(OUT_DIR, { recursive: true });
   await mkdir(ARCHIVE_DIR, { recursive: true });
