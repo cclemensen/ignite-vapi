@@ -1,7 +1,7 @@
 ---
 source_url: "https://intercom.help/ralliohelpcenter/en/articles/9044670-support-contact"
-lastmod: "2025-02-04T00:20:39.000Z"
-synced_at: "2026-11-18T19:27:49.264Z"
+lastmod: "2026-11-23T20:00:02.000Z"
+synced_at: "2026-12-15T01:17:25.787Z"
 title: "Support Contact"
 category: "Support Contact"
 article_id: "9044670"
@@ -15,6 +15,6 @@ article_id: "9044670"
 
 Email/Chat - [Support@Rallio.com](mailto:Support@Rallio.com)
 
-Desktop Support [(229) 508-0279](tel:2295080279)
+Desktop Support [(910) 542-8854](https://\(910\)%20542-8854)
 
-Mobile App Support [(218) 413-5969](tel:2184135969)
+Mobile App Support [(329) 209-8659](https://\(329\)%20209-8659)

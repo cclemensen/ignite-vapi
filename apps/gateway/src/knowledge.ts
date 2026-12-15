@@ -10,6 +10,7 @@ import {
   type KnowledgeBrandSource,
   type KnowledgeChunk,
   type KnowledgeDomain,
+  type KnowledgeImage,
   type KnowledgeReviewStatus,
   type KnowledgeState,
   type KnowledgeType,
@@ -174,6 +175,21 @@ function resolveArticleTitle(content: string): string | undefined {
  * `category`; everything until the next `###`/`##` is `body`.
  * `idPrefix` (file slug) is prepended so headings in different files cannot collide.
  */
+const MARKDOWN_IMAGE = /!\[([^\]]*)\]\((https:\/\/[^\s)]+)\)/g;
+
+/** Moves `![alt](https://…)` images out of a section's text, keeping their order. */
+function splitImages(markdown: string): { text: string; images: KnowledgeImage[] } {
+  const images: KnowledgeImage[] = [];
+  const text = markdown
+    .replace(MARKDOWN_IMAGE, (_match, alt: string, url: string) => {
+      images.push({ url, ...(alt.trim() ? { alt: alt.trim() } : {}) });
+      return '';
+    })
+    .replace(/\n[ \t]*(?=\n)/g, '\n')
+    .replace(/\n{3,}/g, '\n\n');
+  return { text, images };
+}
+
 function parseMarkdownChunks(content: string, idPrefix = ''): KnowledgeChunk[] {
   const chunks: KnowledgeChunk[] = [];
   let category = '';
@@ -203,11 +219,19 @@ function parseMarkdownChunks(content: string, idPrefix = ''): KnowledgeChunk[] {
     }
     i -= 1;
 
-    const body = resolvePlaceholders(bodyLines.join('\n').trim());
+    const { text, images } = splitImages(bodyLines.join('\n'));
+    const body = resolvePlaceholders(text.trim());
     if (!body) continue;
 
     const id = idPrefix ? `${idPrefix}-${slugifyTitle(title)}` : slugifyTitle(title);
-    chunks.push({ id, title, category, body, ...(articleTitle ? { articleTitle } : {}) });
+    chunks.push({
+      id,
+      title,
+      category,
+      body,
+      ...(articleTitle ? { articleTitle } : {}),
+      ...(images.length ? { images } : {}),
+    });
   }
 
   return chunks;

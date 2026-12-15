@@ -1,7 +1,7 @@
 ---
 source_url: "https://intercom.help/ralliohelpcenter/en/articles/5992870-managing-your-reviews"
 lastmod: "2023-04-06T19:26:30.000Z"
-synced_at: "2026-11-18T19:27:49.271Z"
+synced_at: "2026-12-15T01:17:25.792Z"
 title: "Managing Your Reviews"
 category: "Hub User"
 article_id: "5992870"
@@ -38,15 +38,23 @@ There are six filters available to Rallio users:
 
 View relevant activity based on a specific date or date range.
 
+![Screenshot](https://rallio-1db1e446138a.intercom-attachments-1.com/i/o/467743828/1786d63cc4d09ef5eec4e734/trq_rgr_dLd_fjOPMEN6D_jIhqgoKyaeXw.jpeg)
+
 **Platform**
+
+![Screenshot](https://rallio-1db1e446138a.intercom-attachments-1.com/i/o/467743832/c2895e6e4194d2d8a820b67c/bqy63LXeKPlKely3PlJTxu2oOKdw4I7yaQ.jpeg)
 
 **Star Rating**
 
 Arrange activity by the review’s star rating.
 
+![Screenshot](https://rallio-1db1e446138a.intercom-attachments-1.com/i/o/467743835/48b95d69ef4fede4e8dc29e6/0y5tDBuXLW4510sGltfykqeh_-KP8UmNJA.jpeg)
+
 **Interaction Type**
 
 Show reviews based on interaction. Select Only Replied To from the dropdown to see activity that’s been marked complete, or Only Not Replied To for reviews that still need attention.
+
+![Screenshot](https://rallio-1db1e446138a.intercom-attachments-1.com/i/o/467743838/423a85ef44e2c411edc3ee4e/71jqcFjRQQp-Crh7vdKBYEv2r0D5Ip2Fmg.jpeg)
 
 **Status**
 
@@ -55,6 +63,8 @@ Sort by "opened" or "closed" reviews. "Closed" reviews are those that have been 
 **Locations**
 
 If you’re a Hub Owner or Admin, the Reviews tab will default to show all activity for all of your profile’s social platforms. To look at review activity for certain locations lists or child hubs, use the Location filter.
+
+![Screenshot](https://rallio-1db1e446138a.intercom-attachments-1.com/i/o/467743841/c9f0a31252d1cc6cf62a9834/0LUhTgaGkneWNld_wsfVYmg7Wnj_tCBfxQ.jpeg)
 
 ### Replying to Facebook and Google Reviews
 
@@ -65,6 +75,8 @@ The process for responding to reviews will vary slightly depending on the social
 ### Replying to Yelp Reviews
 
 For Yelp reviews, the response process is slightly different. Due to limitations imposed by Yelp, you’ll have to respond to reviews on their platform directly. Never fear! We’ve made this process quick and painless with the use of the Link icon:
+
+![Screenshot](https://rallio-1db1e446138a.intercom-attachments-1.com/i/o/467743844/b266d8dab7081a7568dfac3e/HC0HjPHX9RATuLlTOcxHDYfmPJbDCPWe6Q.png)
 
 **Pro Tip:** If your support team is working together to respond to reviews, this final step is important! Save your team time and ensure you’re marking reviews as “Closed” or “Replied To” each time you send out a response.
 

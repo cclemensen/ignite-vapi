@@ -8,6 +8,7 @@ import {
 } from '@ignite/agent-contract';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { buildVariableValues, normalizePageContext } from '../context-boot.js';
+import { withFreshImages } from '../help-images.js';
 import { verifyHostToken } from '../identity.js';
 import { addNote, replyAsUser, toIntercomHtml } from '../intercom.js';
 import { searchKnowledge } from '../knowledge.js';
@@ -135,7 +136,7 @@ export async function registerChatRoute(app: FastifyInstance): Promise<void> {
       const sources = session.pendingSources as KnowledgeSource[] | undefined;
       session.pendingSources = undefined;
       if (answer.trim() && sources?.length && featureEnabled(product, 'sourceReferences')) {
-        send({ type: 'sources', sessionId: session.id, data: JSON.stringify(sources) });
+        send({ type: 'sources', sessionId: session.id, data: JSON.stringify(await withFreshImages(sources)) });
       }
       // The teammate can't see the Assistant tab — mirror the exchange into their thread as a note.
       if (teamThread && answer.trim()) {

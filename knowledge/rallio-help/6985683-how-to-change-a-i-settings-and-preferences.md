@@ -1,7 +1,7 @@
 ---
 source_url: "https://intercom.help/ralliohelpcenter/en/articles/6985683-how-to-change-a-i-settings-and-preferences"
 lastmod: "2023-03-18T00:20:51.000Z"
-synced_at: "2026-11-18T19:27:49.272Z"
+synced_at: "2026-12-15T01:17:25.793Z"
 title: "How to Change A.I. Settings and Preferences"
 category: "Mobile App"
 article_id: "6985683"
@@ -17,7 +17,11 @@ Rallio A.I. is a great way to get extra help with your social media! Our A.I. ca
 
 To change the A.I. settings, first, you will want to tap on the _More_ button located on the bottom right. After the window expands, tap on _Settings_.
 
+![Screenshot](https://downloads.intercomcdn.com/i/o/673285174/5c6ccef02044713f31d7d097/IMG_0222.jpg)
+
 Once you are in your settings, tap on the top option, _A.I. Playbook_.
+
+![Screenshot](https://downloads.intercomcdn.com/i/o/673289523/75814530c3cebfc28e574f03/IMG_0228.jpg)
 
 Let's go over all the options found in this menu!
 

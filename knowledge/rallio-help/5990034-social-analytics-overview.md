@@ -1,7 +1,7 @@
 ---
 source_url: "https://intercom.help/ralliohelpcenter/en/articles/5990034-social-analytics-overview"
 lastmod: "2022-06-20T15:49:09.000Z"
-synced_at: "2026-11-18T19:27:49.277Z"
+synced_at: "2026-12-15T01:17:25.795Z"
 title: "Social Analytics Overview"
 category: "Location Admin"
 article_id: "5990034"
@@ -34,8 +34,16 @@ In this tab, you’ll find a few different metrics, each meant to provide differ
 
 To see analytics for a specific date or date range, just change the start and end dates using the date picker at the top of the screen.
 
+![Screenshot](https://rallio-1db1e446138a.intercom-attachments-1.com/i/o/467145743/c98dfe8366f5b3dc79756a76/NUjpEDegT9TZ8kvIGF2rLFdSRAPXPQEDXA.jpeg)
+
 ### You can also break it down by specific platform.
+
+![Screenshot](https://rallio-1db1e446138a.intercom-attachments-1.com/i/o/467145747/da4a33e1666276c38672b6c0/oAQY8h-uinX20aBfs_kOFl5GLYAvWZXTXg.jpeg)
 
 ### The graph will chart your follower growth, post engagement, and published posts throughout the specified date range. You can hover over the data points to get a snapshot of the analytics for that day.
 
+![Screenshot](https://rallio-1db1e446138a.intercom-attachments-1.com/i/o/467145751/fa0112ebc2e8ea64bba8f61d/zMWbIKVp11NkNX5As7YMIW2Js9CJxbTTfw.jpeg)
+
 ### Finally, the bottom will show the breakdown of the totals by platform.
+
+![Screenshot](https://rallio-1db1e446138a.intercom-attachments-1.com/i/o/467145754/9cc6dd52edd6b617bddeee81/5FsfGDkPuCF2ke5qafgPvsdlUa6EwvdeWQ.jpeg)

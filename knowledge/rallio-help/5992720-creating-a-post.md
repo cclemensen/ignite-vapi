@@ -1,7 +1,7 @@
 ---
 source_url: "https://intercom.help/ralliohelpcenter/en/articles/5992720-creating-a-post"
 lastmod: "2024-05-13T18:24:02.000Z"
-synced_at: "2026-11-18T19:27:49.268Z"
+synced_at: "2026-12-15T01:17:25.790Z"
 title: "Creating a Post"
 category: "Content Supplier Support Articles"
 article_id: "5992720"
@@ -34,9 +34,15 @@ From your Profile dashboard, you’ll be able to create and customize content fo
 
 1.Click the ‘Content' and ‘Creator’ tabs on the left side of your dashboard.
 
+![Screenshot](https://rallio-1db1e446138a.intercom-attachments-1.com/i/o/467709313/bdae4a07b7011ce505ec1ee1/lHp9YxbPNXCQNRg2wuNuTsuB_fIG5-7U4A.jpeg)
+
 2\. Click into the main text box and type or paste in your post content, including any links you'd like to share.
 
+![Screenshot](https://rallio-1db1e446138a.intercom-attachments-1.com/i/o/467709316/69fb1b23ffa6f70f92160418/hNuQUUe6UDyaVr3tfybh-gxYHHfQvyWNQw.jpeg)
+
 3\. Confirm which social networks you'd like to post to by clicking the appropriate icons
+
+![Screenshot](https://rallio-1db1e446138a.intercom-attachments-1.com/i/o/467709319/ae4e90e0102a51c1aceef062/pvJ0T0wVuAzIMZcjvA-JlUjSLzCHMrL9uw.jpeg)
 
 .
 
@@ -47,8 +53,12 @@ From your Profile dashboard, you’ll be able to create and customize content fo
 -   **Add Video:** To add a video, click on the **Video** icon and you will be greeted with an upload menu. From here, you can choose your video.
     
 
+![Screenshot](https://rallio-1db1e446138a.intercom-attachments-1.com/i/o/467709321/5622e12787688b9c581df354/BpPuRSMzd6lSdbuTiul9xo6yZmAbdkJeJw.jpeg)
+
 -   **Tags:** Tags can be applied to posts to help you organize your content in the profile database.
     
+
+![Screenshot](https://rallio-1db1e446138a.intercom-attachments-1.com/i/o/467709325/48e6a87a9c4af17ceffdce53/s7MUukW6hwYPetaXfJcDZi6Dh5TBYmorYQ.jpeg)
 
 -   **Add Boost:** To add a Facebook boost, click **Add Boost.** Confirm your boost settings.
     
@@ -70,6 +80,8 @@ After you’ve crafted your new post, you’ll have the following options:
 -   **Syndicate**
     
 
+![Screenshot](https://rallio-1db1e446138a.intercom-attachments-1.com/i/o/467709334/05e5417eb652aead7a9ac675/Hshlx9eJH3lGOEeYIXWgZDq-P2PhB-Al6A.jpeg)
+
 Since you are a Hub Admin, you’ll have full scheduling abilities and the option to have Location Admins Send Content for Approval, depending on the [posting permissions](http://help.rallio.com/creating-content/profile-posting-permissions) you have selected.
 
 ### **Scheduling Saved Content**
@@ -87,9 +99,17 @@ You’ll also be able to schedule any saved content directly from your Hub Conte
 5.  Confirm post content then select **Post Now** or enter a delivery criteria and select **Schedule**
     
 
+![Screenshot](https://rallio-1db1e446138a.intercom-attachments-1.com/i/o/467709338/ba93b00c9a0f8553d31765d9/YJCuK2oVCJYXpGXP5Ydxxu36XHuB46EtVQ.jpeg)
+
+![Screenshot](https://rallio-1db1e446138a.intercom-attachments-1.com/i/o/467709341/1dca5fb742d117303b8b3ff0/gmJQ6wG0ANWbk8oncKfTgaOaD3AoXMIoXw.jpeg)
+
+![Screenshot](https://rallio-1db1e446138a.intercom-attachments-1.com/i/o/467709343/deb96e7ed3ce38d692f2cc7a/-ZX3t7T0ZiVhtPLkuU_4eqwR5is2shAGWA.jpeg)
+
 ### Editing or Deleting Scheduled Posts
 
 Scheduled posts can be edited anytime before the set delivery date and time. Locate your post in the **Calendar**, click **edit** to type or paste in your edits, then click **Save**.
+
+![Screenshot](https://rallio-1db1e446138a.intercom-attachments-1.com/i/o/467709345/6bf4d4a13cee1fda1e6ccbd7/T4nsHggaq8cnDDp24sC7Z0Fq7N6sfWmcAA.jpeg)
 
 You can also delete content from the calendar prior to the set delivery date and time. Select the post in your Content Calendar, then click the red ‘Remove’ button on the post preview to delete.
 

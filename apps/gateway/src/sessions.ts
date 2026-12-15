@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { HostIdentity, KnowledgeChunk, KnowledgeSource, PageContext } from '@ignite/agent-contract';
 import { env } from './env.js';
+import { warmImages } from './help-images.js';
 
 export interface TranscriptEntry {
   role: 'user' | 'assistant' | 'system';
@@ -186,6 +187,8 @@ export function pushSupportMessage(session: Session, message: Omit<SupportMessag
 
 /** Articles shown under one answer. */
 export const MAX_SOURCES = 2;
+/** Screenshots kept per article: from the section that matched best. */
+export const MAX_SOURCE_IMAGES = 3;
 
 /** Keeps the distinct articles (by URL) a knowledge search surfaced this turn. */
 export function recordSources(session: Session, chunks: KnowledgeChunk[]): void {
@@ -195,7 +198,9 @@ export function recordSources(session: Session, chunks: KnowledgeChunk[]): void 
     const url = chunk.sourceUrl;
     const title = chunk.articleTitle ?? chunk.title;
     if (!url || !/^https:\/\//.test(url) || sources.some((s) => s.url === url)) continue;
-    sources.push({ title, url });
+    const images = chunk.images?.slice(0, MAX_SOURCE_IMAGES);
+    warmImages(url, images);
+    sources.push({ title, url, ...(images?.length ? { images } : {}) });
   }
   session.pendingSources = sources;
 }

@@ -1,7 +1,7 @@
 ---
 source_url: "https://intercom.help/ralliohelpcenter/en/articles/6029832-connecting-your-social-profiles"
 lastmod: "2022-06-20T15:48:27.000Z"
-synced_at: "2026-11-18T19:27:49.271Z"
+synced_at: "2026-12-15T01:17:25.792Z"
 title: "Connecting Your Social Profiles"
 category: "Location Admin"
 article_id: "6029832"
@@ -40,6 +40,8 @@ A few things to note:
 ### Revoking Access to a Social Network
 
 For any platform, click **Disconnect** to revoke Rallio’s access to the connected page.
+
+![Screenshot](https://rallio-1db1e446138a.intercom-attachments-1.com/i/o/475215001/45cefbd98d754c3cf8f4d5e7/RtyqEXUvyZ3ykluGpiZPZtsC18u1Diqu9g.jpeg)
 
 ### Common Questions
 

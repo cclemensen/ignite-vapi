@@ -459,6 +459,21 @@ async function* mockChatTurn(turn: VapiChatTurn): AsyncGenerator<VapiStreamEvent
 }
 
 const CONTINUING = /^\[Continuing earlier support conversation[^\]]*"([^"]+)"[^\]]*\]/i;
+const STEP_VERB = /\b(tap|click|select|enter|choose|open|go to|navigate)\b/i;
+
+/**
+ * Help Center prose, shaped the way prompts/rallio.md asks the model to answer:
+ * a lead line, numbered steps, and on-screen labels in bold (articles mark them
+ * with _underscores_). Sections that already have lists keep them.
+ */
+function shapeAsAnswer(body: string): string {
+  const text = body.replace(/(^|[\s(])_([^_\n]+?)([.,!?]?)_(?=[\s.,!?)]|$)/gm, '$1**$2**$3');
+  const paragraphs = text.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
+  if (paragraphs.some((p) => /^(\d+\.|[-*])\s/m.test(p))) return text;
+  const steps = paragraphs.slice(1).filter((p) => STEP_VERB.test(p)).slice(0, 6);
+  if (steps.length < 2) return text;
+  return [paragraphs[0], ...steps.map((step, i) => `${i + 1}. ${step.replace(/\s*\n\s*/g, ' ')}`)].join('\n');
+}
 
 /**
  * Local stand-in for the Rallio assistant: answers from the Rallio Help Center
@@ -485,7 +500,7 @@ async function* mockRallioTurn(userMessage: string): AsyncGenerator<VapiStreamEv
     yield* streamReply('I couldn’t find that in the Rallio Help Center. Could you tell me which feature or location you’re working with? I can also connect you with support.');
     return;
   }
-  const lines = top.body
+  const lines = shapeAsAnswer(top.body)
     .split('\n')
     .map((line) => line.trimEnd())
     .filter((line) => line.trim() && !/^(source|reference)\s*:/i.test(line.trim()));

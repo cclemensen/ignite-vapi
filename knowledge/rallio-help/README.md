@@ -25,6 +25,7 @@ node scripts/sync-rallio-help.mjs --dry-run
 2. **Not used:** `INTERCOM_ACCESS_TOKEN` (Rallio [TEST] POC handoff) — Gateway conversations only; the sync script never reads it.
 3. **Fallback:** Public Help Center JSON — discover collections from the home page, fetch `collections/{id}.json` and each `articles/{id}.json`, convert Intercom blocks → markdown.
 4. Normalizes headings for the Gateway `###` chunker; writes [`.sync-manifest.json`](./.sync-manifest.json); archives removed URLs under `_archived/`.
+5. Keeps article screenshots as `![Screenshot](…)` lines after the steps they show. Intercom signs image links and the signatures expire, so the sync stores the link without its query string (the `/i/o/<id>/` path is permanent). The Gateway keeps screenshots out of what the model reads, attaches up to 3 per source to answers, and swaps in a currently signed link read from the public article page at answer time.
 
 Restricted-audience Intercom articles are **not** synced in v1.
 

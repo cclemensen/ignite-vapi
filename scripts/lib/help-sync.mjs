@@ -6,7 +6,11 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import TurndownService from 'turndown';
 
-export function createTurndown() {
+/**
+ * @param {{ keepImages?: boolean }} [options] `keepImages` keeps images that have
+ * no alt text (most help-center screenshots) as `![Screenshot](src)`.
+ */
+export function createTurndown({ keepImages = false } = {}) {
   const turndown = new TurndownService({
     headingStyle: 'atx',
     bulletListMarker: '-',
@@ -16,7 +20,10 @@ export function createTurndown() {
   turndown.addRule('stripEmptyImages', {
     filter: (node) =>
       node.nodeName === 'IMG' && !(node.getAttribute('alt') || '').trim(),
-    replacement: () => '',
+    replacement: (_content, node) => {
+      const src = keepImages ? (node.getAttribute('src') || '').trim() : '';
+      return src ? `![Screenshot](${src})` : '';
+    },
   });
   return turndown;
 }

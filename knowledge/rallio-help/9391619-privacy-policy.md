@@ -1,7 +1,7 @@
 ---
 source_url: "https://intercom.help/ralliohelpcenter/en/articles/9391619-privacy-policy"
 lastmod: "2024-06-07T23:28:21.000Z"
-synced_at: "2026-11-18T19:27:49.265Z"
+synced_at: "2026-12-15T01:17:25.787Z"
 title: "Privacy Policy"
 category: "Mobile App"
 article_id: "9391619"
