@@ -1,0 +1,162 @@
+/* Rallio Assistant refresh: a compact, quieter look layered on the verbatim prototype CSS. */
+
+:host{--navy:#013a6f;--blue:#2584f2;--blue-press:#1a6fd8;--blue-ink:#1a6fd8;--blue-soft:#eaf3fe;--blue-line:#c9defa;--ink:#10263d;--text:#2a3d52;--muted:#5f7186;--line:#e3e9f0;--soft:#f5f8fb;--ease:cubic-bezier(.2,.8,.2,1);color:var(--ink);interpolate-size:allow-keywords}
+button:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+
+/* Panel: a portrait card, 400 × 680 (shorter only when the window is), with a soft Rallio-blue glow at the top */
+.panel{width:400px;height:min(680px,calc(100vh - 48px));border:1px solid #01274a14;border-radius:22px;background:radial-gradient(140% 50% at 50% -14%,#dcebff 0%,#eef5ff 40%,#fff0 72%),#fff;box-shadow:0 32px 72px -24px #01274a4d,0 12px 28px -14px #01274a2e,0 0 0 .5px #01274a0f;transform-origin:100% 100%;animation:rallio-open .24s var(--ease) both;transition:width .22s var(--ease),height .22s var(--ease)}
+.panel.expanded{width:min(680px,calc(100vw - 48px));height:min(790px,calc(100vh - 48px))}
+.panel .body{flex:1 1 auto;min-height:0;padding:16px 18px 18px;scrollbar-width:thin;scrollbar-color:#cfd9e4 transparent}
+
+/* Launcher: round Rallio mark with an "Ask Rallio" label */
+.launch{right:24px;bottom:24px;align-items:center;gap:9px;padding:5px 16px 5px 5px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--navy);font-size:14px;font-weight:650;letter-spacing:-.1px;box-shadow:0 8px 24px #01274a24,0 1px 3px #01274a14;animation:rallio-in .2s var(--ease) both;transition:transform .15s var(--ease),box-shadow .15s var(--ease)}
+.launch:hover{transform:translateY(-1px);box-shadow:0 12px 28px #01274a2e,0 1px 3px #01274a14}
+.launch-mark{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(140deg,var(--blue),var(--navy));color:#fff}
+.launch-mark svg{width:19px;height:19px;stroke-width:1.9}
+
+/* Header: smaller mark, page title underneath; its edge appears once the conversation scrolls */
+.head{gap:10px;padding:12px 10px 12px 16px;border-bottom:1px solid transparent;background:transparent;transition:border-color .2s}
+.head.scrolled{border-bottom-color:var(--line)}
+.head .mark{width:30px;height:30px;border-radius:50%;background:linear-gradient(140deg,var(--blue),var(--navy));color:#fff}
+.head .mark svg{width:16px;height:16px;stroke-width:1.9}
+.head strong{font-size:14px;font-weight:650;line-height:1.25;color:var(--ink)}
+.head .sub{margin-top:1px;font-size:12px;line-height:1.3;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.head .tools .icon{width:32px;height:32px;border-radius:8px;color:#687a8e}
+.head .tools .icon svg{width:18px;height:18px}
+.icon:hover{background:var(--soft);color:var(--ink)}
+.more-menu{top:38px;width:200px;padding:4px;border-color:var(--line);border-radius:12px;box-shadow:0 12px 28px #01274a1f}
+.more-menu button{padding:9px 10px;border-radius:8px;font-size:13px;color:var(--ink)}
+.more-menu button:hover{background:var(--soft)}
+
+/* Opening view: greeting centered in the space, the page's suggestions as cards by the composer */
+.body.is-welcome{display:flex;flex-direction:column;padding:8px 18px 10px}
+.welcome{margin:auto 0;padding:0 8px 20px;text-align:center;animation:rallio-in .32s var(--ease) both}
+.hero-mark{position:relative;display:grid;place-items:center;width:56px;height:56px;margin:0 auto 18px;border-radius:50%;background:radial-gradient(circle at 30% 24%,#62adff 0%,var(--blue) 42%,var(--navy) 100%);color:#fff;box-shadow:0 14px 30px -10px #2584f2a6,inset 0 1px 1px #ffffff66}
+.hero-mark::before{content:'';position:absolute;inset:-14px;z-index:-1;border-radius:50%;background:radial-gradient(circle,#2584f233 0%,#2584f200 68%);animation:rallio-breathe 4.5s ease-in-out infinite}
+.hero-mark svg{width:25px;height:25px;stroke-width:1.8}
+.welcome h2.hello{margin:0;font-size:23px;font-weight:650;line-height:1.2;letter-spacing:-.55px;color:var(--ink)}
+.welcome .intro{max-width:290px;margin:8px auto 0;font-size:13.5px;line-height:1.5;color:var(--muted)}
+.suggestions{display:flex;flex-direction:column;gap:6px;margin:0}
+.suggestion{display:flex;align-items:center;width:100%;gap:11px;padding:8px 12px 8px 8px;border:1px solid var(--line);border-radius:14px;background:#fff;box-shadow:0 1px 2px #01274a0a;font-size:13.5px;font-weight:550;line-height:1.3;color:var(--ink);text-align:left;animation:rallio-in .32s var(--ease) both;animation-delay:calc(var(--i,0) * 45ms + 90ms);transition:border-color .15s,box-shadow .15s,transform .15s var(--ease)}
+.suggestion .s-icon{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--blue-soft);color:var(--blue-ink)}
+.suggestion .s-icon svg,.suggestion .s-go svg{color:inherit}
+.suggestion .s-icon svg{width:16px;height:16px}
+.suggestion .s-go{display:grid;margin-left:auto;color:#b3c1cf;transition:color .15s,transform .15s var(--ease)}
+.suggestion .s-go svg{width:15px;height:15px}
+.suggestion:hover{border-color:var(--blue-line);box-shadow:0 8px 20px -10px #2584f266;transform:translateY(-1px)}
+.suggestion:hover .s-go{color:var(--blue);transform:translateX(2px)}
+
+/* Composer: one rounded field, Talk inside, Send once there is text */
+.foot{position:relative;padding:4px 14px 12px;background:transparent}
+.foot::before{content:'';position:absolute;left:0;right:0;bottom:100%;height:18px;background:linear-gradient(#fff0,#fff);pointer-events:none}
+.foot .compose{gap:6px;min-height:50px;padding:6px 7px 6px 17px;border:1px solid #01274a1f;border-radius:25px;background:#fff;box-shadow:0 1px 2px #01274a0a,0 10px 26px -14px #01274a40;transition:border-color .15s,box-shadow .15s}
+.foot .compose:focus-within{border-color:var(--blue);box-shadow:0 0 0 4px #2584f21f,0 10px 26px -14px #01274a40}
+.foot .compose input{padding:8px 0;font-size:14px}
+.foot .compose input::placeholder{font-size:14px;color:#7b8ca0}
+.foot .actions{gap:4px}
+.foot .voice{position:relative;isolation:isolate;overflow:hidden;gap:7px;height:36px;min-height:36px;padding:0 15px 0 13px;border-radius:18px;background:linear-gradient(135deg,#3d97ff 0%,var(--blue) 35%,#1658c2 70%,var(--navy) 100%);color:#fff;font-size:12.5px;font-weight:650;letter-spacing:.1px;box-shadow:0 4px 12px #2584f247,inset 0 1px 0 #ffffff40;transition:transform .15s var(--ease),box-shadow .15s var(--ease)}
+.foot .voice::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(105deg,transparent 30%,#ffffff4d 50%,transparent 70%);transform:translateX(-120%);transition:transform .65s var(--ease)}
+.foot .voice:hover{filter:none;transform:translateY(-1px);box-shadow:0 7px 18px #2584f259,inset 0 1px 0 #ffffff4d}
+.foot .voice:hover::after{transform:translateX(120%)}
+.foot .voice:active{transform:scale(.97);box-shadow:0 2px 8px #2584f240,inset 0 1px 0 #ffffff40}
+.foot .voiceglyph{height:16px;gap:2px}
+.foot .voiceglyph i{width:2.5px;height:6px;border-radius:2px;background:#fff;animation:rallio-talk 1.3s ease-in-out infinite}
+.foot .voiceglyph i:nth-child(2),.foot .voiceglyph i:nth-child(4){height:11px;animation-delay:-.2s}
+.foot .voiceglyph i:nth-child(3){height:16px;animation-delay:-.4s}
+.foot .voiceglyph i:nth-child(4){animation-delay:-.6s}
+.foot .voiceglyph i:nth-child(5){animation-delay:-.8s}
+.foot .send{width:36px;height:36px;border-radius:50%;background:var(--blue);color:#fff;transition:background .15s}
+.foot .send:hover{background:var(--blue-press)}
+.foot .send svg{width:17px;height:17px}
+.compose:not(.has-text) .send,.compose.has-text .voice{display:none}
+.foot .bottom{justify-content:center;margin-top:9px;padding:0}
+.foot .human{gap:5px;font-size:12px;font-weight:500;color:var(--muted)}
+.foot .human svg{width:14px;height:14px}
+.foot .human:hover{color:var(--navy);text-decoration:underline}
+
+/* Voice bar: Rallio navy */
+.voicebar{gap:10px;padding:7px 7px 7px 12px;border-radius:14px;background:var(--navy)}
+.voicebar.on{margin-bottom:8px;border-radius:14px}
+.voicebar .wave{width:28px;height:22px;gap:3px}
+.voicebar .wave i{width:3px;background:#8cc2ff;animation-name:rallio-wave}
+.voicebar.muted .wave i{animation:none;height:4px}
+.voicebar strong{font-size:13px;font-weight:600}
+.voicebar .icon{margin-left:auto;width:32px;height:32px;color:#cfe3ff}
+.voicebar .icon:hover{background:#ffffff1f;color:#fff}
+.voicebar .end{margin-left:0;padding:6px 14px;border:1px solid #ffffff40;border-radius:999px;background:#ffffff1a;color:#fff;font-weight:650}
+.voicebar .end:hover{background:#ffffff2e}
+
+/* Conversation */
+.enter{animation:rallio-in .18s var(--ease) both}
+.message{margin:0 0 14px}
+.message.user{width:fit-content;max-width:85%;margin:0 0 14px auto;padding:7px 12px;border-radius:14px 14px 4px 14px;background:var(--blue-soft);color:var(--navy);font-size:13.5px;line-height:1.45}
+.message.assistant{margin-bottom:16px;padding:0}
+.message.assistant>small{gap:6px;margin-bottom:4px;font-size:11.5px;font-weight:600;color:var(--muted)}
+.answer-mark{width:18px;height:18px;border-radius:50%;background:var(--blue-soft);color:var(--blue-ink)}
+.answer-mark svg{width:11px;height:11px}
+.answer-content{font-size:13.5px;line-height:1.55;color:var(--text)}
+.answer-content p{margin:0 0 8px}
+.answer-content h3{margin:12px 0 4px;font-size:13.5px;color:var(--ink)}
+.answer-content a{color:var(--blue-ink)}
+.answer-content ol,.answer-content ul{margin:6px 0 10px;padding-left:0;list-style:none}
+.answer-content li{position:relative;margin:5px 0;padding-left:26px}
+.answer-content ol>li::before{content:attr(data-step);position:absolute;left:0;top:1.5px;width:18px;height:18px;border-radius:50%;background:var(--blue-soft);color:var(--navy);font-size:11px;font-weight:650;line-height:18px;text-align:center}
+.answer-content ul>li::before{content:'';position:absolute;left:7px;top:.62em;width:5px;height:5px;border-radius:50%;background:#9db1c6}
+.answer-content strong{padding:0 5px;border:1px solid var(--line);border-radius:5px;background:var(--soft);color:var(--ink);font-size:.92em;font-weight:600;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.answer-content h3 strong{padding:0;border:0;background:none;font-size:inherit}
+.answer-content code{border-radius:4px;background:var(--soft)}
+.thinking{display:inline-block;font-size:13px;color:var(--muted);background:linear-gradient(90deg,var(--muted) 30%,#c3cfdb 50%,var(--muted) 70%) 0 0/300% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:rallio-shimmer 1.6s linear infinite}
+
+/* Source: one footnote line */
+.message.assistant .source{display:flex;align-items:center;gap:6px;margin-top:8px;padding:0;border:0;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden}
+.message.assistant .sourceLabel{flex:none;margin:0;font-size:11.5px;font-weight:500;color:var(--muted)}
+.message.assistant .sourceLink{display:inline-flex;align-items:center;gap:3px;flex:0 1 auto;min-width:0;padding:0;font-size:11.5px;font-weight:500;line-height:1.4;color:var(--blue-ink)}
+.message.assistant .sourceLink+.sourceLink::before{content:'·';margin-right:3px;color:#9fb0c1}
+.sourceTitle{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.sourceLink .external{flex:none;width:11px;height:11px;margin:0}
+.sourceLink .external svg{width:11px;height:11px}
+
+/* Notices, follow-up choices, related conversation, history */
+.notice{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--soft);font-size:12.5px;color:var(--text)}
+.feedback{gap:6px;margin-top:8px}
+.feedback button{padding:5px 11px;border:1px solid var(--line);border-radius:999px;background:#fff;font-size:12px;color:var(--navy)}
+.feedback button:hover{border-color:var(--blue-line);background:var(--blue-soft)}
+.feedback button:disabled{opacity:.5;cursor:default}
+.casecard{border-color:var(--line);border-radius:12px}
+.caselink,.historyhead button{color:var(--blue-ink)}
+.historyhead{padding:0 0 12px}
+.historyhead h2{margin:6px 0 2px;font-size:17px;letter-spacing:-.2px}
+.historyhead p{font-size:12.5px;color:var(--muted)}
+#caseList{gap:8px}
+.historyitem{padding:11px 34px 11px 13px;border-color:var(--line)}
+.historyitem strong{font-size:13.5px}
+.historyitem:hover{border-color:var(--blue-line);background:#f7fbff}
+.phone-number strong{color:var(--navy)}
+.phone-actions button{color:var(--blue-ink)}
+
+@keyframes rallio-open{from{opacity:0;transform:translateY(8px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes rallio-rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes rallio-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@keyframes rallio-wave{from{height:4px}to{height:18px}}
+@keyframes rallio-shimmer{to{background-position:-150% 0}}
+@keyframes rallio-talk{0%,100%{transform:scaleY(.5)}50%{transform:scaleY(1)}}
+@keyframes rallio-breathe{0%,100%{opacity:.55;transform:scale(.92)}50%{opacity:1;transform:scale(1.06)}}
+
+@media(max-width:600px){
+  .panel,.panel.expanded{inset:0;width:100%;height:100%;border:0;border-radius:0;box-shadow:none;animation-name:rallio-rise}
+  .head{padding:10px 8px 10px 14px}
+  .head .tools .icon{width:38px;height:38px}
+  .foot{padding-bottom:max(10px,env(safe-area-inset-bottom))}
+  .foot .compose input{font-size:16px}
+  .launch{right:16px;bottom:16px}
+}
+
+@media(prefers-reduced-motion:reduce){
+  .panel,.launch,.welcome,.suggestion,.hero-mark::before,.enter{animation:none}
+  .suggestion{transition:none}
+  .panel,.launch,.suggestion,.foot .compose,.foot .voice,.foot .send{transition:none}
+  .voicebar .wave i,.foot .voiceglyph i{animation:none}
+  .voicebar .wave i{height:10px}
+  .foot .voice::after{display:none}
+  .thinking{animation:none;background:none;-webkit-text-fill-color:currentColor}
+}

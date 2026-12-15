@@ -1,0 +1,104 @@
+/* Answer visuals, layered on refresh.css: steps card, Help Center screenshots, "Go to" button, screenshot viewer, and the demo's sample data cards. */
+
+/* Steps card */
+.howto{margin:8px 0 10px;padding:10px 12px 12px;border:1px solid var(--line);border-radius:12px;background:#fbfcfe}
+.howto>:first-child{margin-top:0}
+.howto>:last-child{margin-bottom:0}
+
+/* Screenshots: up to three thumbnails, click to enlarge */
+.shots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
+.shot{display:block;padding:0;aspect-ratio:16/10;overflow:hidden;border:1px solid var(--line);border-radius:8px;background:var(--soft);cursor:zoom-in;transition:border-color .15s,box-shadow .15s,transform .15s var(--ease)}
+.shot img{display:block;width:100%;height:100%;object-fit:cover;object-position:top left}
+.shot:hover{border-color:var(--blue-line);box-shadow:0 0 0 3px #2584f21a;transform:translateY(-1px)}
+
+/* Go to the screen the answer points to */
+.goto{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:7px 11px 7px 14px;border-radius:999px;background:var(--blue);color:#fff;font-size:12.5px;font-weight:600;line-height:1.2;transition:background .15s}
+.goto:hover{background:var(--blue-press)}
+.goto svg{width:15px;height:15px;stroke-width:2}
+
+/* Screenshot viewer */
+.shot-dialog{width:min(980px,calc(100vw - 32px));max-width:none;max-height:calc(100vh - 32px);margin:auto;padding:0;overflow:hidden;border:0;border-radius:14px;background:#fff;color:var(--ink);box-shadow:0 24px 64px #01274a52}
+.shot-dialog::backdrop{background:#0b1a2ab8}
+.shot-dialog[open]{display:flex;flex-direction:column;animation:rallio-in .18s var(--ease) both}
+.shot-dialog img{display:block;flex:1 1 auto;min-height:0;width:100%;max-height:calc(100vh - 96px);object-fit:contain;background:#eef2f6}
+.shot-bar{display:flex;align-items:center;gap:6px;padding:8px 8px 8px 16px;border-top:1px solid var(--line);font-size:12.5px}
+.shot-bar a{display:inline-flex;align-items:center;gap:4px;min-width:0;margin-right:auto;color:var(--blue-ink);font-weight:550;text-decoration:none}
+.shot-bar a span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.shot-bar a svg{flex:none;width:12px;height:12px}
+.shot-bar a:hover span{text-decoration:underline}
+.shot-count{flex:none;color:var(--muted)}
+.shot-bar .icon{flex:none;font-size:20px;line-height:1;color:var(--muted)}
+.shot-bar .icon[hidden]{display:none}
+
+/* Sample data cards (demo only): the prototype's MCP card in the Rallio palette */
+.sample-card{margin:10px 0 4px;padding:12px 13px 13px;border-color:var(--line);border-radius:12px}
+.sample-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px}
+.sample-card .eyebrow{margin:0;font-size:10px;font-weight:650;letter-spacing:.7px;text-transform:uppercase;color:var(--muted)}
+.sample-tag{flex:none;padding:2px 8px;border:1px dashed #e2b766;border-radius:999px;background:#fff8ea;color:#875a07;font-size:10.5px;font-weight:600;line-height:1.4}
+.sample-card h3{margin:0 0 2px;font-size:14.5px;letter-spacing:-.1px;color:var(--ink)}
+.sample-card .mcp-meta{color:var(--muted)}
+.sample-card .mcp-grid{gap:6px;margin:10px 0 12px}
+.sample-card .mcp-metric{padding:9px 10px;background:var(--soft)}
+.sample-card .mcp-metric strong{margin:1px 0;font-size:19px;color:var(--ink)}
+.sample-card .mcp-metric em{font-size:10.5px}
+.sample-card .mcp-metric em.down{color:#b4532a}
+.sample-card .mcp-chart{height:72px;gap:5px;margin:8px 0 0;padding:0 2px;border-color:var(--line)}
+.sample-card .mcp-chart div{background:var(--blue-line);transform-origin:bottom;animation:rallio-grow .45s var(--ease) both}
+.sample-card .mcp-chart div:last-child{background:var(--blue)}
+.sample-card .mcp-labels{padding:5px 2px 0}
+.sample-card .mcp-row{margin-top:8px;font-size:11.5px}
+.sample-card .mcp-actions{gap:6px;margin-top:12px}
+.sample-card .mcp-actions button{padding:6px 11px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--navy);font-weight:550}
+.sample-card .mcp-actions button:hover{border-color:var(--blue-line);background:var(--blue-soft)}
+.sample-card .mcp-actions button.primary{border-color:var(--blue);background:var(--blue);color:#fff}
+.sample-card .mcp-actions button.primary:hover{background:var(--blue-press)}
+.sample-card .mcp-result{margin-top:8px;font-size:11.5px;font-weight:600;color:#176e51}
+.sample-card .goto{margin-top:12px}
+
+/* Location comparison */
+.sample-table{width:100%;margin:10px 0 0;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+.sample-table th{padding:0 0 6px;font-size:10.5px;font-weight:600;color:var(--muted);text-align:right}
+.sample-table td{padding:7px 0;border-top:1px solid #edf1f5;color:var(--text);text-align:right;vertical-align:middle}
+.sample-table th:first-child,.sample-table td:first-child{padding-left:6px;text-align:left}
+.sample-table td:first-child{font-weight:600;color:var(--ink)}
+.sample-table th:last-child,.sample-table td:last-child{padding-right:6px}
+.sample-table tr.attention td{background:#fff6ee}
+.sample-table .flag{display:block;font-size:10.5px;font-weight:600;color:#b4532a}
+.cellbar{display:inline-flex;align-items:center;justify-content:flex-end;gap:6px}
+.cellbar .track{width:52px;height:6px;border-radius:3px;background:#edf2f7;overflow:hidden}
+.cellbar i{display:block;height:100%;border-radius:3px;background:var(--blue)}
+.attention .cellbar i{background:#e0874f}
+
+/* Reviews with a drafted reply */
+.review{padding-top:10px}
+.review+.review{margin-top:10px;border-top:1px solid #edf1f5}
+.review-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 7px;font-size:12px}
+.review-top strong{color:var(--ink)}
+.review-meta{font-size:11px;color:var(--muted)}
+.stars{font-size:12px;letter-spacing:1px;color:#f2a516}
+.stars .off{color:#d8e0e8}
+.review p{margin:4px 0 0;font-size:12.5px;line-height:1.5;color:var(--text)}
+.review.compact p{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.draft{margin-top:9px;padding:8px 10px 9px;border-left:3px solid var(--blue);border-radius:0 8px 8px 0;background:var(--blue-soft)}
+.draft-label{font-size:10px;font-weight:650;letter-spacing:.6px;text-transform:uppercase;color:var(--blue-ink)}
+.draft p{margin-top:3px;color:var(--navy)}
+.draft p[contenteditable="true"]{margin:4px -4px 0;padding:4px;border-radius:6px;background:#fff;outline:2px solid var(--blue-line)}
+
+/* Upcoming posts */
+.schedule{margin:10px 0 0;padding:0;list-style:none}
+.schedule li{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid #edf1f5}
+.schedule li:first-child{border-top:0;padding-top:2px}
+.when{flex:none;width:42px;padding:4px 0 5px;border-radius:8px;background:var(--blue-soft);text-align:center;line-height:1.15}
+.when strong{display:block;font-size:9.5px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--blue-ink)}
+.when span{font-size:14px;font-weight:650;color:var(--navy)}
+.what{min-width:0}
+.what strong{display:block;overflow:hidden;font-size:12.5px;font-weight:600;color:var(--ink);white-space:nowrap;text-overflow:ellipsis}
+.what span{display:block;font-size:11.5px;color:var(--muted)}
+
+@keyframes rallio-grow{from{transform:scaleY(0)}to{transform:none}}
+
+@media(prefers-reduced-motion:reduce){
+  .shot,.goto{transition:none}
+  .sample-card .mcp-chart div{animation:none}
+  .shot-dialog[open]{animation:none}
+}

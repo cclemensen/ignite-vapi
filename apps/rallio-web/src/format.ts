@@ -1,8 +1,10 @@
 /**
  * The prototype's `inlineFormat` / `formatAnswer`, ported as-is so answers lay
  * out identically (paragraphs, numbered and bulleted lists, `###` headings,
- * **bold**, `code`). Added: markdown links, opened in a new tab. Everything is
- * built with DOM nodes and text nodes, so model output can never inject markup.
+ * **bold**, `code`). Added: markdown links, opened in a new tab, and numbered
+ * steps that keep their number (`data-step`) when a blank line splits the list.
+ * Everything is built with DOM nodes and text nodes, so model output can never
+ * inject markup.
  */
 
 const INLINE = /(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\(https?:\/\/[^\s)]+\))/g;
@@ -48,9 +50,12 @@ export function formatAnswer(el: HTMLElement, text: string): void {
       const tag = /^\d/.test(m[1]!) ? 'ol' : 'ul';
       if (!list || list.tagName.toLowerCase() !== tag) {
         list = doc.createElement(tag);
+        const first = Number.parseInt(m[1]!, 10);
+        if (tag === 'ol' && first > 1) list.setAttribute('start', String(first));
         el.append(list);
       }
       const li = doc.createElement('li');
+      if (tag === 'ol') li.dataset.step = String(Number(list.getAttribute('start') ?? 1) + list.children.length);
       inlineFormat(li, m[2]!);
       list.append(li);
     } else {

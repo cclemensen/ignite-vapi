@@ -22,6 +22,10 @@ function setContext(name){
   document.querySelector('.main h1').textContent=name==='Overview'?'Marketing overview':name;
   RallioAssistant.setPage({route:'/'+name.toLowerCase().replace(/\s+/g,'-'),title:name});
 }
-RallioAssistant.init({getSessionToken,startOpen:new URLSearchParams(location.search).get('open')!=='0',page:{route:'/overview',title:'Overview'}});
+// Rallio maps each assistant destination to its own route; the demo maps them to its nav.
+const SCREENS={creator:'Content library',media:'Content library',calendar:'Calendar',reviews:'Reviews',analytics:'Analytics',settings:'Settings'};
+function navigate(destination){if(SCREENS[destination.id]) setContext(SCREENS[destination.id]);}
+// sampleData: demo only, shows account-style cards with made-up numbers.
+RallioAssistant.init({getSessionToken,navigate,sampleData:true,startOpen:new URLSearchParams(location.search).get('open')!=='0',page:{route:'/overview',title:'Overview'}});
 </script>
 </html>

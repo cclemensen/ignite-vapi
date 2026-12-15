@@ -1,4 +1,6 @@
 import type {
+  KnowledgeImage,
+  KnowledgeSource,
   PageContext,
   ProductPublicConfig,
   RelatedSupportResponse,
@@ -6,10 +8,14 @@ import type {
   SupportHistoryListResponse,
 } from '@ignite/agent-contract';
 import { createAgent, type Agent, type AgentMessage, type AgentState } from '@ignite/agent-sdk';
+import cardsCss from './cards.css?inline';
 import prototypeCss from './prototype.css?inline';
+import refreshCss from './refresh.css?inline';
+import { findDestination, labelsIn, type RallioDestination } from './destinations.js';
 import { formatAnswer } from './format.js';
 import { responseIcon, svg } from './icons.js';
 import { HELP_TOPICS, isHelpMeRequest, isHumanRequest, promptsForPage } from './prompts.js';
+import { matchSample, SAMPLE_LEADS, sampleCardHtml, samplePromptFor, type SampleKind } from './samples.js';
 
 /**
  * The Rallio Assistant launch widget.
@@ -23,15 +29,18 @@ import { HELP_TOPICS, isHelpMeRequest, isHumanRequest, promptsForPage } from './
  *
  * Launch deviations from the prototype (approved scope decisions):
  * - no 👍 / 👎 / copy row under answers
- * - no MCP cards (analytics, budget, program, website hours)
+ * - no MCP cards (analytics, budget, program, website hours); demo pages can
+ *   show sample-data versions with `sampleData`
  * - "Call Rallio" appears only when a phone line is configured
- * - "Call Rallio" uses the same color as "Contact Support"
+ *
+ * The look-and-feel refresh (compact panel, chips, Rallio colors) lives in
+ * `refresh.css`, loaded after the verbatim prototype CSS so that file stays
+ * diffable. See the README for what it changes; it needs Chuck's sign-off.
+ * Answer visuals (steps card, Help Center screenshots, "Go to" button) are
+ * styled in `cards.css`.
  */
 
-/** Visual adjustments approved on top of the prototype. Kept apart so the verbatim CSS stays diffable. */
-const LAUNCH_ADJUSTMENTS = `
-.bottom .phone-access{color:#375875}
-`;
+export type { RallioDestination };
 
 export interface HostPage {
   /** Route or path of the Rallio page, e.g. `/calendar`. */
@@ -56,6 +65,16 @@ export interface RallioAssistantOptions {
   product?: string;
   /** Where to attach the widget. Default `document.body`. */
   container?: HTMLElement;
+  /**
+   * Opens a Rallio screen. When set, an answer that points to a known screen
+   * (Creator, Calendar, Reviews…) gets a "Go to" button that calls this.
+   */
+  navigate?: (destination: RallioDestination) => void;
+  /**
+   * Demo pages only: account questions ("How are my locations doing?") get
+   * cards with made-up numbers, labelled "Sample data". Never set on Rallio.
+   */
+  sampleData?: boolean;
 }
 
 export interface RallioAssistantHandle {
@@ -87,7 +106,11 @@ const DEFAULT_FEATURES: ProductPublicConfig['features'] = {
 };
 
 const RELATED_LOOKUP_TIMEOUT_MS = 2500;
-const WELCOME_COPY = 'Get answers about Rallio or connect with our support team.';
+const SAMPLE_DELAY_MS = 450;
+const WELCOME_LINE = 'How can I help today?';
+const WELCOME_INTRO = 'Get answers about Rallio by text or voice, or reach our support team.';
+const PLACEHOLDER = 'Ask Rallio anything…';
+const WAITING_LINE = 'Searching the Help Center…';
 const HANDOFF_OFFER = 'I can connect you with our support team. I can pass along this conversation so you don’t have to repeat yourself.';
 const CONTINUING = (c: SupportHistoryConversation) =>
   `[Continuing earlier support conversation ${c.id}: "${c.subject ?? 'Support conversation'}" from ${shortDate(c.startedAt)}]`;
@@ -110,7 +133,24 @@ function icons(root: ParentNode): void {
   });
 }
 
-const PANEL_HTML = `<section aria-label="Rallio assistant" class="panel" id="panel" style="display:none"><header class="head"><div class="mark" data-icon="spark"></div><div><strong>Rallio Assistant</strong><div class="sub" id="status"></div></div><div class="tools"><button aria-label="Conversation history" class="icon" data-icon="history" id="historyButton" title="Conversation history" type="button"></button><div class="overflow-wrap"><button aria-controls="moreMenu" aria-expanded="false" aria-label="More options" class="icon" data-icon="more" id="moreButton" title="More options" type="button"></button><div class="more-menu" hidden="" id="moreMenu"><button id="newConversation" type="button"><span data-icon="plus"></span>New conversation</button><button id="expandButton" type="button"><span data-icon="expand"></span><span id="expandLabel">Expand assistant</span></button></div></div><button aria-label="Close" class="icon" data-icon="close" id="closeButton" title="Close" type="button"></button></div></header><div class="body" id="body" role="log" aria-live="polite"></div><footer class="foot"><div class="voicebar" id="voicebar"><div class="wave"><i></i><i></i><i></i><i></i><i></i></div><div><strong id="voiceState">I’m listening</strong></div><button aria-label="Mute" class="icon" data-icon="mic" id="mute" title="Mute" type="button"></button><button class="end" id="endVoice" type="button">End</button></div><form class="compose" id="compose"><input aria-label="Message" autocomplete="off" id="input" placeholder="Ask or request anything…"/><div class="actions"><button class="voice" id="voiceButton" type="button"><span aria-hidden="true" class="voiceglyph"><i></i><i></i><i></i><i></i><i></i></span><span>Talk to Rallio</span></button><button aria-label="Send message" class="send" data-icon="send" type="submit"></button></div></form><div class="bottom" id="bottom"><button class="human" id="contactSupport" type="button"><span data-icon="human"></span>Contact Support</button><button class="human phone-access" id="callRallio" type="button"><span data-icon="phone"></span>Call Rallio</button></div></footer></section><button class="launch" id="launch" type="button">Help &amp; support</button><dialog aria-labelledby="phoneTitle" class="phone-dialog" id="phoneDialog"><div class="phone-top"><div class="mark" data-icon="phone"></div><div><h2 id="phoneTitle">Call Rallio</h2><div class="sub">Your assistant, wherever you are.</div></div><button aria-label="Close phone details" class="icon" data-icon="close" id="phoneClose" type="button"></button></div><p>Get answers about Rallio or reach our support team by phone.</p><div class="phone-number"><small>Your Rallio phone number</small><strong id="phoneDisplay"></strong></div><div class="phone-actions"><button id="phoneSave" type="button"><span data-icon="contact"></span> Save to contacts</button><button id="phoneCopy" type="button"><span data-icon="copy"></span> Copy number</button></div><div class="phone-feedback" id="phoneFeedback" role="status"></div><p class="phone-security"><span data-icon="shield"></span><span>Account verification is required before accessing sensitive data or making changes.</span></p></dialog>`;
+const PANEL_HTML = `<section aria-label="Rallio assistant" class="panel" id="panel" style="display:none"><header class="head"><div class="mark" data-icon="spark"></div><div><strong>Rallio Assistant</strong><div class="sub" id="status"></div></div><div class="tools"><button aria-label="Conversation history" class="icon" data-icon="history" id="historyButton" title="Conversation history" type="button"></button><div class="overflow-wrap"><button aria-controls="moreMenu" aria-expanded="false" aria-label="More options" class="icon" data-icon="more" id="moreButton" title="More options" type="button"></button><div class="more-menu" hidden="" id="moreMenu"><button id="newConversation" type="button"><span data-icon="plus"></span>New conversation</button><button id="expandButton" type="button"><span data-icon="expand"></span><span id="expandLabel">Expand assistant</span></button><button id="callRallio" type="button"><span data-icon="phone"></span>Call Rallio</button></div></div><button aria-label="Close" class="icon" data-icon="close" id="closeButton" title="Close" type="button"></button></div></header><div class="body" id="body" role="log" aria-live="polite"></div><footer class="foot"><div class="voicebar" id="voicebar"><div class="wave"><i></i><i></i><i></i><i></i><i></i></div><div><strong id="voiceState">I’m listening</strong></div><button aria-label="Mute" class="icon" data-icon="mic" id="mute" title="Mute" type="button"></button><button class="end" id="endVoice" type="button">End</button></div><form class="compose" id="compose"><input aria-label="Message" autocomplete="off" id="input" placeholder="Ask Rallio anything…"/><div class="actions"><button aria-label="Talk to Rallio" class="voice" id="voiceButton" title="Talk to Rallio" type="button"><span aria-hidden="true" class="voiceglyph"><i></i><i></i><i></i><i></i><i></i></span><span>Talk</span></button><button aria-label="Send message" class="send" data-icon="send" type="submit"></button></div></form><div class="bottom" id="bottom"><button class="human" id="contactSupport" type="button"><span data-icon="human"></span>Contact Support</button></div></footer></section><button class="launch" id="launch" type="button"><span aria-hidden="true" class="launch-mark" data-icon="spark"></span><span>Ask Rallio</span></button><dialog aria-labelledby="phoneTitle" class="phone-dialog" id="phoneDialog"><div class="phone-top"><div class="mark" data-icon="phone"></div><div><h2 id="phoneTitle">Call Rallio</h2><div class="sub">Your assistant, wherever you are.</div></div><button aria-label="Close phone details" class="icon" data-icon="close" id="phoneClose" type="button"></button></div><p>Get answers about Rallio or reach our support team by phone.</p><div class="phone-number"><small>Your Rallio phone number</small><strong id="phoneDisplay"></strong></div><div class="phone-actions"><button id="phoneSave" type="button"><span data-icon="contact"></span> Save to contacts</button><button id="phoneCopy" type="button"><span data-icon="copy"></span> Copy number</button></div><div class="phone-feedback" id="phoneFeedback" role="status"></div><p class="phone-security"><span data-icon="shield"></span><span>Account verification is required before accessing sensitive data or making changes.</span></p></dialog><dialog aria-label="Screenshot" class="shot-dialog" id="shotDialog"><img alt="" id="shotImage"/><div class="shot-bar"><a id="shotLink" rel="noopener noreferrer" target="_blank"></a><span class="shot-count" id="shotCount"></span><button aria-label="Previous screenshot" class="icon" id="shotPrev" type="button">‹</button><button aria-label="Next screenshot" class="icon" id="shotNext" type="button">›</button><button aria-label="Close screenshot" class="icon" data-icon="close" id="shotClose" type="button"></button></div></dialog>`;
+
+const GO_ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>';
+const MAX_SCREENSHOTS = 3;
+const PHONE_LAYOUT = '(max-width: 600px)';
+
+interface Screenshot extends KnowledgeImage {
+  source: KnowledgeSource;
+}
+
+/** Screenshots from the best-matching article that has any, so the strip shows one set of steps. */
+const screenshotsFor = (m: AgentMessage): Screenshot[] => {
+  for (const source of m.sources ?? []) {
+    const shots = (source.images ?? []).filter((image) => /^https:\/\//.test(image.url));
+    if (shots.length) return shots.slice(0, MAX_SCREENSHOTS).map((image) => ({ ...image, source }));
+  }
+  return [];
+};
 
 export function mountRallioAssistant(options: RallioAssistantOptions): RallioAssistantHandle {
   const product = options.product ?? 'rallio';
@@ -122,7 +162,7 @@ export function mountRallioAssistant(options: RallioAssistantOptions): RallioAss
   host.setAttribute('data-rallio-assistant', '');
   const shadow = host.attachShadow({ mode: 'open' });
   const style = doc.createElement('style');
-  style.textContent = prototypeCss + LAUNCH_ADJUSTMENTS;
+  style.textContent = prototypeCss + refreshCss + cardsCss;
   const frame = doc.createElement('div');
   frame.innerHTML = PANEL_HTML;
   shadow.append(style, ...Array.from(frame.childNodes));
@@ -132,7 +172,9 @@ export function mountRallioAssistant(options: RallioAssistantOptions): RallioAss
   const $ = <T extends HTMLElement>(id: string) => shadow.getElementById(id) as T;
   const panel = $<HTMLElement>('panel');
   const body = $<HTMLDivElement>('body');
+  const head = shadow.querySelector<HTMLElement>('.head')!;
   const statusEl = $<HTMLDivElement>('status');
+  const compose = $<HTMLFormElement>('compose');
   const input = $<HTMLInputElement>('input');
   const voicebar = $<HTMLDivElement>('voicebar');
   const voiceState = $<HTMLElement>('voiceState');
@@ -148,6 +190,8 @@ export function mountRallioAssistant(options: RallioAssistantOptions): RallioAss
   const bottom = $<HTMLDivElement>('bottom');
   const phoneDialog = $<HTMLDialogElement>('phoneDialog');
   const phoneFeedback = $<HTMLDivElement>('phoneFeedback');
+  const shotDialog = $<HTMLDialogElement>('shotDialog');
+  const shotImage = $<HTMLImageElement>('shotImage');
 
   let features = { ...DEFAULT_FEATURES };
   let phone: ProductPublicConfig['phone'];
@@ -196,7 +240,7 @@ export function mountRallioAssistant(options: RallioAssistantOptions): RallioAss
     voiceButton.hidden = !features.voice;
     contactSupport.hidden = !features.escalation;
     callRallio.hidden = !(features.phone && phone);
-    bottom.hidden = contactSupport.hidden && callRallio.hidden;
+    bottom.hidden = contactSupport.hidden;
     if (phone) $<HTMLElement>('phoneDisplay').textContent = phone.display;
   };
   applyFeatures();
@@ -220,14 +264,34 @@ export function mountRallioAssistant(options: RallioAssistantOptions): RallioAss
     body.scrollTop = body.scrollHeight;
   };
 
+  /** The header shows its bottom edge only once the conversation scrolls under it. */
+  const syncHeadEdge = () => head.classList.toggle('scrolled', body.scrollTop > 2);
+  body.addEventListener('scroll', syncHeadEdge, { passive: true });
+
+  /** The opening view lays out as a column: greeting in the middle, suggestions by the composer. */
+  const setWelcome = (on: boolean) => {
+    welcomeShown = on;
+    body.classList.toggle('is-welcome', on);
+  };
+
+  /** Send shows only once there is something to send; Talk takes its place otherwise. */
+  const syncSend = () => {
+    compose.classList.toggle('has-text', input.value.trim() !== '');
+  };
+
   const renderWelcome = () => {
     rendered.clear();
     errorEl = undefined;
-    welcomeShown = true;
-    const prompts = promptsForPage(page);
-    body.innerHTML = `<div class="welcome"><div class="hero" data-icon="spark"></div><h2>How can I help you?</h2><p>${escapeHtml(WELCOME_COPY)}</p></div><div class="suggestions"><div class="eyebrow">Suggested questions</div>${prompts
-      .map(([ic, t]) => `<button class="suggestion" type="button"><span data-icon="${ic}"></span><span>${escapeHtml(t)}</span><span class="arr">›</span></button>`)
+    setWelcome(true);
+    const sample = options.sampleData ? samplePromptFor(page) : undefined;
+    const prompts = sample ? [sample, ...promptsForPage(page)] : promptsForPage(page);
+    body.innerHTML = `<div class="welcome"><div aria-hidden="true" class="hero-mark" data-icon="spark"></div><h2 class="hello">${escapeHtml(WELCOME_LINE)}</h2><p class="intro">${escapeHtml(WELCOME_INTRO)}</p></div><div aria-label="Suggested questions" class="suggestions" role="group">${prompts
+      .map(
+        ([ic, t], i) =>
+          `<button class="suggestion" style="--i:${i}" type="button"><span class="s-icon" data-icon="${ic}"></span><span>${escapeHtml(t)}</span><span aria-hidden="true" class="s-go">${GO_ARROW}</span></button>`,
+      )
       .join('')}</div>`;
+    syncHeadEdge();
     body.querySelectorAll<HTMLButtonElement>('.suggestion').forEach((button) => {
       button.addEventListener('click', () => void ask(button.querySelector('span:nth-child(2)')?.textContent ?? ''));
     });
@@ -238,6 +302,105 @@ export function mountRallioAssistant(options: RallioAssistantOptions): RallioAss
     `${m.role}|${m.streaming ? 1 : 0}|${m.content}|${m.sources?.length ?? 0}|${m.meta ? JSON.stringify(m.meta) : ''}`;
 
   const supportLabelled = (m: AgentMessage) => m.role === 'team' || (m.role === 'system' && !m.local);
+
+  /* How-to answers: steps in a card, the article's screenshots, a way to the screen */
+
+  const brokenShots = new Set<string>();
+  let shots: Screenshot[] = [];
+  let shotIndex = 0;
+
+  const showShot = () => {
+    const shot = shots[shotIndex];
+    if (!shot) return;
+    shotImage.src = shot.url;
+    shotImage.alt = shot.alt ?? `Screenshot from “${shot.source.title}”`;
+    const link = $<HTMLAnchorElement>('shotLink');
+    link.href = shot.source.url;
+    link.innerHTML = '<span></span>' + responseIcon('external');
+    link.firstElementChild!.textContent = shot.source.title;
+    $<HTMLSpanElement>('shotCount').textContent = shots.length > 1 ? `${shotIndex + 1} of ${shots.length}` : '';
+    $<HTMLButtonElement>('shotPrev').hidden = $<HTMLButtonElement>('shotNext').hidden = shots.length < 2;
+  };
+
+  const openShot = (list: Screenshot[], shot: Screenshot) => {
+    shots = list.filter((s) => !brokenShots.has(s.url));
+    shotIndex = Math.max(0, shots.indexOf(shot));
+    showShot();
+    if (!shotDialog.open) shotDialog.showModal();
+  };
+
+  const stepShot = (by: number) => {
+    if (shots.length < 2) return;
+    shotIndex = (shotIndex + by + shots.length) % shots.length;
+    showShot();
+  };
+
+  const buildShots = (list: Screenshot[]): HTMLElement => {
+    const strip = doc.createElement('div');
+    strip.className = 'shots';
+    list.forEach((shot, index) => {
+      const button = doc.createElement('button');
+      button.type = 'button';
+      button.className = 'shot';
+      button.setAttribute('aria-label', `Enlarge screenshot ${index + 1} of ${list.length}`);
+      const img = doc.createElement('img');
+      img.alt = '';
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      img.referrerPolicy = 'no-referrer';
+      // An expired or blocked image takes its slot with it.
+      img.addEventListener('error', () => {
+        brokenShots.add(shot.url);
+        button.remove();
+        if (!strip.childElementCount) strip.remove();
+      });
+      img.src = shot.url;
+      button.append(img);
+      button.addEventListener('click', () => openShot(list, shot));
+      strip.append(button);
+    });
+    return strip;
+  };
+
+  const buildGoTo = (destination: RallioDestination): HTMLElement => {
+    const button = doc.createElement('button');
+    button.type = 'button';
+    button.className = 'goto';
+    button.innerHTML = '<span></span>' + GO_ARROW;
+    button.firstElementChild!.textContent = `Go to ${destination.label}`;
+    button.addEventListener('click', () => {
+      options.navigate?.(destination);
+      // The panel covers the page on phones; step aside so the screen is visible.
+      if (window.matchMedia(PHONE_LAYOUT).matches) agent.close();
+    });
+    return button;
+  };
+
+  /**
+   * Numbered steps (first list to last, with anything between) go in a card.
+   * Once the answer is complete, the card gets the screenshots and, when the
+   * host can navigate, a button to the screen the answer points to.
+   */
+  const decorateAnswer = (x: HTMLElement, m: AgentMessage) => {
+    const lists = x.querySelectorAll(':scope > ol');
+    let card: HTMLElement = x;
+    if (lists.length) {
+      card = doc.createElement('div');
+      card.className = 'howto';
+      const last = lists[lists.length - 1]!;
+      lists[0]!.before(card);
+      for (let node: Element | null = lists[0]!; node; ) {
+        const next: Element | null = node === last ? null : node.nextElementSibling;
+        card.append(node);
+        node = next;
+      }
+    }
+    if (m.streaming) return;
+    const list = screenshotsFor(m);
+    if (list.length) card.append(buildShots(list));
+    const destination = options.navigate ? findDestination(labelsIn(x), page.title) : undefined;
+    if (destination) card.append(buildGoTo(destination));
+  };
 
   const buildMessage = (m: AgentMessage): HTMLElement => {
     const kind = m.meta?.kind;
@@ -254,17 +417,28 @@ export function mountRallioAssistant(options: RallioAssistantOptions): RallioAss
     }
 
     d.className = 'message assistant';
-    const support = supportLabelled(m);
-    const s = doc.createElement('small');
-    const mark = doc.createElement('span');
-    mark.className = 'answer-mark';
-    mark.innerHTML = responseIcon(support ? 'human' : 'spark');
-    s.append(mark, doc.createTextNode(support ? 'Rallio Support' : 'Rallio Assistant'));
-    d.append(s);
+    // Only a person on the support team is labelled; the assistant is the default voice.
+    if (supportLabelled(m)) {
+      const s = doc.createElement('small');
+      const mark = doc.createElement('span');
+      mark.className = 'answer-mark';
+      mark.innerHTML = responseIcon('human');
+      s.append(mark, doc.createTextNode('Rallio Support'));
+      d.append(s);
+    }
+
+    if (m.role === 'assistant' && m.streaming && !m.content.trim()) {
+      const waiting = doc.createElement('div');
+      waiting.className = 'thinking';
+      waiting.textContent = WAITING_LINE;
+      d.append(waiting);
+      return d;
+    }
 
     const x = doc.createElement('div');
     x.className = 'answer-content';
     formatAnswer(x, m.content);
+    if (m.role === 'assistant') decorateAnswer(x, m);
     d.append(x);
 
     if (kind === 'topics') {
@@ -282,13 +456,14 @@ export function mountRallioAssistant(options: RallioAssistantOptions): RallioAss
     }
 
     if (kind === 'related') d.append(...buildRelated(m.meta as unknown as RelatedMeta));
+    if (kind === 'sample') d.append(buildSample(m.meta!.sample as SampleKind));
 
     if (m.sources?.length && features.sourceReferences) {
       const source = doc.createElement('div');
       source.className = 'source';
-      const label = doc.createElement('div');
+      const label = doc.createElement('span');
       label.className = 'sourceLabel';
-      label.textContent = `${m.sources.length > 1 ? 'Sources' : 'Source'} · Rallio Help Center`;
+      label.textContent = m.sources.length > 1 ? 'Sources:' : 'Source:';
       source.append(label);
       for (const item of m.sources) {
         const link = doc.createElement('a');
@@ -296,13 +471,41 @@ export function mountRallioAssistant(options: RallioAssistantOptions): RallioAss
         link.target = '_blank';
         link.rel = 'noopener noreferrer';
         link.className = 'sourceLink';
-        link.innerHTML = responseIcon('book') + '<span class="sourceTitle"></span><span class="external">' + responseIcon('external') + '</span>';
+        link.title = `${item.title} · Rallio Help Center`;
+        link.innerHTML = '<span class="sourceTitle"></span><span class="external">' + responseIcon('external') + '</span>';
         link.querySelector('.sourceTitle')!.textContent = item.title;
         source.append(link);
       }
       d.append(source);
     }
     return d;
+  };
+
+  const buildSample = (sample: SampleKind): HTMLElement => {
+    const card = doc.createElement('div');
+    card.className = 'mcp-card sample-card';
+    card.innerHTML = sampleCardHtml(sample);
+    card.querySelectorAll<HTMLButtonElement>('[data-ask]').forEach((button) => {
+      button.addEventListener('click', () => void ask(button.dataset.ask ?? ''));
+    });
+    const approve = card.querySelector<HTMLButtonElement>('[data-approve]');
+    const edit = card.querySelector<HTMLButtonElement>('[data-edit]');
+    const draft = card.querySelector<HTMLElement>('[data-draft]');
+    approve?.addEventListener('click', () => {
+      approve.disabled = true;
+      if (edit) edit.disabled = true;
+      draft?.removeAttribute('contenteditable');
+      card.querySelector<HTMLElement>('.mcp-result')!.hidden = false;
+    });
+    edit?.addEventListener('click', () => {
+      if (!draft) return;
+      draft.contentEditable = 'true';
+      draft.focus();
+    });
+    if (sample === 'schedule' && options.navigate && !/calendar/i.test(page.title ?? '')) {
+      card.append(buildGoTo({ id: 'calendar', label: 'Calendar' }));
+    }
+    return card;
   };
 
   const buildConsent = (m: AgentMessage): HTMLElement => {
@@ -368,7 +571,7 @@ export function mountRallioAssistant(options: RallioAssistantOptions): RallioAss
     }
     if (welcomeShown) {
       body.innerHTML = '';
-      welcomeShown = false;
+      setWelcome(false);
     }
 
     let changed = false;
@@ -380,6 +583,8 @@ export function mountRallioAssistant(options: RallioAssistantOptions): RallioAss
       let entry = rendered.get(m.id);
       if (!entry || entry.sig !== sig) {
         const el = buildMessage(m);
+        // Streaming re-renders replace the node, so only a message's first render animates in.
+        if (!entry) el.classList.add('enter');
         if (entry) entry.el.replaceWith(el);
         entry = { el, sig };
         rendered.set(m.id, entry);
@@ -422,10 +627,14 @@ export function mountRallioAssistant(options: RallioAssistantOptions): RallioAss
     if (changed) scrollToEnd();
   };
 
+  const showStatus = (state: AgentState) => {
+    statusEl.textContent = state.escalated ? 'Rallio Support · Connected' : (page.title ?? '');
+  };
+
   const render = (state: AgentState) => {
     lastState = state;
     panel.style.display = state.open ? 'flex' : 'none';
-    launch.style.display = state.open ? 'none' : 'block';
+    launch.style.display = state.open ? 'none' : 'flex';
 
     const onCall = state.status === 'voice-connecting' || state.status === 'voice-active';
     voicebar.classList.toggle('on', onCall);
@@ -441,8 +650,8 @@ export function mountRallioAssistant(options: RallioAssistantOptions): RallioAss
     muteButton.setAttribute('aria-label', state.voiceMuted ? 'Unmute' : 'Mute');
     muteButton.title = state.voiceMuted ? 'Unmute' : 'Mute';
 
-    statusEl.textContent = state.escalated ? 'Rallio Support · Connected' : '';
-    input.placeholder = state.escalated ? 'Message the support team…' : 'Ask or request anything…';
+    showStatus(state);
+    input.placeholder = state.escalated ? 'Message the support team…' : PLACEHOLDER;
 
     if (view === 'chat') renderChat(state);
   };
@@ -489,6 +698,7 @@ export function mountRallioAssistant(options: RallioAssistantOptions): RallioAss
     const text = raw.trim();
     if (!text) return;
     input.value = '';
+    syncSend();
     const state = agent.getState();
 
     // With a teammate on the thread, everything goes to them.
@@ -504,6 +714,12 @@ export function mountRallioAssistant(options: RallioAssistantOptions): RallioAss
     if (isHelpMeRequest(text)) {
       agent.addLocalMessage('user', text);
       agent.addLocalMessage('assistant', 'Of course. What would you like help with?', { kind: 'topics' });
+      return;
+    }
+    const sample = options.sampleData ? matchSample(text) : undefined;
+    if (sample) {
+      agent.addLocalMessage('user', text);
+      setTimeout(() => agent.addLocalMessage('assistant', SAMPLE_LEADS[sample], { kind: 'sample', sample }), SAMPLE_DELAY_MS);
       return;
     }
     // Once per conversation, before the first question reaches the assistant:
@@ -619,7 +835,7 @@ export function mountRallioAssistant(options: RallioAssistantOptions): RallioAss
     if (!features.supportHistory) return;
     if (view === 'chat') chatScroll = body.scrollTop;
     rendered.clear();
-    welcomeShown = false;
+    setWelcome(false);
     errorEl = undefined;
     historyQuery = '';
     historyList = undefined;
@@ -635,7 +851,7 @@ export function mountRallioAssistant(options: RallioAssistantOptions): RallioAss
     view = 'chat';
     body.innerHTML = '';
     rendered.clear();
-    welcomeShown = false;
+    setWelcome(false);
     errorEl = undefined;
     renderChat(agent.getState());
     body.scrollTop = chatScroll;
@@ -659,10 +875,11 @@ export function mountRallioAssistant(options: RallioAssistantOptions): RallioAss
     moreButton.setAttribute('aria-expanded', 'false');
   };
 
-  $<HTMLFormElement>('compose').addEventListener('submit', (event) => {
+  compose.addEventListener('submit', (event) => {
     event.preventDefault();
     void ask(input.value);
   });
+  input.addEventListener('input', syncSend);
   historyButton.addEventListener('click', () => void openHistory());
   moreButton.addEventListener('click', () => {
     moreMenu.hidden = !moreMenu.hidden;
@@ -696,10 +913,21 @@ export function mountRallioAssistant(options: RallioAssistantOptions): RallioAss
   contactSupport.addEventListener('click', team);
 
   callRallio.addEventListener('click', () => {
+    closeMore();
     phoneFeedback.textContent = '';
     phoneDialog.showModal();
   });
   $<HTMLButtonElement>('phoneClose').addEventListener('click', () => phoneDialog.close());
+  $<HTMLButtonElement>('shotClose').addEventListener('click', () => shotDialog.close());
+  $<HTMLButtonElement>('shotPrev').addEventListener('click', () => stepShot(-1));
+  $<HTMLButtonElement>('shotNext').addEventListener('click', () => stepShot(1));
+  shotDialog.addEventListener('click', (event) => {
+    if (event.target === shotDialog) shotDialog.close();
+  });
+  shotDialog.addEventListener('keydown', (event) => {
+    if (event.key === 'ArrowLeft') stepShot(-1);
+    if (event.key === 'ArrowRight') stepShot(1);
+  });
   $<HTMLButtonElement>('phoneSave').addEventListener('click', () => {
     if (!phone) return;
     const card = `BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Rallio Assistant\r\nTEL;TYPE=WORK,VOICE:${phone.e164}\r\nEND:VCARD\r\n`;
@@ -736,6 +964,7 @@ export function mountRallioAssistant(options: RallioAssistantOptions): RallioAss
     setPage(next) {
       page = { ...next };
       agent.setPageContext(pageContext());
+      showStatus(agent.getState());
       // As the prototype: a fresh conversation shows prompts for the new page.
       if (welcomeShown && view === 'chat') renderWelcome();
     },
